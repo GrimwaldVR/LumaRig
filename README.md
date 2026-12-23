@@ -1,0 +1,101 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo-light.svg" alt="LumaRig" width="520">
+  </picture>
+</p>
+
+<p align="center"><b>Free stage lighting for VRChat worlds.</b><br>Volumetric lights, lasers, trusses and a synced lighting desk. No DMX setup, no extra software.</p>
+
+<p align="center">
+  <a href="https://grimwaldvr.github.io/LumaRig/">Add to Creator Companion</a> ·
+  <a href="docs/FIXTURES.md">All 62 fixtures</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="Packages/com.lumarig.stage/README.md">Manual</a>
+</p>
+
+![Demo stage](docs/images/stage.jpg)
+
+> **Early version.** LumaRig works in VRChat, but some parts still need testing. See [what works today](#what-works-today).
+
+## What it does
+
+- **62 fixtures:** moving heads, spots, floods, pixel bars, blinders, strobes, scanners, lasers, mirror balls and more.
+- **Beams that belong to the world:** they stop at walls and floors from every side, and light up avatars in their own colour.
+- **Truss builder:** straight runs, towers, arches, circles and stage roofs. Pick a shape, set the size, and hang a whole row of lights with one click.
+- **Lighting desk:** eight groups, faders, cues, a colour sheet and live screens, synced for everyone. Keys are sized for VR hands.
+- **Performer tracking:** mark your stage, and follow spots track whoever is on it.
+- **AudioLink:** every light can follow a band, with delays that send the beat across a truss. Works without AudioLink too, at a stand-in 120 BPM.
+- **Personal settings panel:** each visitor sets brightness, quality, bloom and strobe for themselves.
+
+| | |
+|---|---|
+| ![Lighting desk](docs/images/console.jpg) | ![On stage](docs/images/stage-close.jpg) |
+| ![Side of the desk](docs/images/console-side.jpg) | ![Settings panel](docs/images/panel.jpg) |
+
+<sub>Preview renders made with the package's own models and shaders, not VRChat screenshots.</sub>
+
+## Install
+
+You need a VRChat **Worlds** project on Unity 2022.3 with SDK 3.8.1 or newer. PC only.
+
+1. Open the [LumaRig page](https://grimwaldvr.github.io/LumaRig/) and press **Add to VCC**.
+2. In the Creator Companion, open your project's **Manage Project** and add **LumaRig Stage Lighting**.
+3. In Unity, open **Tools > LumaRig > Setup**. Press **Generate depth light**, then **Build demo stage**.
+
+Without the Creator Companion: download the zip from [Releases](../../releases) and unzip it into `Packages/com.lumarig.stage` in your project.
+
+The [manual](Packages/com.lumarig.stage/README.md) covers everything after that.
+
+## What works today
+
+| Feature | State |
+|---|---|
+| Fixtures, movement, patterns, colours | Works in VRChat |
+| Beams stop at walls and floors | Works in Unity, still to be confirmed in VRChat |
+| Truss builder, demo stage, light showcase | Works |
+| Bloom setup | New, needs testing |
+| Coloured light on avatars | New in 0.7.2, needs testing |
+| Lighting desk: keys, cues, groups | Works, sync with several players needs testing |
+| Desk faders and colour sheet in VR | Needs testing |
+| Group names typed in VRChat | Needs testing |
+| Performer tracking and solo button | Needs testing |
+| Settings panel, remembered between visits | Needs testing |
+| Frame rate in a full instance | Not measured yet |
+
+### Not supported
+
+- **Quest and mobile.** They have no depth texture, which the beams rely on.
+- **DMX.** Planned, see the [roadmap](ROADMAP.md).
+- **VRC Light Volumes.** Not linked yet. Planned.
+- **Shadows of players** inside the beams.
+
+## Flashing lights
+
+LumaRig has strobes and fast effects that can trigger seizures in people with photosensitive epilepsy. Please warn your visitors, and keep the settings panel or the desk's **Less strobe** key easy to reach.
+
+## Help out
+
+Testing is what the project needs most right now, above all in VR and with several people. [Report a bug](../../issues/new/choose), or read [how to contribute](CONTRIBUTING.md).
+
+## Credits and licence
+
+Made by **Grimwald**. Everyone who helped is in the [credits](CREDITS.md).
+
+| You may | You may not |
+|---|---|
+| Use LumaRig for free in any world | Sell LumaRig or a changed version of it |
+| Earn money with worlds and events that use it | Put it behind a paywall or membership |
+| Be paid to build a world with it | Include it in asset packs, prefabs or templates that you sell |
+| Change it and share it for free, under the same licence | Leave out the credit in a public world |
+
+**If your world is public, it must visibly say:**
+
+> LumaRig by Grimwald
+
+A credits sign, the LumaRig name on the lighting desk, or a line in the world's description all count. Private and test worlds need no credit.
+
+This is the short version; the [licence](LICENSE) is what counts.
+
+LumaRig is not affiliated with VRChat or with any maker of stage equipment.

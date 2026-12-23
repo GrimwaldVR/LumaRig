@@ -1,0 +1,15 @@
+# Only the package belongs in this repo, not a whole Unity project
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/Assets/
+/ProjectSettings/
+/Packages/*
+!/Packages/com.lumarig.stage/
+*.csproj
+*.sln
+.vs/
+.idea/
+.DS_Store

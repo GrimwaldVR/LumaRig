@@ -1,0 +1,446 @@
+using UdonSharp;
+using UnityEngine;
+using UnityEngine.UI;
+using VRC.SDKBase;
+
+/// <summary>
+/// The lighting desk. Its state is synced, so everyone sees the same show, and late joiners catch up.
+/// It only writes a few shader globals, whatever the number of fixtures. Use one per world.
+/// </summary>
+[UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
+[AddComponentMenu("LumaRig/Console")]
+public class LumaConsole : UdonSharpBehaviour
+{
+    [Header("Who may use it")]
+    [Tooltip("Only the instance owner and the names below.")] public bool restricted = false;
+    [Tooltip("VRChat display names.")] public string[] operators = new string[0];
+
+    [Header("Starting look")]
+    [UdonSynced, Range(0, 2)] public float master = 1;
+    [UdonSynced, Range(0, 3)] public float haze = 1;
+    [UdonSynced, Range(0, 25)] public float strobe = 0;
+    [UdonSynced] public bool blackout = false;
+    [UdonSynced, Range(0, 60), Tooltip("Seconds between automatic cues. 0 = manual.")] public float autoCueSeconds = 0;
+
+    [Header("Groups 0-7")]
+    [UdonSynced] public float[] groupLevel = new float[] { 1, 1, 1, 1, 1, 1, 1, 1 };
+    [UdonSynced] public float[] groupSpeed = new float[] { 1, 1, 1, 1, 1, 1, 1, 1 };
+    [UdonSynced, Tooltip("-1 keeps each fixture's own motion.")] public int[] groupMotion = new int[] { -1, -1, -1, -1, -1, -1, -1, -1 };
+    [UdonSynced, Tooltip("0 keeps each fixture's own effect.")] public int[] groupPixels = new int[8];
+    [UdonSynced, Tooltip("Palette entry, or -1 to keep each fixture's own colour.")] public int[] groupColor = new int[] { -1, -1, -1, -1, -1, -1, -1, -1 };
+
+    [UdonSynced, Tooltip("Colours picked on the colour sheet. Used by groups whose colour is 100.")] public Color[] groupCustom = new Color[8];
+    [UdonSynced, Tooltip("Names shown on the desk. Operators can change them in VRChat.")] public string[] groupNames = new string[] { "", "", "", "", "", "", "", "" };
+    [UdonSynced, Tooltip("Groups switched off with their On key. The fader keeps its place.")] public bool[] groupOff = new bool[8];
+
+    public Color[] palette = new Color[]
+    {
+        Color.white, new Color(1f, 0.6f, 0.25f), new Color(1f, 0.05f, 0.05f), new Color(1f, 0.1f, 0.6f),
+        new Color(0.45f, 0.1f, 1f), new Color(0.05f, 0.2f, 1f), new Color(0f, 0.9f, 1f), new Color(0.1f, 1f, 0.2f)
+    };
+
+    [Header("Cues: even groups take colour A, odd groups colour B")]
+    public string[] cueNames = new string[] { "Warm", "Ocean", "Fire", "Neon", "Drop", "Calm" };
+    public int[] cueColorA = new int[] { 1, 5, 2, 3, 0, 4 };
+    public int[] cueColorB = new int[] { 0, 6, 1, 6, 0, 5 };
+    [Tooltip("-1 keeps each fixture's own motion.")] public int[] cueMotion = new int[] { -1, 3, 5, 4, 6, 1 };
+    public float[] cueSpeed = new float[] { 0.5f, 0.7f, 1.4f, 1.2f, 2f, 0.3f };
+    public int[] cuePixels = new int[] { 0, 2, 1, 4, 3, 0 };
+    public float[] cueStrobe = new float[] { 0, 0, 0, 0, 0, 0 };
+
+    [Header("Follow")]
+    [Tooltip("Boxes that mark the stage. Everyone inside is followed. Filled in by Tools > LumaRig > Setup.")] public Transform[] stageAreas = new Transform[0];
+    [Tooltip("VRChat display names. When filled, only these people are followed on stage, so guests who jump up are ignored.")] public string[] performers = new string[0];
+    [Tooltip("What following lights aim at while no performer is on stage, such as a DJ booth.")] public Transform followTarget;
+    [Tooltip("Anyone may press the performer button on stage, also when the desk is restricted.")] public bool openPerformerButton = true;
+    [Range(1, 30), Tooltip("How quickly lights catch up with the performer.")] public float followSpeed = 7;
+    [UdonSynced, Tooltip("Follower lights on or off. Off: follow spots go dark, and other lights stop tracking.")] public bool followers = true;
+    [UdonSynced] private int performerId = -1; // who pressed the performer button: takes all the light
+
+    [Header("This player only (never synced)")]
+    public bool reduceStrobe = false;
+    public bool lowQuality = false;
+    [Tooltip("When set, the two keys above change the settings panel instead.")] public LumaPanel panel;
+
+    [HideInInspector] public InputField[] nameFields;
+    [HideInInspector] public Text[] nameTexts;
+    [HideInInspector] public Text personText;
+
+    private const int Custom = 100, Follow = 9; // colour number of a picked colour, motion number of following
+    private int selected = -1; // group being edited, -1 = all. Local to whoever is operating.
+    [UdonSynced] private int lastCue = -1;
+    private float clockOffset = -100000;
+    private float nextCue, nextClock, nextSend;
+    private VRCPlayerApi performer;
+    private VRCPlayerApi[] everyone;
+    private VRCPlayerApi[] onStage = new VRCPlayerApi[8]; // sorted by player id, so every client agrees on the order
+    private int onStageCount;
+    private float nextLook;
+    private Vector4 mainTarget;
+    private Vector4[] targets;
+    private bool ready;
+    private Vector4[] groupState, groupTint, groupDesk;
+    private int idMaster, idGroup, idTint, idTarget, idLocal, idClock, idConsole, idDesk, idPress, idTargets;
+
+    void Start() { Setup(); Push(); }
+    void OnEnable() { if (ready) Push(); }
+    void OnDisable() { if (ready) VRCShader.SetGlobalVector(idMaster, Vector4.zero); }
+
+    private void Setup()
+    {
+        if (ready) return;
+        groupState = new Vector4[8];
+        groupTint = new Vector4[8];
+        groupDesk = new Vector4[8];
+        targets = new Vector4[8];
+        idTargets = VRCShader.PropertyToID("_UdonLRTargets");
+        // VRChat only lets Udon write globals whose names start with _Udon.
+        idMaster = VRCShader.PropertyToID("_UdonLRMaster");
+        idGroup = VRCShader.PropertyToID("_UdonLRGroup");
+        idTint = VRCShader.PropertyToID("_UdonLRGroupColor");
+        idTarget = VRCShader.PropertyToID("_UdonLRTarget");
+        idLocal = VRCShader.PropertyToID("_UdonLRLocal");
+        idClock = VRCShader.PropertyToID("_UdonLRClock");
+        idConsole = VRCShader.PropertyToID("_UdonLRConsole");
+        idDesk = VRCShader.PropertyToID("_UdonLRDesk");
+        idPress = VRCShader.PropertyToID("_UdonLRPress");
+        ready = true;
+    }
+
+    public override void OnDeserialization() { Setup(); Push(); }
+
+    private void Push()
+    {
+        VRCShader.SetGlobalVector(idMaster, new Vector4(1, blackout ? 0 : master, haze, strobe));
+        if (panel == null) VRCShader.SetGlobalVector(idLocal, new Vector4(reduceStrobe ? 1 : 0, lowQuality ? 1 : 0, 0, 0));
+        for (int i = 0; i < 8; i++)
+        {
+            groupState[i] = new Vector4(groupOff[i] ? 0 : groupLevel[i], groupMotion[i] + 1, groupSpeed[i], groupPixels[i]);
+            groupDesk[i] = new Vector4(groupColor[i], groupMotion[i], groupPixels[i], groupSpeed[i]);
+            int c = groupColor[i];
+            if (c == Custom) groupTint[i] = new Vector4(groupCustom[i].r, groupCustom[i].g, groupCustom[i].b, 1);
+            else if (c >= 0 && c < palette.Length) groupTint[i] = new Vector4(palette[c].r, palette[c].g, palette[c].b, 1);
+            else groupTint[i] = Vector4.zero;
+        }
+        VRCShader.SetGlobalVectorArray(idGroup, groupState);
+        VRCShader.SetGlobalVectorArray(idTint, groupTint);
+        VRCShader.SetGlobalVectorArray(idDesk, groupDesk);
+        VRCShader.SetGlobalVector(idConsole, new Vector4(selected, lastCue, autoCueSeconds > 0 ? 1 : 0, performerId >= 0 ? 1 : 0));
+        FindPerformer();
+        ShowTexts();
+    }
+
+    void Update()
+    {
+        if (Time.time >= nextClock)
+        {
+            // _Time.y differs per player; this offset turns it into one shared clock, so movement matches.
+            nextClock = Time.time + 10;
+            int ms = Networking.GetServerTimeInMilliseconds() % 3600000;
+            if (ms < 0) ms += 3600000;
+            float offset = ms / 1000f - Time.timeSinceLevelLoad;
+            // small differences are network noise: correcting them would make every light twitch
+            if (Mathf.Abs(offset - clockOffset) > 0.15f) { clockOffset = offset; VRCShader.SetGlobalFloat(idClock, offset); }
+        }
+        if (autoCueSeconds > 0 && Time.time >= nextCue && Networking.IsOwner(gameObject))
+        {
+            if (nextCue > 0) { LoadCue(lastCue + 1); Send(); }
+            nextCue = Time.time + autoCueSeconds;
+        }
+    }
+
+    // ---------- who the lights follow ----------
+    private void FindPerformer()
+    {
+        performer = null;
+        if (performerId >= 0) performer = VRCPlayerApi.GetPlayerById(performerId);
+    }
+
+    // Whoever pressed the button takes every light. Otherwise the groups share out the people on stage.
+    private VRCPlayerApi StagePerson(int group)
+    {
+        if (Utilities.IsValid(performer)) return performer;
+        if (onStageCount == 0) return null;
+        return onStage[group % onStageCount];
+    }
+
+    private void LookAtStage()
+    {
+        if (stageAreas == null || stageAreas.Length == 0) return;
+        int count = VRCPlayerApi.GetPlayerCount(), found = 0, before = onStageCount, sum = 0, sumBefore = 0;
+        for (int i = 0; i < onStageCount; i++) if (Utilities.IsValid(onStage[i])) sumBefore += onStage[i].playerId * (i + 1);
+        if (everyone == null || everyone.Length != count) everyone = new VRCPlayerApi[count];
+        VRCPlayerApi.GetPlayers(everyone);
+        for (int p = 0; p < everyone.Length; p++)
+        {
+            VRCPlayerApi player = everyone[p];
+            if (found >= onStage.Length || !Utilities.IsValid(player) || !OnStage(player)) continue;
+            int at = found; // keep the list sorted
+            while (at > 0 && onStage[at - 1].playerId > player.playerId) { onStage[at] = onStage[at - 1]; at--; }
+            onStage[at] = player;
+            found++;
+        }
+        onStageCount = found;
+        for (int i = 0; i < found; i++) sum += onStage[i].playerId * (i + 1);
+        if (found != before || sum != sumBefore) ShowTexts();
+    }
+
+    private bool OnStage(VRCPlayerApi player)
+    {
+        Vector3 feet = player.GetPosition() + Vector3.up * 0.2f;
+        bool inside = false;
+        for (int i = 0; i < stageAreas.Length; i++)
+        {
+            if (stageAreas[i] == null) continue;
+            Vector3 p = stageAreas[i].InverseTransformPoint(feet); // the box is one unit wide, scaled by its transform
+            if (Mathf.Abs(p.x) <= 0.5f && Mathf.Abs(p.y) <= 0.5f && Mathf.Abs(p.z) <= 0.5f) inside = true;
+        }
+        if (!inside || performers.Length == 0) return inside;
+        for (int i = 0; i < performers.Length; i++) if (performers[i] == player.displayName) return true;
+        return false;
+    }
+
+    private Vector3 Chest(VRCPlayerApi player) { return player.GetPosition() + Vector3.up * (player.GetAvatarEyeHeightAsMeters() * 0.75f); }
+
+    // Glides to a new target, so lights sweep over instead of jumping. w = 1 when there is someone to follow.
+    private Vector4 Glide(Vector4 from, Vector3 to, float amount)
+    {
+        Vector4 goal = new Vector4(to.x, to.y, to.z, 1);
+        if (from.w < 0.5f) return goal;
+        return Vector4.Lerp(from, goal, amount);
+    }
+
+    public override void PostLateUpdate()
+    {
+        if (!ready) return;
+        float amount = 1 - Mathf.Exp(-followSpeed * Time.deltaTime);
+        if (Time.time >= nextLook) { nextLook = Time.time + 0.25f; LookAtStage(); }
+        if (!followers) // w = -1 tells the shaders that the follower lights are off
+        {
+            mainTarget = new Vector4(0, 0, 0, -1);
+            for (int i = 0; i < 8; i++) targets[i] = mainTarget;
+            VRCShader.SetGlobalVector(idTarget, mainTarget);
+            VRCShader.SetGlobalVectorArray(idTargets, targets);
+            return;
+        }
+        VRCPlayerApi lead = StagePerson(0);
+        if (Utilities.IsValid(lead)) mainTarget = Glide(mainTarget, Chest(lead), amount);
+        else if (followTarget != null) mainTarget = Glide(mainTarget, followTarget.position, amount);
+        else mainTarget = Vector4.zero;
+        for (int i = 0; i < 8; i++)
+        {
+            VRCPlayerApi person = StagePerson(i);
+            if (Utilities.IsValid(person)) targets[i] = Glide(targets[i], Chest(person), amount);
+            else if (mainTarget.w > 0.5f) targets[i] = Glide(targets[i], new Vector3(mainTarget.x, mainTarget.y, mainTarget.z), amount);
+            else targets[i] = Vector4.zero;
+        }
+        VRCShader.SetGlobalVector(idTarget, mainTarget);
+        VRCShader.SetGlobalVectorArray(idTargets, targets);
+    }
+
+    public override void OnPlayerJoined(VRCPlayerApi player) { if (ready) { FindPerformer(); ShowTexts(); } }
+
+    public override void OnPlayerLeft(VRCPlayerApi player)
+    {
+        if (!ready || !Utilities.IsValid(player)) return;
+        int id = player.playerId;
+        if (performerId == id) { performerId = -1; performer = null; }
+        onStageCount = 0; nextLook = 0; // look again
+        ShowTexts();
+    }
+
+    /// <summary>The performer button: every following light goes to whoever pressed it last. Pressing it again gives the light back.</summary>
+    public void Perform()
+    {
+        Setup();
+        if (!Utilities.IsValid(Networking.LocalPlayer) || !openPerformerButton && !MayOperate()) return;
+        int me = Networking.LocalPlayer.playerId;
+        if (performerId == me) performerId = -1;
+        else performerId = me;
+        Send();
+    }
+
+    private int Lead() { return Mathf.Max(selected, 0); }
+
+    // ---------- names ----------
+    private void ShowTexts()
+    {
+        if (personText != null)
+        {
+            if (!followers) personText.text = "Follower lights are off";
+            else if (Utilities.IsValid(performer)) personText.text = "Solo: " + performer.displayName;
+            else if (onStageCount == 0) personText.text = "On stage: nobody";
+            else
+            {
+                string names = "";
+                for (int i = 0; i < onStageCount; i++)
+                {
+                    if (!Utilities.IsValid(onStage[i])) continue;
+                    if (names.Length > 0) names += ", ";
+                    names += onStage[i].displayName;
+                }
+                personText.text = "On stage: " + names;
+            }
+        }
+        if (nameFields == null || nameTexts == null) return;
+        for (int i = 0; i < 8; i++)
+        {
+            if (i < nameFields.Length && nameFields[i] != null && !nameFields[i].isFocused && nameFields[i].text != groupNames[i]) nameFields[i].text = groupNames[i];
+            if (i >= nameTexts.Length || nameTexts[i] == null) continue;
+            if (groupNames[i].Length > 0) nameTexts[i].text = groupNames[i];
+            else nameTexts[i].text = (i + 1).ToString();
+        }
+    }
+
+    /// <summary>Called by the name fields when typing ends.</summary>
+    public void NamesEdited()
+    {
+        Setup();
+        bool allowed = MayOperate(), changed = false;
+        for (int i = 0; i < nameFields.Length; i++)
+        {
+            if (nameFields[i] == null) continue;
+            string text = nameFields[i].text.Trim();
+            if (text == groupNames[i]) continue;
+            if (allowed) { groupNames[i] = text; changed = true; }
+            else nameFields[i].text = groupNames[i];
+        }
+        if (changed) Send();
+    }
+
+    // ---------- colour sheet ----------
+    public Color GetColor()
+    {
+        int c = groupColor[Lead()];
+        if (c == Custom) return groupCustom[Lead()];
+        if (c >= 0 && c < palette.Length) return palette[c];
+        return Color.white;
+    }
+
+    public void SetColor(Color color, bool released)
+    {
+        Setup();
+        if (!MayOperate()) return;
+        for (int i = 0; i < 8; i++)
+        {
+            if (selected >= 0 && selected != i) continue;
+            groupColor[i] = Custom; groupCustom[i] = color;
+        }
+        SendSoon(released);
+    }
+
+    private void SendSoon(bool now)
+    {
+        if (now || Time.time >= nextSend) { nextSend = Time.time + 0.2f; Send(); }
+        else Push();
+    }
+
+    public bool MayOperate()
+    {
+        if (!restricted) return true;
+        VRCPlayerApi me = Networking.LocalPlayer;
+        if (!Utilities.IsValid(me)) return false;
+        if (me.isInstanceOwner) return true;
+        for (int i = 0; i < operators.Length; i++) if (operators[i] == me.displayName) return true;
+        return false;
+    }
+
+    private void Send()
+    {
+        Networking.SetOwner(Networking.LocalPlayer, gameObject);
+        RequestSerialization();
+        Push();
+    }
+
+    private void LoadCue(int cue)
+    {
+        if (cueNames.Length == 0) return;
+        cue = cue % cueNames.Length;
+        lastCue = cue;
+        for (int i = 0; i < 8; i++)
+        {
+            groupColor[i] = i % 2 == 0 ? cueColorA[cue] : cueColorB[cue];
+            if (groupMotion[i] != Follow) groupMotion[i] = cueMotion[cue]; // a cue never takes a light off the performer
+            groupSpeed[i] = cueSpeed[cue];
+            groupPixels[i] = cuePixels[cue];
+        }
+        strobe = cueStrobe[cue];
+        blackout = false;
+    }
+
+    /// <summary>Every button ends up here. Also callable from your own Udon scripts.</summary>
+    public void Press(string action, float value)
+    {
+        Setup();
+        // personal settings: anyone may change these for themselves
+        if (panel != null && (action == "ReduceStrobe" || action == "LowQuality")) { panel.Press(action, 0); return; }
+        if (action == "ReduceStrobe") { reduceStrobe = !reduceStrobe; Push(); return; }
+        if (action == "LowQuality") { lowQuality = !lowQuality; Push(); return; }
+        if (action == "Perform") { Perform(); return; }
+        if (!MayOperate()) return;
+        int v = Mathf.RoundToInt(value);
+        if (action == "Select") { selected = v; Push(); return; }
+
+        if (action == "Master") master = Mathf.Clamp(master + value, 0, 2);
+        else if (action == "Haze") haze = Mathf.Clamp(haze + value, 0, 3);
+        else if (action == "Blackout") blackout = !blackout;
+        else if (action == "Strobe") strobe = strobe > 0 ? 0 : value;
+        else if (action == "Cue") LoadCue(v);
+        else if (action == "AutoCue") { autoCueSeconds = autoCueSeconds > 0 ? 0 : value; nextCue = 0; }
+        else if (action == "Toggle") groupOff[v] = !groupOff[v];
+        else if (action == "Clear")
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                if (selected >= 0 && selected != i) continue;
+                groupLevel[i] = 1; groupSpeed[i] = 1; groupMotion[i] = -1; groupPixels[i] = 0; groupColor[i] = -1; groupOff[i] = false;
+            }
+            lastCue = -1;
+        }
+        else if (action == "Follow") followers = !followers;
+        else
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                if (selected >= 0 && selected != i) continue;
+                if (action == "Level") groupLevel[i] = Mathf.Clamp(groupLevel[i] + value, 0, 2);
+                else if (action == "Speed") groupSpeed[i] = Mathf.Clamp(groupSpeed[i] + value, 0, 4);
+                else if (action == "Color") groupColor[i] = v;
+                else if (action == "Motion") groupMotion[i] = v;
+                else if (action == "Pixels") groupPixels[i] = v;
+            }
+        }
+        Send();
+    }
+
+    /// <summary>Lights up and dips the key that was just pressed, for this player.</summary>
+    public void Flash(int key)
+    {
+        Setup();
+        VRCShader.SetGlobalVector(idPress, new Vector4(key, Time.timeSinceLevelLoad, 0, 0));
+    }
+
+    /// <summary>Fader position 0-1. 0-7 groups, 8 master, 9 haze, 10 speed of the selected group, 11 strobe.</summary>
+    public float GetFader(int index)
+    {
+        if (index < 8) return Mathf.Clamp01(groupLevel[index]);
+        if (index == 8) return Mathf.Clamp01(master);
+        if (index == 9) return Mathf.Clamp01(haze / 2);
+        if (index == 10) return Mathf.Clamp01(groupSpeed[selected < 0 ? 0 : selected] / 3);
+        return Mathf.Clamp01(strobe / 20);
+    }
+
+    /// <summary>Moves a fader. While it is being dragged others get about five updates a second, and the exact value on release.</summary>
+    public void SetFader(int index, float value, bool released)
+    {
+        if (!MayOperate()) return;
+        if (index < 8) { groupLevel[index] = value; if (value > 0) groupOff[index] = false; }
+        else if (index == 8) { master = value; blackout = false; }
+        else if (index == 9) haze = value * 2;
+        else if (index == 10) { for (int i = 0; i < 8; i++) if (selected < 0 || selected == i) groupSpeed[i] = value * 3; }
+        else strobe = value < 0.03f ? 0 : value * 20;
+        SendSoon(released);
+    }
+
+    public int GetSelectedGroup() { return selected; }
+}

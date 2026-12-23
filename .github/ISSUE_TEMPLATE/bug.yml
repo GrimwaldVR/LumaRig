@@ -1,0 +1,35 @@
+name: Something is broken
+description: Lights look wrong, an error appears, a button does nothing
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: "What happens, and what did you expect?"
+      description: "Drag in a screenshot or video if you can."
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: "Where does it happen?"
+      options: [Unity editor, Build & Test, Uploaded world, Everywhere]
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: "Desktop or VR?"
+      options: [Desktop, VR, Both, Does not matter]
+  - type: input
+    attributes:
+      label: "LumaRig version"
+      placeholder: "0.7.2"
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: "VRChat SDK version"
+      placeholder: "3.10.7"
+  - type: textarea
+    attributes:
+      label: "Error text"
+      description: "Red lines from the Unity Console or the VRChat log."
+      render: text

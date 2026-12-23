@@ -1,0 +1,105 @@
+![LumaRig](Documentation~/logo.png)
+
+# LumaRig Stage Lighting
+
+Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds.
+Public worlds that use it must credit **LumaRig by Grimwald**. LumaRig itself may not be sold. See `LICENSE.md`.
+Version 0.7.2, for PC worlds on Unity 2022.3.22f1.
+
+## Install
+
+1. Make a VRChat **Worlds** project in the Creator Companion.
+2. Add LumaRig in the Creator Companion, or unzip a release into `Packages/com.lumarig.stage`.
+3. If Unity asks to import TextMeshPro Essentials, accept. The desk labels need it.
+4. Optional: add **AudioLink** in the Creator Companion and put its prefab in the scene.
+
+## First five minutes
+
+1. Open **Tools > LumaRig > Setup** and press **Build demo stage**.
+2. Turn on **Always Refresh** in the Scene view's effects menu, or press Play.
+3. To build your own: **Truss** tab, pick a shape, size it in the Inspector. Keep it selected, go to **Fixtures**, choose how many, and click a light. The row hangs itself.
+4. Select several fixtures to get **Spread**: waves, fans and beats that travel along the row.
+
+Every scene needs one depth light. The Setup tab adds it. Without it, beams do not stop at walls.
+
+## AudioLink
+
+Each fixture has a band, an amount and a delay, and can take its colour from the AudioLink theme or ColorChord.
+Without AudioLink in the scene, fixtures pulse at a stand-in 120 BPM. Set **Audio Amount** to 0 for steady light.
+
+## Housings
+
+Set **Housing Color** and **Housing Polish** per fixture: black, white, chrome, anything. **Accent Color** is the background glow of the Honeycomb blinders; it stays on between flashes.
+All housings share one material, `Luma Body`. Raise its **Fill light** if housings are hard to see in a very dark world, and add a reflection probe for the best metal.
+
+## Light and walls
+
+Light stops at walls, floors and props, also when you look from behind or from below. The editor measures the surroundings of every fixture and stores them in `Assets/LumaRig/Light Blocking` (18 KB per fixture). Nothing is calculated in VRChat.
+
+- New and moved fixtures are measured by themselves. **After moving walls or props, press Setup > Measure walls again.**
+- Does not block: trusses, fixtures, transparent materials, objects with a Rigidbody, and everything on the TransparentFX layer. Use that layer for doors and other things that move.
+- Players do not cast shadows into the beams.
+
+## The desk
+
+A 3.3 m console with live screens. Stand on the side with the armrest.
+
+- **Faders:** hold and move. In VR your hand moves the cap, on desktop your view does. Eight groups, master, haze, speed and strobe.
+- **Select** picks the group that colour, motion, pixels, speed and Clear work on. **All groups** picks everything.
+- **On** switches a group off and on without moving its fader. **Clear** gives fixtures their own look back.
+- **Colour sheet:** hold and move to pick any colour for the selected groups.
+- **Names:** click a name above the faders to type a new one. Everyone sees it.
+- **Follow:** switches the follower lights on or off. The field beside it shows who they are on.
+- **Cues** set every group at once. **Auto cue** steps through them. Edit them on the LumaConsole component.
+- **Less strobe** only affects the player who presses it. Please keep Less strobe reachable: flashing light can trigger seizures.
+
+Everyone sees the same state. Tick **Restricted** on the console to limit it to the instance owner and named operators.
+The whole desk is one mesh and one material, and its labels are a second one. Keys, meters and screens read the show state on the GPU.
+
+## Performers
+
+**Setup > Stage area** adds a box; move and scale it to cover your stage. Everyone inside is followed by the lights that follow, and lights glide from one person to the next. With several people on stage the groups share them out: group 1 takes the first, group 2 the second, and so on.
+
+- **Follow Spot** fixtures always follow. Other moving lights do when their group's motion is set to **Follow**. Cues never take a following group off its performer.
+- **Performer button** (optional): a stand for the stage. Pressing it brings every following light to that person, for a solo. Pressing again gives the light back.
+- **Follow** on the desk switches all of this off and on: follow spots go dark, other lights stop tracking.
+- **Performers** on the console: fill in names to ignore guests who jump on stage.
+- With nobody on stage, lights aim at the console's Follow Target object, or rest at their own pan and tilt.
+
+## Settings panel and bloom
+
+**Setup > Settings panel** adds a board where every visitor sets the lights for themselves: brightness of all lights, beams, surface light, lasers, mirror balls, fixtures and bloom, plus quality, less strobe, haze detail and lights in mirrors. Nobody else sees the change, and VRChat remembers it for the next visit. The values on the LumaPanel component are what new visitors start with. Use one panel per world.
+
+Quality sets the samples per beam: Low 5, Medium 7, High 10, Ultra 20 (patterned beams take 1.6 times as many). Low also drops the haze detail.
+
+**Setup > Bloom** says what is missing for bloom to show in VRChat and sets it up.
+
+## Performance
+
+Fixtures and trusses switch to models with about half the triangles at a distance. Blinders, tubes and panels throw one combined cone instead of one per lamp, and plain beams take fewer samples where it does not show. For a dark venue, use the depth light from Setup and turn off the shadows of your sun light: a shadow-casting sun draws every fixture once more.
+
+## Example scenes
+
+**Setup > Build demo stage** makes a festival stage with about 90 fixtures in eight groups. **Build light showcase** makes a hall with every fixture in its own labelled booth, 70 m to the side.
+
+From your own UdonSharp script: `console.Press("Cue", 2);` or change a fixture's fields and call `fixture.Apply();`.
+
+## Add a fixture
+
+Open `Editor/FixtureLibrary.cs` and copy an entry. Housings live in `Editor/Housings.cs` and are built from bevelled boxes, lofts, plates and straps, plus one `Emit` per lens. The light, movement and glow follow from that. Afterwards press **Rebuild fixture models** in the Setup tab.
+
+## How it works
+
+- One instanced draw call per fixture type for housings and one for light, if they share a material.
+- Movement, colour, audio and strobe run in the shaders. A fixture runs no Udon after Start.
+- Each beam pixel solves the cone exactly, takes 10 haze samples up to the scene depth, then lights the surface it hits. Change **Haze samples** on the `Luma Beam` material to trade quality for speed.
+- The cost is overdraw: many wide floods facing the player are the expensive case.
+
+## Limits
+
+- PC only. Quest has no depth texture, so it needs separate shaders.
+- Avatars are lit in screen space: the beam tints and brightens what is already on screen. Avatars with transparent shaders that write no depth are not lit.
+- Nothing casts a shadow inside the beams except walls, floors and props that were measured in the editor.
+- No DMX yet.
+
+The logo's lettering is based on Saira Black (SIL Open Font License).

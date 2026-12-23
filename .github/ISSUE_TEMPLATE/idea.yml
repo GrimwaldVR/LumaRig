@@ -1,0 +1,13 @@
+name: Idea or fixture request
+description: Something LumaRig should be able to do
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: "What would you like?"
+      description: "For a fixture, describe what it does or link a picture."
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "What would you use it for?"
