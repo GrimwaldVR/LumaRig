@@ -19,6 +19,13 @@ Shader "LumaRig/Console"
         float4 _UdonLRGroupDesk[16]; // colour, motion, pixel effect, speed
         float4 _UdonLRPress;     // last pressed key, time
         float4 _UdonLRMapO;      // live stage view: w = 1 while it runs
+        float4 _UdonLRPreset;    // presets of this player: which are filled (one bit each), the one in use + 1, waiting for a number to save to
+
+        // the truss console, see LumaTrussDesk.cs. Sizes in half heights of its screen, measured from the stage up
+        float4 _UdonLRTruss[24];   // 0-7 where it is: across, height, lean, tilt. 8-15 where it goes: height, lean, tilt, how far that is. 16-23: half width, lowest, highest, group + 100 when round
+        float4 _UdonLRTrussDesk;   // number of trusses, the one on the faders (-1 all), shape, on their way
+        float4 _UdonLRTrussFader;  // height, lean, tilt, speed
+        float4 _UdonLRTrussPreset; // like _UdonLRPreset
 
         struct appdata
         {
@@ -38,6 +45,7 @@ Shader "LumaRig/Console"
         float Fader(int i)
         {
             if (i >= 100) return LRActive() ? saturate(_UdonLRGroups[i - 100].x) : 0.8; // groups 8-15
+            if (i >= 30) return _UdonLRTrussDesk.x > 0.5 ? _UdonLRTrussFader[i - 30] : 0.5; // truss console
             if (i >= 20) // settings panel
             {
                 i -= 20;
@@ -55,6 +63,17 @@ Shader "LumaRig/Console"
         float KeyLit(int action, float value)
         {
             if (action == 18) return _UdonLRConsole.w;
+            if (action == 22) return _UdonLRPreset.z;
+            if (action == 23) return abs(_UdonLRPreset.y - value - 1) < 0.5 ? 1 : ((int)round(_UdonLRPreset.x) >> (int)round(value)) & 1 ? 0.35 : 0;
+            if (action > 23) // truss console
+            {
+                bool runs = _UdonLRTrussDesk.x > 0.5;
+                if (action == 24) return abs((runs ? _UdonLRTrussDesk.z : 6) - value) < 0.5;
+                if (action == 25) return abs((runs ? _UdonLRTrussDesk.y : -1) - value) < 0.5;
+                if (action == 26) return runs && _UdonLRTrussDesk.z < -1.5;
+                if (action == 27) return _UdonLRTrussPreset.z;
+                return abs(_UdonLRTrussPreset.y - value - 1) < 0.5 ? 1 : ((int)round(_UdonLRTrussPreset.x) >> (int)round(value)) & 1 ? 0.35 : 0;
+            }
             if (action == 11) return _UdonLRLocal.x;
             if (action == 14) return LRQuality() == (int)round(value);
             if (action == 15) return LRUser(_UdonLRUser[2].y);
@@ -80,6 +99,9 @@ Shader "LumaRig/Console"
         float KeyGlow(int action, float value)
         {
             float lit = KeyLit(action, value);
+            // SAVE was pressed: it and the numbers blink until one is chosen
+            if (action == 22 || (action == 23 && _UdonLRPreset.z > 0.5)) return max(lit * 0.3, _UdonLRPreset.z * lerp(0.15, 1.1, step(0.5, frac(_Time.y * 2))));
+            if (action == 27 || (action == 28 && _UdonLRTrussPreset.z > 0.5)) return max(lit * 0.3, _UdonLRTrussPreset.z * lerp(0.15, 1.1, step(0.5, frac(_Time.y * 2))));
             return action < 6 || action > 9 ? lit : lit * lerp(0.12, 1.2, smoothstep(0, 1, 0.5 + 0.5 * cos(LR_TAU * _Time.y)));
         }
 
@@ -148,6 +170,75 @@ Shader "LumaRig/Console"
                 if (mode == 6) return float2(LRHash(floor(t) + seed), LRHash(floor(t) + seed + 3.3)) * 2 - 1;
                 if (mode == 8) return float2(0, LRBand(0, 0) * 2 - 1);
                 return 0;
+            }
+
+            // Digits 1-8 from seven bars, for numbers that move. p from -1 to 1 over the height.
+            float Digit(int n, float2 p, float soft)
+            {
+                static const int bars[9] = { 63, 6, 91, 79, 102, 109, 125, 7, 127 }; // top, right top, right low, bottom, left low, left top, middle
+                int b = bars[clamp(n, 0, 8)]; float on = 0; const float w = 0.13;
+                float2 a = abs(p);
+                float flat = saturate(1 - max(a.x - 0.55, 0) / soft), tall = saturate(1 - max(max(-p.y, p.y - 0.9), 0) / soft), deep = saturate(1 - max(max(p.y, -p.y - 0.9), 0) / soft);
+                if (b & 1) on = max(on, flat * Line(p.y - 0.85, w, soft)); if (b & 8) on = max(on, flat * Line(p.y + 0.85, w, soft)); if (b & 64) on = max(on, flat * Line(p.y, w, soft));
+                if (b & 2) on = max(on, tall * Line(p.x - 0.42, w, soft)); if (b & 32) on = max(on, tall * Line(p.x + 0.42, w, soft));
+                if (b & 4) on = max(on, deep * Line(p.x - 0.42, w, soft)); if (b & 16) on = max(on, deep * Line(p.x + 0.42, w, soft));
+                return on;
+            }
+            // at: x, y, tilt
+            float2 TrussAt(float2 p, float3 at) // from its middle, turned with it
+            {
+                p -= at.xy; float s = sin(at.z), c = cos(at.z);
+                return float2(c * p.x + s * p.y, c * p.y - s * p.x);
+            }
+            // Distance to the outline of a truss, seen from the front and a little from below. around: 1 = ring, 0 = straight
+            float TrussLine(float2 q, float lean, float wide, float around)
+            {
+                if (around < 0.5) return length(float2(max(abs(q.x) - wide, 0), q.y));
+                float2 r = float2(wide, wide * max(abs(sin(0.24 + lean)), 0.03)); float k = length(q / r);
+                return abs(k - 1) * k / max(length(q / (r * r)), 1e-4);
+            }
+            float3 TrussScreen(float2 uv, float aspect, float px)
+            {
+                float2 p = float2((uv.x - 0.5) * 2 * aspect, uv.y * 2 - 0.3); px *= 2; // 0 is the stage
+                float3 c = float3(0.004, 0.006, 0.011) + float3(0.008, 0.01, 0.026) * uv.y, amber = float3(1, 0.5, 0.06), steel = float3(0.2, 0.24, 0.3);
+                bool runs = _UdonLRTrussDesk.x > 0.5; int count = runs ? (int)round(_UdonLRTrussDesk.x) : 3; float chosen = runs ? _UdonLRTrussDesk.y : -1;
+                c += float3(0.02, 0.09, 0.13) * step(p.y, 0) * Line(frac(p.x / (1 - p.y * 1.6) * 4) - 0.5, 0.01, 0.04) + float3(0.05, 0.5, 0.75) * 0.6 * Line(p.y, 0.003, px);
+                [loop] for (int i = 0; i < count; i++)
+                {
+                    // without a running world: three rings as an example
+                    float4 now = runs ? _UdonLRTruss[i] : float4((i - 1) * 0.82, 0.85 + 0.22 * sin(LRTime() * 0.5 - i), 0.1, 0.18 * cos(LRTime() * 0.5 - i));
+                    float4 goal = runs ? _UdonLRTruss[i + 8] : 0, info = runs ? _UdonLRTruss[i + 16] : float4(0.3, 0.55, 1.15, 100);
+                    float around = info.w > 50, wide = info.x; int group = (int)round(info.w - around * 100);
+                    bool mine = chosen < -0.5 || abs(chosen - i) < 0.5;
+                    float2 away = p - float2(now.x, 0); float near = abs(away.x) / max(wide, 0.01);
+                    if (near > 1.9) continue;
+                    // its way, with an end at the lowest and the highest point
+                    float way = Line(away.x, 0.0015, px) * step(info.y, p.y) * step(p.y, info.z) + step(near, 0.16) * (Line(p.y - info.y, 0.002, px) + Line(p.y - info.z, 0.002, px));
+                    c += float3(0.05, 0.5, 0.75) * 0.35 * way;
+                    float2 q = TrussAt(p, float3(now.xy, now.w));
+                    // cables
+                    float2 hook = float2(cos(now.w), sin(now.w)) * wide * 0.8;
+                    for (int s = -1; s <= 1; s += 2) c += steel * 0.35 * Line(away.x - hook.x * s, 0.001, px) * step(now.y + hook.y * s, p.y);
+                    // light of its lamps
+                    float3 tint = group >= 0 ? GroupColor(group) * GroupLevel(group) * (LRActive() ? saturate(_UdonLRMaster.y) : 1) : 0.4;
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        float2 b = q - float2(k * wide * 0.7, -0.03); float along = -b.y, w = 0.012 + max(along, 0) * 0.16;
+                        c += tint * 0.5 * smoothstep(w, w * 0.2, abs(b.x)) * step(0, along) * saturate(1 - along * 2.2) * step(0, p.y);
+                    }
+                    // where it goes: a dashed outline
+                    if (goal.w > 0.004)
+                    {
+                        float2 g = TrussAt(p, float3(now.x, goal.x, goal.z));
+                        float dash = step(0.45, frac(around > 0.5 ? atan2(g.y / max(abs(sin(0.24 + goal.y)), 0.03), g.x) * 5 : g.x * 22));
+                        c += amber * 0.8 * dash * Line(TrussLine(g, goal.y, wide, around), 0.004, px);
+                    }
+                    float body = Line(TrussLine(q, now.z, wide, around), 0.011, px);
+                    c = lerp(c, mine ? amber : steel * 1.6, body);
+                    // number above it
+                    c += (mine ? amber : steel * 2) * Digit(i + 1, (p - float2(now.x, now.y + 0.13 + wide * 0.3)) / 0.05, px / 0.05);
+                }
+                return c;
             }
 
             float3 Screen(int mode, float2 uv, float aspect, float px, int first) // first: the first group it shows, for the stage view the number of groups
@@ -238,6 +329,7 @@ Shader "LumaRig/Console"
                     if (abs(uv.x - 0.9225) < 0.0035) c = 0;
                     return c;
                 }
+                else if (mode == 7) c = TrussScreen(uv, aspect, px);
                 else // round meter
                 {
                     float2 q = (uv - 0.5) * float2(aspect, 1); float r = length(q), a = atan2(q.x, q.y) / LR_TAU + 0.5;

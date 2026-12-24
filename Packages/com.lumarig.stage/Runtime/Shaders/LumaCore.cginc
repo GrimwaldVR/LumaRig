@@ -16,7 +16,7 @@ UNITY_INSTANCING_BUFFER_START(Luma)
     UNITY_DEFINE_INSTANCED_PROP(float4, _LRAccent)  // background glow rgb (sRGB), intensity
     UNITY_DEFINE_INSTANCED_PROP(float4, _LRHousing) // housing rgb (sRGB), polish
     UNITY_DEFINE_INSTANCED_PROP(float4, _LRBlock)   // where the surroundings were measured (world), map number + 1 (0 = none)
-    UNITY_DEFINE_INSTANCED_PROP(float4, _LRBlockAt) // the same point on the fixture (local)
+    UNITY_DEFINE_INSTANCED_PROP(float4, _LRBlockAt) // the same point on the fixture (local), further heights it was measured at + metres between them / 32
 UNITY_INSTANCING_BUFFER_END(Luma)
 #define LRP(name) UNITY_ACCESS_INSTANCED_PROP(Luma, name)
 
@@ -268,11 +268,20 @@ Texture2DArray<float> _UdonLRBlock;
 #define LR_BLOCK 96.0 // map size, same as LightBlocking.Size
 
 // Call in the vertex shader. A fixture that moved away from where it was measured is not blocked at all.
+// On a moving truss there is a map for every step of the way: the nearest one is used. It is not a guess, only seen from a bit aside,
+// so floors and walls stay exact and just the shadow edges of things in between can be a little off.
 float4 LRBlockData()
 {
     float4 b = LRP(_LRBlock);
-    float3 now = mul(unity_ObjectToWorld, float4(LRP(_LRBlockAt).xyz, 1)).xyz;
-    if (dot(now - b.xyz, now - b.xyz) > 0.06) b.w = 0;
+    float4 at = LRP(_LRBlockAt);
+    float3 now = mul(unity_ObjectToWorld, float4(at.xyz, 1)).xyz;
+    float reach = 0.25;
+    if (at.w > 0.5 && b.w > 0.5)
+    {
+        float most = floor(at.w), step = (at.w - most) * 32, k = clamp(round((now.y - b.y) / step), 0, most);
+        b.y += k * step; b.w += k; reach = step * 0.5 + 0.9; // leaning moves the lights at the edge as well
+    }
+    if (distance(now, b.xyz) > reach) b.w = 0;
     return b;
 }
 // 1 where light from the fixture arrives, 0 behind the first surface. slack and soft are in metres.

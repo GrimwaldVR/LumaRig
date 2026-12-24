@@ -117,6 +117,7 @@ namespace LumaRig.EditorTools
             foreach (var t in Object.FindObjectsOfType<LumaTruss>()) Rebuild(t, true, true);
             foreach (var c in Object.FindObjectsOfType<LumaConsole>()) { ConsoleBuilder.Build(c); UdonSharpEditorUtility.CopyProxyToUdon(c); }
             foreach (var b in Object.FindObjectsOfType<LumaButton>()) if (b.action == "Perform" && b.transform.parent != null && b.transform.parent.parent != null) ConsoleBuilder.BuildPerformer(b.transform.parent.parent, b.console);
+            foreach (var d in Object.FindObjectsOfType<LumaTrussDesk>()) ConsoleBuilder.Build(d);
             ConnectAreas();
             foreach (var p in Object.FindObjectsOfType<LumaPanel>()) ConsoleBuilder.Build(p);
             ConsoleBuilder.RefreshCredits();
@@ -293,6 +294,18 @@ namespace LumaRig.EditorTools
             ConnectAreas();
             BloomSetup.Connect();
             return c;
+        }
+
+        /// <summary>A console of its own that moves the trusses on cables.</summary>
+        public static LumaTrussDesk TrussDesk(Transform parent, Vector3 pos, Quaternion rot)
+        {
+            var go = new GameObject("LumaRig Truss Console");
+            Undo.RegisterCreatedObjectUndo(go, "Add truss console");
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos; go.transform.localRotation = rot;
+            var d = go.AddUdonSharpComponent<LumaTrussDesk>();
+            ConsoleBuilder.Build(d);
+            return d;
         }
 
         /// <summary>Marks a stage: people inside the box are followed.</summary>

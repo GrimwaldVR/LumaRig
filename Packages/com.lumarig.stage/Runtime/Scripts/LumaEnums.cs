@@ -7,3 +7,4 @@ public enum LumaBand { Bass = 0, LowMid = 1, HighMid = 2, Treble = 3 }
 public enum LumaColorSource { FixtureOrGroup = 0, AudioLinkTheme1 = 1, AudioLinkTheme2 = 2, AudioLinkTheme3 = 3, AudioLinkTheme4 = 4, Rainbow = 5, AudioLinkColorChord = 6, VideoWhereItHangs = 7, VideoWholePicture = 8 }
 public enum LumaTrussShape { Straight, Tower, Goalpost, StageRoof, Rectangle, Circle, HalfCircle, Arch }
 public enum LumaTrussProfile { Square, Triangle, Ladder, Pipe }
+public enum LumaMoverShow { Still = 0, Wave = 1, Shapes = 2 }

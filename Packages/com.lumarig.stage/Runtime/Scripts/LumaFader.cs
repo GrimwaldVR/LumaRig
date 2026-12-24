@@ -13,7 +13,8 @@ public class LumaFader : UdonSharpBehaviour
 {
     public LumaConsole console;
     [Tooltip("Set for faders of the personal settings panel.")] public LumaPanel panel;
-    [Tooltip("0-7 groups, 8 master, 9 haze, 10 speed, 11 strobe, 108-115 groups 8-15. 20 and up: settings panel.")] public int index = 0;
+    [Tooltip("Set for faders of the truss console.")] public LumaTrussDesk truss;
+    [Tooltip("0-7 groups, 8 master, 9 haze, 10 speed, 11 strobe, 108-115 groups 8-15. 20-26 settings panel, 30-33 truss console.")] public int index = 0;
     [Tooltip("Travel in metres.")] public float travel = 0.3f;
 
     private bool grabbed, inVR;
@@ -35,7 +36,8 @@ public class LumaFader : UdonSharpBehaviour
     public override void Interact()
     {
         if (!Utilities.IsValid(Networking.LocalPlayer)) return;
-        if (panel != null) startValue = panel.GetFader(index);
+        if (truss != null) { if (!truss.MayOperate()) return; startValue = truss.GetFader(index); }
+        else if (panel != null) startValue = panel.GetFader(index);
         else if (console != null && console.MayOperate()) startValue = console.GetFader(index);
         else return;
         inVR = Networking.LocalPlayer.IsUserInVR();
@@ -51,7 +53,8 @@ public class LumaFader : UdonSharpBehaviour
 
     private void Send(bool released)
     {
-        if (panel != null) panel.SetFader(index, Current(), released);
+        if (truss != null) truss.SetFader(index, Current(), released);
+        else if (panel != null) panel.SetFader(index, Current(), released);
         else console.SetFader(index, Current(), released);
     }
 

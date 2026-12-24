@@ -18,11 +18,11 @@ namespace LumaRig.EditorTools
         static readonly Color Amber = new Color(1, 0.55f, 0.12f), Cyan = new Color(0.15f, 0.7f, 1), Violet = new Color(0.65f, 0.35f, 1), Green = new Color(0.2f, 1, 0.45f), Red = new Color(1, 0.08f, 0.06f), White = new Color(0.9f, 0.93f, 1);
 
         // action numbers shared with LumaConsole.shader
-        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform", "Dimmer", "Brighter", "Colour" };
+        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform", "Dimmer", "Brighter", "Colour", "SavePreset", "Preset", "Shape", "Truss", "TrussStop", "TrussSave", "TrussPreset" };
 
         class Job
         {
-            public LumaConsole console; public LumaPanel panel; public LumaBooth booth; public Transform root; public Vector3 origin = Front; public MeshKit m = new MeshKit(); public Labels labels; public int keys;
+            public LumaConsole console; public LumaPanel panel; public LumaBooth booth; public LumaTrussDesk truss; public Transform root; public Vector3 origin = Front; public MeshKit m = new MeshKit(); public Labels labels; public int keys;
             public Quaternion tilt = Quaternion.Euler(-Slope, 0, 0);
             /// <summary>Point on the desk: across, up the slope, above the surface.</summary>
             public Vector3 At(float u, float v, float h) { return origin + tilt * new Vector3(u, h, v); }
@@ -176,7 +176,7 @@ namespace LumaRig.EditorTools
         }
 
         // ---------------- keys ----------------
-        static void Key(Job j, float u, float v, float w, float h, string label, int action, float value, Color color, string warning = null)
+        static void Key(Job j, float u, float v, float w, float h, string label, int action, float value, Color color, string warning = null, string hint = null)
         {
             var m = j.m; int id = j.keys++; float room = warning != null ? w * 0.3f : 0; // room for the warning triangle
             // dark well, then the lit cap
@@ -195,9 +195,9 @@ namespace LumaRig.EditorTools
             g.transform.localPosition = j.At(u, v, 0.013f); g.transform.localRotation = j.tilt;
             var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(w + 0.01f, 0.026f, h + 0.01f); box.isTrigger = true;
             var b = g.AddUdonSharpComponent<LumaButton>();
-            b.console = j.console; b.panel = j.panel; b.booth = j.booth; b.action = Actions[action]; b.value = value; b.keyId = id;
+            b.console = j.console; b.panel = j.panel; b.booth = j.booth; b.truss = j.truss; b.action = Actions[action]; b.value = value; b.keyId = id;
             UdonSharpEditorUtility.CopyProxyToUdon(b);
-            Reach(b, warning ?? (label.Length > 0 ? label : "Colour"));
+            Reach(b, hint ?? warning ?? (label.Length > 0 ? label : "Colour"));
         }
 
         /// <summary>Glowing warning triangle on top of a key.</summary>
@@ -247,7 +247,7 @@ namespace LumaRig.EditorTools
             g.transform.localRotation = Quaternion.LookRotation(j.tilt * Vector3.down, up); // Y runs along the track
             var box = g.GetComponent<BoxCollider>(); box.center = new Vector3(0, travel / 2, 0); box.size = new Vector3(0.125f, travel + 0.08f, 0.044f); box.isTrigger = true;
             var f = g.AddUdonSharpComponent<LumaFader>();
-            f.console = j.console; f.panel = j.panel; f.index = index; f.travel = travel;
+            f.console = j.console; f.panel = j.panel; f.truss = j.truss; f.index = index; f.travel = travel;
             UdonSharpEditorUtility.CopyProxyToUdon(f);
             Reach(f, "Hold and move: " + label);
         }
@@ -314,7 +314,13 @@ namespace LumaRig.EditorTools
 
             // colour sheet above the masters
             Heading(j, 0.985f, 0.932f, "PICK A COLOUR");
-            ColourSheet(j, 1.285f, 0.705f, 0.62f, 0.4f);
+            ColourSheet(j, 1.285f, 0.775f, 0.62f, 0.265f);
+
+            // presets: every player keeps five of their own
+            const float left = 0.985f, save = 0.15f, slot = (0.62f - save) / 5;
+            Heading(j, left - 0.008f, 0.617f, "MY PRESETS (SAVE, then a number)", 0.6f);
+            Key(j, left - 0.01f + save / 2, 0.548f, save - 0.012f, 0.088f, "SAVE", 22, 0, Red, null, "Save this look: press, then a number");
+            for (int i = 0; i < LumaConsole.PresetSlots; i++) Key(j, left - 0.01f + save + slot * (i + 0.5f), 0.548f, slot - 0.012f, 0.088f, (i + 1).ToString(), 23, i, Green, null, "Preset " + (i + 1));
         }
 
         // ---------------- monitor wall ----------------

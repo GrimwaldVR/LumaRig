@@ -290,6 +290,7 @@ namespace LumaRig.EditorTools
             if (waiting == 0 && GUILayout.Button("Measure walls again")) LightBlocking.Measure(true);
             LightBlocking.Auto = EditorGUILayout.ToggleLeft("Measure added and moved fixtures automatically", LightBlocking.Auto);
             if (DemoBuilder.ArenaIsOld) Step(false, "Arena demo", "Brings it up to date: nine lasers, sixteen groups with the big desk, and number plates that match the groups. Only what is missing is added, and your own objects stay.", "Update this arena", DemoBuilder.UpdateArena);
+            else if (DemoBuilder.ArenaPodsStill) Step(false, "Moving pods", "The three round trusses above the band hang on cables and move with their lights. A truss console next to the lighting desk controls them. Everything else stays as it is.", "Make the pods move", DemoBuilder.MovePods);
             var desk = FindObjectOfType<LumaConsole>();
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField((desk != null ? "\u2713  " : "\u25CB  ") + "Lighting desk", EditorStyles.boldLabel);
@@ -304,6 +305,12 @@ namespace LumaRig.EditorTools
                 if (marked && !LumaSpawner.AreasConnected()) Step(false, "Stage area", "A stage area was added or removed.", "Connect", LumaSpawner.ConnectAreas);
                 else Step(marked, "Stage area", "A box around your stage. Lights that follow aim at whoever is inside.", "Add", () => Selection.activeGameObject = LumaSpawner.StageArea(null, ViewPoint() + Vector3.up * 1.5f, new Vector3(8, 3.4f, 5)).gameObject);
                 Step(LumaSpawner.HasPerformerButton(), "Performer button", "Optional. Takes every following light for one person, for a solo.", "Add", () => Selection.activeGameObject = LumaSpawner.PerformerButton(null, ViewPoint(), Quaternion.identity));
+            }
+            if (FindObjectOfType<LumaMover>() != null)
+            {
+                var trussDesk = FindObjectOfType<LumaTrussDesk>();
+                if (trussDesk != null && !ConsoleBuilder.Connected(trussDesk)) Step(false, "Truss console", "A moving truss was added, removed or moved to another place.", "Connect", () => ConsoleBuilder.Build(trussDesk));
+                else Step(trussDesk != null, "Truss console", trussDesk != null ? "Moves up to eight trusses that hang on cables." : "A console of its own for the trusses on cables: shapes, height, lean and speed. Without it they move by themselves.", "Add", () => { if (!DemoBuilder.AddArenaTrussDesk()) Selection.activeGameObject = LumaSpawner.TrussDesk(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity).gameObject; });
             }
             Step(FindObjectOfType<LumaPanel>() != null, "Settings panel", "Lets every visitor set brightness, quality and bloom for themselves.", "Add", () => Selection.activeGameObject = LumaSpawner.Panel(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity).gameObject);
             var video = FindObjectOfType<LumaVideo>();
@@ -356,6 +363,14 @@ namespace LumaRig.EditorTools
                 EditorApplication.delayCall += () => { foreach (LumaTruss t in list) if (t != null) LumaSpawner.Rebuild(t, true); };
             }
             if (GUILayout.Button("Hang fixtures...")) { EditorApplication.ExecuteMenuItem("Tools/LumaRig"); }
+            bool fits = false, moves = false;
+            foreach (LumaTruss t in targets) { fits |= MoverSetup.Fits(t); moves |= t.GetComponent<LumaMover>() != null; }
+            if (fits && !moves && GUILayout.Button("Hang on cables, so it can move"))
+            {
+                foreach (LumaTruss t in targets) if (MoverSetup.Fits(t)) MoverSetup.Add(t);
+                LightBlocking.Measure(false); StageMap.Refresh(); GUIUtility.ExitGUI();
+            }
+            if (moves && GUILayout.Button("Stop moving, take the cables away")) { foreach (LumaTruss t in targets) MoverSetup.Remove(t); GUIUtility.ExitGUI(); }
         }
         void OnDisable()
         {

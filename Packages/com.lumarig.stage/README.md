@@ -4,7 +4,7 @@
 
 Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds.
 Public worlds that use it must credit **LumaRig by Grimwald**. LumaRig itself may not be sold. See `LICENSE.md`.
-Version 0.8.2, for PC worlds on Unity 2022.3.22f1.
+Version 0.8.4, for PC worlds on Unity 2022.3.22f1.
 
 ## Install
 
@@ -55,7 +55,7 @@ Lights can take their colours from the video that is playing. A light on the lef
 | Festival | Roof, towers, crowd lights, and most fixture types at once |
 | Club | A ring as the centrepiece, trusses at 45 degrees, lines in the ceiling, side lights that follow the screen |
 | Warehouse | One truss repeated eight times, with delays that send the beat down the hall |
-| Arena | Three arches, pods, lasers, key light, follow spots, a runway to a second stage, and the big desk with sixteen groups |
+| Arena | Three arches, pods that move on cables, lasers, key light, follow spots, a runway to a second stage, and the big desk with sixteen groups |
 | Theatre | Warm and cool front light, back light, side light, a lit backdrop. No music reaction |
 | Light showcase | Every fixture with its name, and keys to try its brightness and colour |
 
@@ -81,6 +81,7 @@ Light stops at walls, floors and props, also when you look from behind or from b
 - New and moved fixtures are measured by themselves. **After moving walls or props, press Setup > Measure walls again.**
 - Does not block: trusses, fixtures, transparent materials, objects with a Rigidbody, and everything on the TransparentFX layer. Use that layer for doors and other things that move.
 - Players do not cast shadows into the beams.
+- Lights on a moving truss are measured about every 0.7 m of its way, so each one takes that many times 18 KB.
 
 ## The desk
 
@@ -97,12 +98,27 @@ A console with live screens, in two sizes. The small one is 3.3 m wide and has e
 - **Follow:** switches the follower lights on or off. The field beside it shows who they are on.
 - **Stage screen** (the middle one): a live plan of your own rig. Every light is a dot where it hangs, with its real colour and level, and a short pointer that moves with it. Lights that are off stay visible in grey. Pick a group and its lights get an orange ring, whole beams and a circle where they land, while the others step back. Trusses, stage, video wall and the people the lights follow are drawn too. The bottom line shows the group, master, haze and strobe. Press the screen to swap to a softer view with full, glowing beams and back; only you see the change. It runs in play mode and in VRChat; the Scene view shows an example.
 - **Cues** set every group at once. The key of the active cue pulses and its name stands on the stage screen. Press the key again to turn the cue off: lights get their own look back, faders stay. Blackout, strobe and auto cue show up the same way. **Auto cue** steps through them. Edit them on the LumaConsole component.
+- **My presets:** press **SAVE**, then a number from 1 to 5, to keep the look of the whole desk. Press the number to bring it back for everyone. VRChat remembers the presets for each player in that world. Group names are not part of a preset.
 - **Less strobe** only affects the player who presses it. Please keep Less strobe reachable: flashing light can trigger seizures.
 
 To sort lights into groups, select them, choose a group in the **Fixtures** tab and press **Move selected lights here**. **Select this group** shows what is in it.
 
 Everyone sees the same state. Tick **Restricted** on the console to limit it to the instance owner and named operators.
 The whole desk is one mesh and one material, and its labels are a second one. Keys, meters and screens read the show state on the GPU. The logo and "Designed by Grimwald" are cut into the model itself, so every desk carries the credit the licence asks for.
+
+## Moving trusses
+
+Straight trusses, rectangles, circles and half circles can hang on cables and move up and down, with everything that hangs on them. They can also lean and tilt. The [truss guide](https://github.com/GrimwaldVR/LumaRig/blob/main/docs/TRUSSES.md) has pictures.
+
+1. Select the truss and press **Hang on cables, so it can move**. The winches go to the ceiling above it, or a bit above its highest point when there is none.
+2. On its **Moving Truss** component, set how far it may go **Down** and **Up** from its place in the scene, and how far it may **Lean**. Blue boxes in the Scene view show both ends. Keep the lowest point well above people's heads: nobody can move it lower in VRChat.
+3. **Setup > Truss console > Add** gives you a console for up to eight trusses: six shapes, AUTO, STOP, faders for height, lean, tilt and speed, and five presets for every player. Setup shows **Connect** when you add or remove a truss later.
+
+Without the console, trusses move by themselves. **Show** on the component picks how: still, a wave, or one shape after the other.
+
+Everyone sees the same movement, also people who join in the middle of it. Tick **Restricted** on the truss console to limit who may use it; it has its own list, separate from the lighting desk. A moving truss has no colliders. After changing **Down** or **Up** the light blocking measures itself again.
+
+From a script: `trussConsole.Press("Shape", 1);` (0 high, 1 V, 2 wave, 3 roof, 4 stairs, 5 low, 6 auto) or `trussConsole.Press("TrussStop", 0);`.
 
 ## Performers
 

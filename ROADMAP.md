@@ -6,10 +6,11 @@ What is coming, in rough order. No dates: this is a free-time project. Have an i
 
 - [ ] Confirm in VRChat: colours from the video screen with VizVid, VideoTXL and ProTV
 - [x] Confirm in VRChat: light on avatars, bloom, beams that stop at walls, performer tracking, neon paint
-- [ ] Confirm in VRChat: remembered settings
+- [ ] Confirm in VRChat: remembered settings and presets
 - [x] Test the desk in VR: dragging faders, picking colours, typing names
 - [x] Test sync between players
 - [ ] Test sync with late joiners
+- [ ] Confirm in VRChat: moving trusses and the truss console with several people
 - [x] Good frame rate in VR on stage
 - [ ] Measure frame rates in a full instance
 - [ ] Real screenshots and a video from VRChat

@@ -59,6 +59,9 @@ public class LumaFixture : UdonSharpBehaviour
     [HideInInspector] public Texture blocking;
     [HideInInspector] public int blockSlot;
     [HideInInspector] public Vector3 blockOrigin, blockLocal;
+    // on a moving truss: measured at several heights, blockStep metres apart, the lowest one first
+    [HideInInspector] public int blockCount;
+    [HideInInspector] public float blockStep;
     private MaterialPropertyBlock block;
 
     void Start()
@@ -90,7 +93,9 @@ public class LumaFixture : UdonSharpBehaviour
         block.SetVector("_LRAccent", new Vector4(accentColor.r, accentColor.g, accentColor.b, accentIntensity));
         block.SetVector("_LRHousing", new Vector4(housingColor.r, housingColor.g, housingColor.b, housingPolish));
         block.SetVector("_LRBlock", new Vector4(blockOrigin.x, blockOrigin.y, blockOrigin.z, slotId));
-        block.SetVector("_LRBlockAt", new Vector4(blockLocal.x, blockLocal.y, blockLocal.z, 0));
+        float heights = 0;
+        if (blockCount > 1) heights = blockCount - 1 + Mathf.Clamp(blockStep, 0.01f, 31) / 32f;
+        block.SetVector("_LRBlockAt", new Vector4(blockLocal.x, blockLocal.y, blockLocal.z, heights));
         if (slotId > 0) VRCShader.SetGlobalTexture(VRCShader.PropertyToID("_UdonLRBlock"), blocking); // one map set for the whole scene
         for (int i = 0; i < renderers.Length; i++)
             if (renderers[i] != null) renderers[i].SetPropertyBlock(block);

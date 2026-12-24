@@ -25,7 +25,7 @@ Shader "LumaRig/Stage Map"
         struct appdata
         {
             float4 vertex : POSITION; // corner -1 to 1
-            float4 uv0 : TEXCOORD0;   // lights: kind (0 beam, 1 lens, 2 pool on the floor), place in a laser fan, emitter index, number of emitters. Scenery: kind 10 line, 11 video, 12 person, then see StageMap.cs
+            float4 uv0 : TEXCOORD0;   // lights: kind (0 beam, 1 lens, 2 pool on the floor), place in a laser fan, emitter index, number of emitters. Scenery: kind 10 line, 11 video, 12 person, 13 line on a moving truss, then see StageMap.cs
             float4 uv1 : TEXCOORD1;   // emitter position. Scenery: world position
             float4 uv2 : TEXCOORD2;   // emitter direction, lens radius. Scenery: other end of a line, thickness
             float4 uv3 : TEXCOORD3;   // pivot, part. Scenery: colour
@@ -107,9 +107,11 @@ Shader "LumaRig/Stage Map"
                     gone = !lands || !full || level < 0.002;
                 }
             }
-            else if (kind == 10)
+            else if (kind == 10 || kind == 13) // 13: part of a moving truss
             {
-                float2 a = Map(v.uv1.xyz), b = Map(v.uv2.xyz), d = b - a, side = normalize(float2(-d.y, d.x) + 1e-6);
+                float3 p = v.uv1.xyz, q = v.uv2.xyz;
+                if (kind == 13) { p = mul(unity_ObjectToWorld, float4(p, 1)).xyz; q = mul(unity_ObjectToWorld, float4(q, 1)).xyz; }
+                float2 a = Map(p), b = Map(q), d = b - a, side = normalize(float2(-d.y, d.x) + 1e-6);
                 m = lerp(a, b, c.y * 0.5 + 0.5) + side * c.x * v.uv2.w;
                 o.at = float4(c, 0, 0); color = v.uv3.rgb;
             }

@@ -9,7 +9,8 @@ public class LumaButton : UdonSharpBehaviour
     public LumaConsole console;
     [Tooltip("Set for buttons of the personal settings panel.")] public LumaPanel panel;
     [Tooltip("Set for the keys next to a single light.")] public LumaBooth booth;
-    [Tooltip("Master, Haze, Blackout, Strobe, Cue, AutoCue, Follow, Perform, Select, Toggle, Clear, Level, Speed, Color, Motion, Pixels, ReduceStrobe, LowQuality. Panel only: Quality, Mirrors, HazeDetail, Reset. Booth only: Dimmer, Brighter, Colour")]
+    [Tooltip("Set for keys of the truss console.")] public LumaTrussDesk truss;
+    [Tooltip("Master, Haze, Blackout, Strobe, Cue, AutoCue, Follow, Perform, Select, Toggle, Clear, Level, Speed, Color, Motion, Pixels, ReduceStrobe, LowQuality, SavePreset, Preset (value 0-4). Panel only: Quality, Mirrors, HazeDetail, Reset. Booth only: Dimmer, Brighter, Colour. Truss console only: Shape, Truss, TrussStop, TrussSave, TrussPreset")]
     public string action = "Blackout";
     public float value = 0;
     [HideInInspector] public int keyId = -1;
@@ -17,6 +18,7 @@ public class LumaButton : UdonSharpBehaviour
     public override void Interact()
     {
         if (booth != null) { booth.Press(action, keyId); return; }
+        if (truss != null) { truss.Flash(keyId); truss.Press(action, value); return; }
         if (panel != null) { panel.Flash(keyId); panel.Press(action, value); return; }
         if (console == null) return;
         console.Flash(keyId);

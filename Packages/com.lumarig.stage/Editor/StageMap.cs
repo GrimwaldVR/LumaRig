@@ -37,15 +37,25 @@ namespace LumaRig.EditorTools
             foreach (var a in Object.FindObjectsOfType<LumaStageArea>()) floor = Mathf.Max(floor, a.transform.position.y - Mathf.Abs(a.transform.lossyScale.y) / 2);
 
             var lines = new List<KeyValuePair<Vector3, Vector3>>();
+            var ways = new List<Vector3>(); // both ends of the way of moving trusses, so they never leave the screen
             foreach (var t in Object.FindObjectsOfType<LumaTruss>())
+            {
+                var mover = t.GetComponent<LumaMover>(); Moving(t, mover);
+                if (mover != null)
+                {
+                    foreach (var run in TrussBuilder.Runs(t)) foreach (var p in run.points) { ways.Add(t.transform.TransformPoint(p) + Vector3.up * mover.up); ways.Add(t.transform.TransformPoint(p) - Vector3.up * mover.down); }
+                    continue;
+                }
                 foreach (var run in TrussBuilder.Runs(t))
                     for (int i = 0; i < (run.closed ? run.points.Count : run.points.Count - 1); i++)
                         lines.Add(new KeyValuePair<Vector3, Vector3>(t.transform.TransformPoint(run.points[i]), t.transform.TransformPoint(run.points[(i + 1) % run.points.Count])));
+            }
             var points = new List<Vector3>();
             foreach (var f in fixtures) points.Add(f.transform.position);
             foreach (var l in lines) { points.Add(l.Key); points.Add(l.Value); }
             foreach (var a in Object.FindObjectsOfType<LumaStageArea>()) for (int i = 0; i < 4; i++) points.Add(Corner(a, i));
 
+            points.AddRange(ways);
             Vector3 middle = Vector3.zero; foreach (var p in points) middle += p / points.Count;
             float left = 1e9f, far = -1e9f, low = 1e9f, high = -1e9f, near = 1e9f, deep = -1e9f;
             foreach (var p in points)
@@ -63,7 +73,7 @@ namespace LumaRig.EditorTools
             UdonSharpEditorUtility.CopyProxyToUdon(desk); EditorUtility.SetDirty(desk);
 
             var m = new MeshKit();
-            var deck = new Color(0.03f, 0.13f, 0.19f); var steel = new Color(0.055f, 0.06f, 0.075f);
+            var deck = new Color(0.03f, 0.13f, 0.19f);
             // floor grid, one line every two metres or more
             float every = Mathf.Max(2, Mathf.Ceil((far - left) / 16));
             for (float x = Mathf.Ceil(left / every) * every; x <= far; x += every) Line(m, At(middle, right, ahead, x, floor, near), At(middle, right, ahead, x, floor, deep), 0.0025f, deck * 0.45f);
@@ -75,7 +85,7 @@ namespace LumaRig.EditorTools
                 for (int i = 0; i < 4; i++) Line(m, c[i], c[(i + 1) % 4], 0.005f, deck * 2.2f);
             }
             Video(m, right);
-            foreach (var l in lines) Line(m, l.Key, l.Value, 0.008f, steel);
+            foreach (var l in lines) Line(m, l.Key, l.Value, 0.008f, Steel);
             for (int i = -1; i < 16; i++) Square(m, new Vector4(12, i, 0, 0), Vector4.zero, Vector4.zero, Vector4.zero); // people the lights follow
 
             // the name depends on the content, so scenes never share a drawing
@@ -86,6 +96,21 @@ namespace LumaRig.EditorTools
             GameObject go = child != null ? child.gameObject : null;
             if (go == null) { go = new GameObject("Scenery", typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(desk.stageScreen, false); }
             go.GetComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh(name, () => m.ToMesh(name, new Bounds(Vector3.zero, Vector3.one * 2)), true);
+            Plain(go.GetComponent<MeshRenderer>());
+        }
+
+        static readonly Color Steel = new Color(0.055f, 0.06f, 0.075f);
+
+        /// <summary>A moving truss draws its own lines, so they move along with it.</summary>
+        static void Moving(LumaTruss t, LumaMover mover)
+        {
+            var child = t.transform.Find(Part);
+            if (mover == null) { if (child != null) Undo.DestroyObjectImmediate(child.gameObject); return; }
+            var m = new MeshKit(); var name = string.Format(System.Globalization.CultureInfo.InvariantCulture, "Truss Map {0} {1:0.00}x{2:0.00}", t.shape, t.width, t.shape == LumaTrussShape.Rectangle ? t.depth : 0);
+            foreach (var run in TrussBuilder.Runs(t)) for (int i = 0; i < (run.closed ? run.points.Count : run.points.Count - 1); i++) Line(m, run.points[i], run.points[(i + 1) % run.points.Count], 0.008f, Steel, 13);
+            var go = child != null ? child.gameObject : null;
+            if (go == null) { go = new GameObject(Part, typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(t.transform, false); }
+            go.GetComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh(name, () => m.ToMesh(name, new Bounds(Vector3.zero, Vector3.one * 120)));
             Plain(go.GetComponent<MeshRenderer>());
         }
 
@@ -106,7 +131,7 @@ namespace LumaRig.EditorTools
             Square(m, new Vector4(11, 0, 0, 0), c, new Vector4(half.x, half.y, half.z, up), Vector4.zero);
         }
 
-        static void Line(MeshKit m, Vector3 a, Vector3 b, float width, Color color) { Square(m, new Vector4(10, 0, 0, 0), a, new Vector4(b.x, b.y, b.z, width), new Vector4(color.r, color.g, color.b, 0)); }
+        static void Line(MeshKit m, Vector3 a, Vector3 b, float width, Color color, int kind = 10) { Square(m, new Vector4(kind, 0, 0, 0), a, new Vector4(b.x, b.y, b.z, width), new Vector4(color.r, color.g, color.b, 0)); }
 
         static void Square(MeshKit m, Vector4 a, Vector4 b, Vector4 c, Vector4 d)
         {

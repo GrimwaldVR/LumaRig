@@ -257,6 +257,60 @@ namespace LumaRig.EditorTools
         {
             foreach (var f in root.GetComponentsInChildren<LumaFixture>()) { Undo.RecordObject(f, "Arena groups"); f.group = ArenaGroup(f); LumaSpawner.Save(f); }
         }
+        static List<LumaTruss> PodRings(Transform root)
+        {
+            var list = new List<LumaTruss>();
+            foreach (var t in root.GetComponentsInChildren<LumaTruss>()) if (t.shape == LumaTrussShape.Circle) list.Add(t);
+            return list;
+        }
+        /// <summary>Hangs the pods on cables. The lowest point stays about 2.8 m above the stage, the highest below the second arch.</summary>
+        static void Pods(Transform root)
+        {
+            const float low = 1.5f + 3.4f, high = 1.5f + 9;
+            foreach (var t in PodRings(root))
+            {
+                float y = t.transform.localPosition.y; // the arena stands on the floor, its ceiling is at 16 m
+                var m = MoverSetup.Add(t, 16 - y);
+                m.down = Mathf.Max(0, y - low); m.up = Mathf.Max(0, high - y);
+                MoverSetup.Save(m);
+            }
+        }
+        public static bool ArenaPodsStill
+        {
+            get
+            {
+                var go = GameObject.Find("LumaRig Arena"); if (go == null) return false;
+                foreach (var t in PodRings(go.transform)) if (t.GetComponent<LumaMover>() == null) return true;
+                return false;
+            }
+        }
+        /// <summary>To the right of the lighting desk, with room to walk between the two.</summary>
+        static void ArenaTrussDesk(Transform root) { if (Object.FindObjectOfType<LumaTrussDesk>() == null) LumaSpawner.TrussDesk(root, new Vector3(0.9f, 0, -22.4f), Quaternion.identity); }
+
+        /// <summary>Adds the console next to the lighting desk of the arena. False in every other scene.</summary>
+        public static bool AddArenaTrussDesk()
+        {
+            var go = GameObject.Find("LumaRig Arena"); if (go == null) return false;
+            ArenaTrussDesk(go.transform); EditorSceneManager.MarkSceneDirty(go.scene);
+            return true;
+        }
+        public static void MovePods()
+        {
+            var go = GameObject.Find("LumaRig Arena"); if (go == null) return;
+            Pods(go.transform); ArenaTrussDesk(go.transform);
+            ArenaSigns(go.transform); // the plate with the 9 hung where the pods now move
+            LightBlocking.Measure(false); StageMap.Refresh();
+            EditorSceneManager.MarkSceneDirty(go.scene);
+        }
+        static void ArenaSigns(Transform root)
+        {
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                var child = root.GetChild(i).gameObject;
+                if (child.name.StartsWith("Sign ") || child.name.StartsWith("Marker ") || child.name.StartsWith("Label")) Undo.DestroyObjectImmediate(child);
+            }
+            ArenaTour(root);
+        }
         static void ArenaLasers(Transform root, Transform arch)
         {
             for (int i = 0; i < 5; i++)
@@ -274,7 +328,7 @@ namespace LumaRig.EditorTools
             tour.Sign("5 + 11", "From the floor", "Beams and lasers that come up from behind the band give it an outline. Festivals often let a band bring only this.", new Vector4(8.9f, top + 0.5f, 11.4f, 5), new Vector4(-8.9f, top + 0.5f, 11.7f, 11));
             tour.Sign("6 + 7", "Third arch: wash, strobes", "Soft back light in one colour separates people from the screen. The strobes beside the screen take its colours.", new Vector4(-2.6f, top + 9.3f, 10, 6), new Vector4(-8.7f, top + 5, 9.9f, 7));
             tour.Sign("8", "Lasers", "Flat fans from the first arch, well above everyone's heads. Keep them dark until the chorus.", new Vector4(8.3f, top + 11.3f, 1.6f, 8));
-            tour.Sign("9", "Pods", "Round clusters above the band. They fill the gap between the people and the roof, and follow the screen too.", new Vector4(0, top + 8.1f, 2.6f, 9));
+            tour.Sign("9", "Pods", "Round clusters above the band, on cables. The truss console moves and leans them, so the same lights make a different stage for every song.", new Vector4(0, top + 10.2f, 5.8f, 9));
             tour.Sign("12", "Second stage", "A runway ends in a small stage with its own bars, so a quiet song can happen in the middle of the crowd.", new Vector4(2.4f, 0.75f, -11.1f, 12));
             tour.Sign("13 to 16", "Faces", "Key light from about 45 degrees. Three follow spots, a group each, track whoever is on stage or on the runway: walk up and try it.", new Vector4(2, 12.1f, -12.2f, 13), new Vector4(-7.3f, 12.1f, -12.2f, 14), new Vector4(0, 12.1f, -12.2f, 15), new Vector4(7.3f, 12.1f, -12.2f, 16));
             tour.Done();
@@ -304,12 +358,7 @@ namespace LumaRig.EditorTools
             if (desk == null) return;
             if (ArenaSignsOld(root))
             {
-                for (int i = root.childCount - 1; i >= 0; i--)
-                {
-                    var child = root.GetChild(i).gameObject;
-                    if (child.name.StartsWith("Sign ") || child.name.StartsWith("Marker ") || child.name.StartsWith("Label")) Undo.DestroyObjectImmediate(child);
-                }
-                ArenaTour(root);
+                ArenaSigns(root);
                 EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
             }
             if (desk.large) return; // lights and desk were done before
@@ -365,6 +414,7 @@ namespace LumaRig.EditorTools
                 var pod = Truss(root, LumaTrussShape.Circle, LumaTrussProfile.Triangle, new Vector3(p * 5.4f, top + 7.6f - (p == 0 ? 0 : 0.7f), 4), 2.6f, 4, 4);
                 Tune(Row(pod, "Bee-Eye Head", 4, 4, White, 0), (f, i) => { Screenish(f); f.tiltSize = 22; f.length = 11; });
             }
+            Pods(root);
             // 5 light from the floor behind the band
             for (int i = 0; i < 8; i++) Tune(new[] { Stand(root, "Beam Head", new Vector3(-7.7f + i * 2.2f, top, 11.6f), 5, Cyan, 34) }, (f, n) => { f.motion = LumaMotion.Nod; f.tiltSize = 20; f.speed = 0.1f; f.phase = Mathf.Abs(i - 3.5f) * 0.12f; f.pan = (i - 3.5f) * 7; });
             // 6 faces: key light and follow spots from the front truss
@@ -380,6 +430,7 @@ namespace LumaRig.EditorTools
             ArenaGroups(root);
 
             LumaSpawner.Console(root, new Vector3(-3.2f, 0, -22.4f), Quaternion.identity, ArenaNames, true);
+            ArenaTrussDesk(root);
             LumaSpawner.StageArea(root, new Vector3(0, top + 1.6f, 7), new Vector3(22, 3.4f, 12)); LumaSpawner.StageArea(root, new Vector3(0, top + 1.6f, -5), new Vector3(6, 3.4f, 12));
             LumaSpawner.PerformerButton(root, new Vector3(-6, top, 1.9f), Quaternion.Euler(0, 180, 0));
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(4.2f, 0, -22.6f), Quaternion.Euler(0, 12, 0));

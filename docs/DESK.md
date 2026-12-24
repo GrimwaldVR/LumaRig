@@ -4,7 +4,7 @@ One desk runs the whole show. Everyone in the instance sees the same state, and 
 
 **Try it now:** [LumaRig - Arena Demo Stage](https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230) in VRChat has the big desk with sixteen groups. PC only.
 
-*This page describes version 0.8.2.*
+*This page describes version 0.8.4.*
 
 ![Numbered overview of the LumaRig lighting desk for VRChat](images/desk-numbered.jpg)
 
@@ -21,10 +21,11 @@ One desk runs the whole show. Everyone in the instance sees the same state, and 
 | 9 | **Show keys** | Blackout, strobe, auto cue, all groups, clear, less strobe |
 | 10 | **Follower lights** | Shows who the follow spots are on. **Follow** switches them off and on |
 | 11 | **Colour sheet** | Any colour you like. Hold and move to pick |
-| 12 | **Master faders** | Master, haze, speed and strobe |
-| 13 | **Groups screen** | Level, colour, motion and pixel effect of every group |
-| 14 | **Stage screen** | Your own rig, live. Press it to swap the view |
-| 15 | **Sound screen** | What the lights hear: four bands of the music |
+| 12 | **My presets** | Save the whole desk under a number and bring it back later |
+| 13 | **Master faders** | Master, haze, speed and strobe |
+| 14 | **Groups screen** | Level, colour, motion and pixel effect of every group |
+| 15 | **Stage screen** | Your own rig, live. Press it to swap the view |
+| 16 | **Sound screen** | What the lights hear: four bands of the music |
 
 <sub>Pictures on this page are preview renders made with the package's own models and shaders, not VRChat screenshots.</sub>
 
@@ -52,7 +53,7 @@ The middle screen draws the rig of the world it stands in. Nothing has to be set
 - **Press the screen** to swap the two. Only you see the change.
 - The lights of the group you selected get an **orange ring**. In the plan they also show their whole beams and where they land, while all other lights step back.
 - The people the follow spots are on appear as small figures.
-- The active cue, blackout and strobe are named at the top. The bottom line shows the group you work on, master, haze and strobe.
+- The active cue or preset, blackout and strobe are named at the top. The bottom line shows the group you work on, master, haze and strobe.
 
 ## Changing a group
 
@@ -88,6 +89,20 @@ Warm, Ocean, Fire, Neon, Drop, Calm and Screen come with the desk. A cue sets co
 - **Auto cue** moves on to the next cue every 12 seconds.
 - **Screen** takes the colours from the video.
 - Names, colours, motion and speed of all cues can be changed on the LumaConsole component in Unity.
+
+## Your own presets
+
+1. Set the desk the way you like it.
+2. Press **SAVE**. It blinks, and so do the numbers.
+3. Press a number from **1** to **5** within eight seconds. A look that was already there is replaced. Press **SAVE** again to cancel.
+
+Press the number later to bring the look back, for everyone in the instance.
+
+- The number that is running is bright, saved ones glow softly, empty ones are dark.
+- A preset keeps the faders, colours, motion, speed, pixels and On keys of all groups, plus master, haze, strobe and Follow. Group names are not part of it.
+- As soon as anyone changes something on the desk, the number is no longer shown as running. Press it again to go back to the saved look.
+- Presets are yours alone: VRChat remembers them for you, for each world. Other people have their own five.
+- Recalling a preset stops auto cue and blackout.
 
 ## Masters and show keys
 
@@ -129,5 +144,7 @@ A separate board lets each visitor set brightness, quality, bloom, strobe and mo
 
 - Stand within about a metre and lean in: only the rear half of the desk is solid.
 - Point and click to press a key. Hold the trigger to move a fader or pick a colour. Keys work from up to about four metres.
+
+Trusses that move have [a console of their own](TRUSSES.md).
 
 More about setting it up is in the [manual](../Packages/com.lumarig.stage/README.md#the-desk).

@@ -10,13 +10,17 @@
 <p align="center">Volumetric stage lights, moving heads, lasers, trusses and a synced lighting desk for VRChat clubs, concerts and theatres. A Unity package with AudioLink support. No DMX setup, no extra software.</p>
 
 <p align="center">
-  <a href="https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230"><b>Try it in VRChat</b></a> ·
-  <a href="https://grimwaldvr.github.io/LumaRig/">Add to Creator Companion</a> ·
-  <a href="docs/FIXTURES.md">All 62 lights and trusses, with pictures</a> ·
-  <a href="docs/DESK.md">The lighting desk</a> ·
-  <a href="ROADMAP.md">Roadmap</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="Packages/com.lumarig.stage/README.md">Manual</a>
+  <a href="https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230"><img src="docs/images/buttons/try.svg" alt="Try it in VRChat" height="52"></a>
+  <a href="https://grimwaldvr.github.io/LumaRig/"><img src="docs/images/buttons/add.svg" alt="Add to Creator Companion" height="52"></a>
+</p>
+
+<p align="center">
+  <a href="docs/FIXTURES.md"><img src="docs/images/buttons/lights.svg" alt="All 62 lights and trusses, with pictures" height="42"></a>
+  <a href="docs/DESK.md"><img src="docs/images/buttons/desk.svg" alt="The lighting desk" height="42"></a>
+  <a href="docs/TRUSSES.md"><img src="docs/images/buttons/trusses.svg" alt="Moving trusses" height="42"></a>
+  <a href="Packages/com.lumarig.stage/README.md"><img src="docs/images/buttons/manual.svg" alt="Manual" height="42"></a>
+  <a href="CHANGELOG.md"><img src="docs/images/buttons/changelog.svg" alt="Changelog" height="42"></a>
+  <a href="ROADMAP.md"><img src="docs/images/buttons/roadmap.svg" alt="Roadmap" height="42"></a>
 </p>
 
 ![LumaRig festival stage for VRChat with volumetric moving heads, lasers and blinders](docs/images/stage.jpg)
@@ -35,6 +39,7 @@ If it runs slowly, set the quality on the settings panel beside the desk to Medi
 - **Beams that belong to the world:** they stop at walls and floors from every side, and light up avatars in their own colour.
 - **Blacklight and neon paint:** paint walls, props or clothes, and they glow only where the blacklight hits them.
 - **Truss builder:** straight runs, towers, arches, circles and stage roofs. Pick a shape, set the size, and hang a whole row of lights at once. Every light and truss has a picture in the window.
+- **Moving trusses:** hang a truss on cables, and it rises, sinks and leans with its lights. [How it works](docs/TRUSSES.md).
 - **Lighting desk:** two sizes, for eight or sixteen groups, with faders, cues, a colour sheet and live screens, synced for everyone. Its stage screen shows your own rig, live. [Everything it can do](docs/DESK.md).
 - **Made for standing on stage:** all beams are drawn together at a smaller size, so being in the middle of the light costs far less than drawing them one by one.
 - **Performer tracking:** mark your stage, and follow spots track whoever is on it.
@@ -53,6 +58,7 @@ If it runs slowly, set the quality on the settings panel beside the desk to Medi
 
 - **8 or 16 groups** with names you can type in VRChat
 - **7 cues**, auto cue, blackout and strobe
+- **5 presets of your own:** save the whole desk and bring it back with one key
 - **Any colour** from the sheet, eight colour keys, or the colours of the video
 - **8 motions and 6 pixel effects**, with a speed fader
 - **Follower lights** that track the people on stage, and a solo button for performers
@@ -61,6 +67,17 @@ If it runs slowly, set the quality on the settings panel beside the desk to Medi
 ![The two views of the stage screen: plan and show](docs/images/desk-stage-views.jpg)
 
 The [desk guide](docs/DESK.md) explains every key, with a numbered picture.
+
+### Moving trusses
+
+![Truss pods above a VRChat stage in four shapes: high, V, stairs and low](docs/images/moving-trusses.jpg)
+
+- **Six shapes with one key each**, or AUTO for one after the other
+- **Height, lean and tilt** of every single truss on faders
+- **A console of its own**, so one person can run the lights and another the trusses
+- **Slow, soft movement** that everyone sees the same
+
+The [truss guide](docs/TRUSSES.md) shows the console and how to hang your own.
 
 ### Venues to learn from
 
@@ -96,6 +113,8 @@ The [manual](Packages/com.lumarig.stage/README.md) covers everything after that.
 | Bloom setup | Works in VRChat |
 | Lighting desk: keys, cues, groups, names, faders, colour sheet | Works in VRChat, also in VR |
 | Desk in sync between players | Works in VRChat |
+| Save your own presets on the desk | New, works in Unity, needs testing in VRChat |
+| Moving trusses and truss console | New in 0.8.4, works in Unity, needs testing in VRChat with several people |
 | Live stage screen on the desk | Works in VRChat, new in 0.8.2 |
 | Follow spots that track people on stage, solo button | Works in VRChat |
 | Neon paint and blacklight | Works in VRChat, new in 0.8.2 |

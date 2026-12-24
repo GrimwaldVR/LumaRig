@@ -1,6 +1,7 @@
 using UdonSharp;
 using UnityEngine;
 using UnityEngine.UI;
+using VRC.SDK3.Persistence;
 using VRC.SDKBase;
 
 /// <summary>
@@ -75,6 +76,14 @@ public class LumaConsole : UdonSharpBehaviour
     [HideInInspector] public float stageFloor, stageSlant;
     [Tooltip("What the stage screen starts with. Off: a plain plan. On: soft beams like the real show. Pressing the screen swaps the two, for that player only.")] public bool stageShow = false;
 
+    /// <summary>How many looks every player can keep.</summary>
+    public const int PresetSlots = 5;
+    private string[] presets = new string[PresetSlots]; // this player's own, "" = empty. Never synced: recalling one is
+    private int activePreset = -1;
+    private bool saving, restored;
+    private float savingUntil, noteUntil;
+    private string note = "";
+
     private const int Groups = 16;
     private const int Custom = 100, Video = 101, Follow = 9; // colour numbers of a picked colour and of the video screen, motion number of following
     private int selected = -1; // group being edited, -1 = all. Local to whoever is operating.
@@ -139,7 +148,7 @@ public class LumaConsole : UdonSharpBehaviour
         ready = true;
     }
 
-    public override void OnDeserialization() { Setup(); Push(); }
+    public override void OnDeserialization() { Setup(); activePreset = -1; Push(); }
 
     /// <summary>Consoles saved with eight groups get the other eight.</summary>
     public void Grow()
@@ -183,6 +192,7 @@ public class LumaConsole : UdonSharpBehaviour
         VRCShader.SetGlobalVectorArray(idGroup, groupState);
         VRCShader.SetGlobalVectorArray(idTint, groupTint);
         VRCShader.SetGlobalVectorArray(idDesk, groupDesk);
+        ShowPresets();
         VRCShader.SetGlobalVector(idConsole, new Vector4(selected, lastCue, autoCueSeconds > 0 ? 1 : 0, performerId >= 0 ? 1 : 0));
         FindPerformer();
         ShowTexts();
@@ -200,6 +210,8 @@ public class LumaConsole : UdonSharpBehaviour
             // small differences are network noise: correcting them would make every light twitch
             if (Mathf.Abs(offset - clockOffset) > 0.15f) { clockOffset = offset; VRCShader.SetGlobalFloat(idClock, offset); }
         }
+        if (saving && Time.time > savingUntil) { saving = false; ShowPresets(); ShowTexts(); }
+        if (noteUntil > 0 && Time.time > noteUntil) { noteUntil = 0; note = ""; ShowTexts(); }
         if (autoCueSeconds > 0 && Time.time >= nextCue && Networking.IsOwner(gameObject))
         {
             if (nextCue > 0) { LoadCue(lastCue + 1); Send(); }
@@ -344,7 +356,10 @@ public class LumaConsole : UdonSharpBehaviour
         {
             // everything that overrides the fixtures' own look, in plain words
             string status = "";
-            if (blackout) status = "BLACKOUT";
+            if (saving) status = "SAVE TO WHICH NUMBER?";
+            else if (note.Length > 0) status = note;
+            else if (activePreset >= 0) status = "PRESET " + (activePreset + 1);
+            if (blackout) status += (status.Length > 0 ? "   " : "") + "BLACKOUT";
             if (lastCue >= 0 && lastCue < cueNames.Length) status += (status.Length > 0 ? "   " : "") + "CUE: " + cueNames[lastCue].ToUpper();
             if (autoCueSeconds > 0) status += (status.Length > 0 ? "   " : "") + "AUTO CUE";
             if (strobe > 0) status += (status.Length > 0 ? "   " : "") + "STROBE";
@@ -429,6 +444,7 @@ public class LumaConsole : UdonSharpBehaviour
 
     private void Send()
     {
+        activePreset = -1; // whatever was changed, it is no longer the look that was saved
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         RequestSerialization();
         Push();
@@ -475,6 +491,8 @@ public class LumaConsole : UdonSharpBehaviour
         if (action == "Perform") { Perform(); return; }
         if (!MayOperate()) return;
         int v = Mathf.RoundToInt(value);
+        if (action == "SavePreset") { saving = !saving; savingUntil = Time.time + 8; ShowPresets(); ShowTexts(); return; }
+        if (action == "Preset") { if (saving) SavePreset(v); else LoadPreset(v); return; }
         if (action == "Select") { selected = v; Push(); return; }
 
         if (action == "Master") master = Mathf.Clamp(master + value, 0, 2);
@@ -508,6 +526,92 @@ public class LumaConsole : UdonSharpBehaviour
             }
         }
         Send();
+    }
+
+    // ---------- presets ----------
+    /// <summary>Keeps the look of the whole desk under a number, 0 to 4. VRChat remembers it for this player's next visit.</summary>
+    public void SavePreset(int slot)
+    {
+        Setup();
+        if (slot < 0 || slot >= PresetSlots) return;
+        // whole numbers only: a decimal point turns into a comma in some languages
+        string text = "1;" + Whole(master) + ";" + Whole(haze) + ";" + Whole(strobe) + ";" + (followers ? 1 : 0);
+        for (int i = 0; i < Groups; i++)
+            text += ";" + Whole(groupLevel[i]) + ";" + Whole(groupSpeed[i]) + ";" + groupMotion[i] + ";" + groupPixels[i] + ";" + groupColor[i]
+                + ";" + Whole(groupCustom[i].r) + ";" + Whole(groupCustom[i].g) + ";" + Whole(groupCustom[i].b) + ";" + (groupOff[i] ? 1 : 0);
+        presets[slot] = text;
+        if (restored) PlayerData.SetString("LumaRig.Preset" + slot, text);
+        saving = false; activePreset = slot;
+        Say("SAVED AS PRESET " + (slot + 1));
+    }
+
+    /// <summary>Brings a saved look back, for everyone.</summary>
+    public void LoadPreset(int slot)
+    {
+        Setup();
+        if (!MayOperate() || slot < 0 || slot >= PresetSlots) return;
+        string text = presets[slot];
+        if (text == null || text.Length == 0) { Say("PRESET " + (slot + 1) + " IS EMPTY"); return; }
+        string[] part = text.Split(';');
+        if (part.Length < 5 + Groups * 9 || part[0] != "1") { Say("PRESET " + (slot + 1) + " CANNOT BE READ"); return; }
+        master = Mathf.Clamp(Part(part, 1) / 1000f, 0, 2); haze = Mathf.Clamp(Part(part, 2) / 1000f, 0, 3); strobe = Mathf.Clamp(Part(part, 3) / 1000f, 0, 25);
+        followers = Part(part, 4) == 1;
+        for (int i = 0; i < Groups; i++)
+        {
+            int at = 5 + i * 9;
+            groupLevel[i] = Mathf.Clamp(Part(part, at) / 1000f, 0, 2);
+            groupSpeed[i] = Mathf.Clamp(Part(part, at + 1) / 1000f, 0, 4);
+            groupMotion[i] = Part(part, at + 2);
+            groupPixels[i] = Part(part, at + 3);
+            groupColor[i] = Part(part, at + 4);
+            groupCustom[i] = new Color(Part(part, at + 5) / 1000f, Part(part, at + 6) / 1000f, Part(part, at + 7) / 1000f, 1);
+            groupOff[i] = Part(part, at + 8) == 1;
+        }
+        // a cue or auto cue would paint over it
+        lastCue = -1; autoCueSeconds = 0; blackout = false;
+        Send();
+        activePreset = slot;
+        ShowPresets(); ShowTexts();
+    }
+
+    private int Whole(float value) { return Mathf.RoundToInt(value * 1000); }
+
+    private int Part(string[] part, int index)
+    {
+        int value = 0;
+        if (!int.TryParse(part[index], out value)) return 0;
+        return value;
+    }
+
+    private void Say(string text)
+    {
+        note = text; noteUntil = Time.time + 3;
+        ShowPresets(); ShowTexts();
+    }
+
+    private void ShowPresets()
+    {
+        int filled = 0, bit = 1;
+        for (int i = 0; i < PresetSlots; i++)
+        {
+            if (presets[i] != null && presets[i].Length > 0) filled += bit;
+            bit *= 2;
+        }
+        VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRPreset"), new Vector4(filled, activePreset + 1, saving ? 1 : 0, 0));
+    }
+
+    public override void OnPlayerRestored(VRCPlayerApi player)
+    {
+        if (!Utilities.IsValid(player) || !player.isLocal) return;
+        Setup();
+        restored = true;
+        string text = "";
+        for (int i = 0; i < PresetSlots; i++)
+        {
+            if (presets[i] != null && presets[i].Length > 0) PlayerData.SetString("LumaRig.Preset" + i, presets[i]); // saved before VRChat was ready
+            else if (PlayerData.TryGetString(player, "LumaRig.Preset" + i, out text)) presets[i] = text;
+        }
+        ShowPresets();
     }
 
     /// <summary>Lights up and dips the key that was just pressed, for this player.</summary>

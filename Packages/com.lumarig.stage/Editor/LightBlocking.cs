@@ -22,7 +22,35 @@ namespace LumaRig.EditorTools
         public static bool Auto { get { return EditorPrefs.GetBool("LumaRig.AutoBlocking", true); } set { if (value != Auto) EditorPrefs.SetBool("LumaRig.AutoBlocking", value); } }
 
         static bool Usable(LumaFixture f) { return f.renderers != null && f.renderers.Length > 1 && f.renderers[1] != null; }
-        static bool Fresh(LumaFixture f) { return f.blocking != null && f.blockSlot > 0 && (f.transform.TransformPoint(f.blockLocal) - f.blockOrigin).sqrMagnitude < 0.0004f; }
+        static bool Fresh(LumaFixture f)
+        {
+            int count; float down, step; Way(f, out down, out count, out step);
+            return f.blocking != null && f.blockSlot > 0 && Mathf.Max(f.blockCount, 1) == count && (count < 2 || Mathf.Abs(f.blockStep - step) < 0.001f)
+                && (f.transform.TransformPoint(f.blockLocal) - Vector3.up * down - f.blockOrigin).sqrMagnitude < 0.0004f;
+        }
+
+        /// <summary>A light on a moving truss is measured about every 0.7 m of its way.</summary>
+        static void Way(LumaFixture f, out float down, out int count, out float step)
+        {
+            var mover = f.GetComponentInParent<LumaMover>(); down = 0; count = 1; step = 0;
+            if (mover == null || mover.down + mover.up < 0.05f) return;
+            down = mover.down; count = Mathf.Clamp(Mathf.CeilToInt((mover.down + mover.up) / 0.7f) + 1, 2, 16); step = (mover.down + mover.up) / (count - 1);
+        }
+        static int Maps(LumaFixture f) { float down, step; int count; Way(f, out down, out count, out step); return count; }
+
+        /// <summary>Gives every fixture its map numbers, in one row for each. False when the set has no room left.</summary>
+        static bool Number(List<LumaFixture> work, HashSet<int> used, int size, List<int> slots)
+        {
+            slots.Clear(); int slot = 1;
+            foreach (var f in work)
+            {
+                int count = Maps(f), free = 0;
+                while (free < count) { if (used.Contains(slot + free)) { slot += free + 1; free = 0; } else free++; }
+                if (slot + count - 1 > size) return false;
+                slots.Add(slot); slot += count;
+            }
+            return true;
+        }
 
         static List<LumaFixture> Fixtures()
         {
@@ -59,16 +87,18 @@ namespace LumaRig.EditorTools
             foreach (var f in fixtures) if (maps == null) maps = f.blocking as Texture2DArray;
             if (maps != null && (maps.width != Size || !maps.isReadable)) maps = null;
             foreach (var f in fixtures)
-                if (!all && maps != null && f.blocking == maps && Fresh(f)) used.Add(f.blockSlot); else work.Add(f);
+                if (!all && maps != null && f.blocking == maps && Fresh(f)) for (int i = 0; i < Maps(f); i++) used.Add(f.blockSlot + i); else work.Add(f);
             if (work.Count == 0) return;
-            if (fixtures.Count > MaxMaps) { Debug.LogWarning("[LumaRig] Light blocking supports " + MaxMaps + " fixtures per scene; this scene has " + fixtures.Count + "."); return; }
+            int total = 0; foreach (var f in fixtures) total += Maps(f);
+            if (total > MaxMaps) { Debug.LogWarning("[LumaRig] Light blocking supports " + MaxMaps + " fixtures per scene, and a light on a moving truss counts once for every 0.7 m it travels. This scene has " + total + "."); return; }
             var shader = Shader.Find("Hidden/LumaRig/Surroundings");
             if (shader == null) { Debug.LogError("[LumaRig] The shader 'Hidden/LumaRig/Surroundings' was not found."); return; }
 
-            if (maps == null || maps.depth < used.Count + work.Count)
+            var slots = new List<int>();
+            if (maps == null || !Number(work, used, maps.depth, slots))
             {
-                maps = Create(Mathf.Min(MaxMaps, (fixtures.Count / 16 + 1) * 16));
-                work = fixtures; used.Clear();
+                maps = Create(Mathf.Min(MaxMaps, (total / 16 + 1) * 16));
+                work = fixtures; used.Clear(); Number(work, used, maps.depth, slots);
             }
 
             var hidden = HideNonBlockers();
@@ -88,28 +118,28 @@ namespace LumaRig.EditorTools
 
                 var faces = new float[6][];
                 for (int i = 0; i < 6; i++) faces[i] = new float[Face * Face];
-                int slot = 1;
                 for (int n = 0; n < work.Count; n++)
                 {
                     if (work.Count > 12) EditorUtility.DisplayProgressBar("LumaRig", "Measuring where light is blocked", (float)n / work.Count);
                     var f = work[n];
-                    while (used.Contains(slot)) slot++;
-                    used.Add(slot);
-
+                    float down, step; int count; Way(f, out down, out count, out step);
                     f.blockLocal = LightCentre(f);
-                    f.blockOrigin = f.transform.TransformPoint(f.blockLocal);
-                    go.transform.position = f.blockOrigin;
+                    f.blockOrigin = f.transform.TransformPoint(f.blockLocal) - Vector3.up * down;
+                    f.blocking = maps; f.blockSlot = slots[n]; f.blockCount = count; f.blockStep = step;
                     cam.farClipPlane = Mathf.Max(5, f.length * f.transform.lossyScale.y * 1.1f + 2);
-                    for (int i = 0; i < 6; i++)
+                    for (int k = 0; k < count; k++)
                     {
-                        go.transform.rotation = Quaternion.LookRotation(Forward[i], Up[i]);
-                        cam.RenderWithShader(shader, "");
-                        RenderTexture.active = target;
-                        read.ReadPixels(new Rect(0, 0, Face, Face), 0, 0, false);
-                        read.GetRawTextureData<float>().CopyTo(faces[i]);
+                        go.transform.position = f.blockOrigin + Vector3.up * (step * k);
+                        for (int i = 0; i < 6; i++)
+                        {
+                            go.transform.rotation = Quaternion.LookRotation(Forward[i], Up[i]);
+                            cam.RenderWithShader(shader, "");
+                            RenderTexture.active = target;
+                            read.ReadPixels(new Rect(0, 0, Face, Face), 0, 0, false);
+                            read.GetRawTextureData<float>().CopyTo(faces[i]);
+                        }
+                        maps.SetPixelData(Unfold(faces, Face, Size), 0, slots[n] - 1 + k);
                     }
-                    maps.SetPixelData(Unfold(faces, Face, Size), 0, slot - 1);
-                    f.blocking = maps; f.blockSlot = slot;
                 }
                 maps.Apply(false);
                 EditorUtility.SetDirty(maps);

@@ -2,6 +2,50 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com). Versions before the first public release were development builds.
 
+## 0.8.4
+
+**The stage moves.** Trusses can hang on cables and rise, sink, lean and tilt with all their lights. A console of its own controls them.
+
+![Moving trusses in four shapes](https://raw.githubusercontent.com/GrimwaldVR/LumaRig/main/docs/images/moving-trusses.jpg)
+
+Every key is explained in the [truss guide](https://github.com/GrimwaldVR/LumaRig/blob/main/docs/TRUSSES.md).
+
+### Updating from 0.8.2
+
+1. Make a backup of your project, then update LumaRig in the Creator Companion.
+2. Open your scene and press **Tools > LumaRig > Setup > Update models**.
+3. Do you use the Arena demo? Press **Make the pods move** in Setup. It adds the truss console as well.
+4. Save the scene and upload your world again.
+
+This release also contains everything from 0.8.3, which had no release of its own: **five presets of your own on the lighting desk**. Press SAVE and a number to keep the look, and the number to bring it back.
+
+### Added
+- Moving trusses: straight trusses, rectangles, circles and half circles can hang on cables from winches. The world creator sets the lowest and the highest point.
+- Truss console for up to eight trusses: High, Low, V, Roof, Stairs, Wave, AUTO and STOP, faders for height, lean, tilt and speed, and five presets for every player.
+- Its screen shows every truss live, with the colour of its lights and a dashed outline where it is going.
+- Everyone sees the same movement, also people who join in the middle of it.
+- The three pods of the Arena demo move.
+
+### Changed
+- Light on moving trusses still stops at walls and floors: those lights are measured at several heights.
+- The stage screen of the lighting desk draws moving trusses where they are.
+
+## 0.8.3
+
+**Save your own looks on the desk.** Set the lights the way you like them, press **SAVE** and a number, and bring the look back whenever you want.
+
+### Updating from 0.8.2
+
+1. Update LumaRig in the Creator Companion.
+2. Open your scene, press **Tools > LumaRig > Setup > Update models**, save and upload your world again. The new keys only appear after this step.
+
+### Added
+- Five personal presets on both desks. They keep the faders, colours, motion, pixel effects and the On keys of every group, plus master, haze, strobe and Follow. VRChat remembers them for each player in that world.
+- The stage screen names the preset that is running.
+
+### Changed
+- The colour sheet is a little lower in height, to make room for the preset keys.
+
 ## 0.8.2
 
 The first version made for standing on the stage, not only for looking at it.
