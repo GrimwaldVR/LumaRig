@@ -23,13 +23,22 @@ UNITY_INSTANCING_BUFFER_END(Luma)
 // ---------- show wide (written by LumaConsole; all zero when a world has no console) ----------
 float4 _UdonLRMaster;         // console active, master, haze, strobe Hz
 float4 _UdonLRGroup[8];       // level, motion override (0 = none, else mode + 1), speed multiplier, pixel effect override
-float4 _UdonLRGroupColor[8];  // rgb, 1 = override fixture colour
+float4 _UdonLRGroupColor[8];  // rgb, 1 = override fixture colour, 2 = take it from the video
 float4 _UdonLRTarget;         // who is on stage: xyz, w = 1 valid, 0 nobody, -1 follower lights off
 float4 _UdonLRTargets[8];     // who each group follows
 float4 _UdonLRLocal;          // reduce strobe, low quality (set per player, never synced)
 float4 _UdonLRUser[3];       // personal settings, see LumaPanel: active, all, beams, surfaces | lasers, dots, fixtures, quality | haze detail, mirrors, bloom
 float  _VRChatMirrorMode;    // set by VRChat: above 0 while a mirror is drawn
 float  _UdonLRClock;          // offset that turns _Time.y into a clock shared by all players
+
+// colours read from the video screen (written by LumaVideo; all zero when a world has none)
+float4 _UdonLRVideo;         // in use, input (0 shared by the player, 1 set by hand, 2 set by hand but missing), raw stream, test picture
+float4 _UdonLRVideoLook;     // share of the new picture, vividness, follow brightness, mip level
+float4 _UdonLRVideoU, _UdonLRVideoV; // world position to place in the picture
+Texture2D<float4> _UdonLRVideoTex;   // 32 x 32 light colours, linear
+Texture2D<float4> _Udon_VideoTex;    // the picture itself, a name shared by VizVid, VideoTXL and ProTV
+
+SamplerState sampler_LinearClamp;
 
 Texture2D<float4> _AudioTexture; // provided globally by AudioLink when it is in the world
 
@@ -66,19 +75,45 @@ float LRBand(float band, float delay)
     return value;
 }
 
+// ---------- colours from the video ----------
+bool LRHasVideo() // a picture is there. Unset textures are tiny.
+{
+    uint w, h;
+    if (_UdonLRVideo.y > 1.5) return false;
+    if (_UdonLRVideo.y > 0.5) return true;
+    _Udon_VideoTex.GetDimensions(w, h);
+    return w > 16;
+}
+bool LRVideoReady() { return _UdonLRVideo.x > 0.5 && (_UdonLRVideo.w > 0.5 || LRHasVideo()); }
+// Every light reads the spot of the picture that matches where it hangs. The lamps of a bar, idx 0-1, spread over a metre.
+float3 LRVideoColor(float idx, bool whole)
+{
+    float3 p = mul(unity_ObjectToWorld, float4(idx - 0.5, 0, 0, 1)).xyz;
+    float2 uv = float2(dot(_UdonLRVideoU.xyz, p) + _UdonLRVideoU.w, dot(_UdonLRVideoV.xyz, p) + _UdonLRVideoV.w);
+    return _UdonLRVideoTex.SampleLevel(sampler_LinearClamp, saturate(uv), whole ? 5 : _UdonLRVideoLook.w).rgb;
+}
+// The fixture asks for the video, or the desk does. A plain colour picked on the desk wins over the fixture.
+bool LRFromVideo()
+{
+    int src = (int)round(LRP(_LRAudio).w);
+    float desk = LRGrouped() ? _UdonLRGroupColor[LRGroup()].a : 0;
+    return (desk > 1.5 && (src < 1 || src > 6) || desk < 0.5 && src >= 7) && LRVideoReady();
+}
+
 // ---------- colour and level ----------
 float3 LRColor(float idx)
 {
     float3 c = LRP(_LRColor).rgb;
-    int src = (int)round(LRP(_LRAudio).w); // 0 fixture, 1-4 AudioLink theme 0-3, 5 rainbow, 6 ColorChord strip
+    int src = (int)round(LRP(_LRAudio).w); // 0 fixture, 1-4 AudioLink theme 0-3, 5 rainbow, 6 ColorChord strip, 7 video where the light hangs, 8 whole video
     if (src == 5) return LRHue(LRTime() * 0.05 + LRP(_LRAim).z + idx * 0.6);
-    if (src >= 1 && LRHasAudioLink())
+    if (src >= 1 && src <= 6 && LRHasAudioLink())
         return src == 6 ? _AudioTexture.Load(int3((int)(idx * 127), 24, 0)).rgb
                         : _AudioTexture.Load(int3(clamp(src - 1, 0, 3), 23, 0)).rgb;
+    if (LRFromVideo()) return LRVideoColor(idx, src == 8);
     if (LRGrouped())
     {
         float4 g = _UdonLRGroupColor[LRGroup()];
-        c = lerp(c, g.rgb, g.a);
+        if (g.a > 0.5 && g.a < 1.5) c = g.rgb;
     }
     return GammaToLinearSpace(c);
 }
@@ -217,7 +252,6 @@ float LRFog(float3 p)
 // floor or prop. The map is an unfolded octahedron with straight down in the middle. It stores 1 / distance with
 // distance = |x| + |y| + |z|, because that is linear across a flat surface, so walls stay exact between texels.
 Texture2DArray<float> _UdonLRBlock;
-SamplerState sampler_LinearClamp;
 #define LR_BLOCK 96.0 // map size, same as LightBlocking.Size
 
 // Call in the vertex shader. A fixture that moved away from where it was measured is not blocked at all.

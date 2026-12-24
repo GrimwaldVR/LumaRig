@@ -133,7 +133,8 @@ namespace LumaRig.EditorTools
             string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, folder = LumaAssets.Root + "/Light Blocking";
             LumaAssets.Folder(folder);
             string path = folder + "/" + (string.IsNullOrEmpty(scene) ? "Unsaved scene" : scene) + ".asset";
-            AssetDatabase.DeleteAsset(path);
+            if (string.IsNullOrEmpty(scene)) path = AssetDatabase.GenerateUniqueAssetPath(path); // another scene may still use the last one
+            else AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(maps, path);
             return maps;
         }

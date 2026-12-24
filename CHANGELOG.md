@@ -2,6 +2,23 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com). Versions before the first public release were development builds.
 
+## 0.8.0
+
+### Added
+- Lights can take their colours from the video screen, by where they hang or from the whole picture. Works with VizVid, VideoTXL and ProTV, and with other players through their screen object.
+- **Video** key and **Screen** cue on the desk.
+- LED video wall, with a moving test picture for worlds without a video player.
+- Pictures of every fixture and truss in the LumaRig window, with search and categories. Hover to see the light at work.
+- Four demo venues: club, warehouse, arena and theatre, with signs that explain why each light hangs where it does.
+- Demos can be built in a new scene that is ready to upload.
+
+### Changed
+- Demo buttons moved from Setup to their own tab.
+
+### Fixed
+- Desks with different cues in different scenes no longer share one model.
+- Light blocking of a scene that was never saved could be deleted by the next unsaved scene.
+
 ## 0.7.2
 
 ### Changed

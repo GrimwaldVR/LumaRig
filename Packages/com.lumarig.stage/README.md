@@ -4,7 +4,7 @@
 
 Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds.
 Public worlds that use it must credit **LumaRig by Grimwald**. LumaRig itself may not be sold. See `LICENSE.md`.
-Version 0.7.2, for PC worlds on Unity 2022.3.22f1.
+Version 0.8.0, for PC worlds on Unity 2022.3.22f1.
 
 ## Install
 
@@ -15,9 +15,9 @@ Version 0.7.2, for PC worlds on Unity 2022.3.22f1.
 
 ## First five minutes
 
-1. Open **Tools > LumaRig > Setup** and press **Build demo stage**.
+1. Open **Tools > LumaRig > Demos** and build a venue. It opens in a new scene, ready to upload.
 2. Turn on **Always Refresh** in the Scene view's effects menu, or press Play.
-3. To build your own: **Truss** tab, pick a shape, size it in the Inspector. Keep it selected, go to **Fixtures**, choose how many, and click a light. The row hangs itself.
+3. To build your own: **Truss** tab, pick a shape, size it in the Inspector. Keep it selected, go to **Fixtures**, pick a light by its picture, choose how many, and press **Hang**. Hover over a picture to see the light at work; double-click to place it straight away.
 4. Select several fixtures to get **Spread**: waves, fans and beats that travel along the row.
 
 Every scene needs one depth light. The Setup tab adds it. Without it, beams do not stop at walls.
@@ -26,6 +26,38 @@ Every scene needs one depth light. The Setup tab adds it. Without it, beams do n
 
 Each fixture has a band, an amount and a delay, and can take its colour from the AudioLink theme or ColorChord.
 Without AudioLink in the scene, fixtures pulse at a stand-in 120 BPM. Set **Audio Amount** to 0 for steady light.
+
+## Colours from the video screen
+
+Lights can take their colours from the video that is playing. A light on the left reads the left of the picture, a light up high the top.
+
+1. **Setup > Video colours > Add.** Until a video plays, lights follow a moving test picture. Untick **Demo Picture** on the object if you want their own colours instead.
+2. Add a video player. **VizVid** is a good free one; Setup then shows a button that makes it share its picture.
+3. Choose which lights follow: press **Video** in the desk's colour row, or set **Color Source** on a fixture to **Video Where It Hangs** or **Video Whole Picture**.
+
+| Video player | What to do |
+|---|---|
+| VizVid | Press **Share the picture** in Setup |
+| VideoTXL | Turn on **Set Global VideoTex** on its Screen Manager |
+| ProTV 3 | Turn on **Global Video Texture** on its TVManager |
+| Others | Drag the object that shows the video into **Screen** on the Video Colours object |
+
+**Vivid** makes pale videos stronger, **Smoothing** slows changes down, and **Follow Brightness** sets how much dark scenes dim the lights. After adding lights, press **Spread the picture over all lights**. If your audience does not look along +Z, turn the box so that its right side is the audience's right.
+
+**Add LED video wall** in Setup places a screen that shows the same picture.
+
+## Demo venues
+
+| Venue | What it shows |
+|---|---|
+| Festival | Roof, towers, crowd lights, and most fixture types at once |
+| Club | A ring as the centrepiece, trusses at 45 degrees, lines in the ceiling, side lights that follow the screen |
+| Warehouse | One truss repeated eight times, with delays that send the beat down the hall |
+| Arena | Three arches, pods, key light, follow spots, a runway to a second stage |
+| Theatre | Warm and cool front light, back light, side light, a lit backdrop. No music reaction |
+| Light showcase | Every fixture with its name |
+
+The four new ones have numbered signs. The same number hangs at the lights the sign is about.
 
 ## Housings
 
@@ -47,6 +79,7 @@ A 3.3 m console with live screens. Stand on the side with the armrest.
 - **Faders:** hold and move. In VR your hand moves the cap, on desktop your view does. Eight groups, master, haze, speed and strobe.
 - **Select** picks the group that colour, motion, pixels, speed and Clear work on. **All groups** picks everything.
 - **On** switches a group off and on without moving its fader. **Clear** gives fixtures their own look back.
+- **Video** in the colour row makes the selected groups follow the video screen. Other places, such as cues, use the number 101 for it.
 - **Colour sheet:** hold and move to pick any colour for the selected groups.
 - **Names:** click a name above the faders to type a new one. Everyone sees it.
 - **Follow:** switches the follower lights on or off. The field beside it shows who they are on.
@@ -78,9 +111,7 @@ Quality sets the samples per beam: Low 5, Medium 7, High 10, Ultra 20 (patterned
 
 Fixtures and trusses switch to models with about half the triangles at a distance. Blinders, tubes and panels throw one combined cone instead of one per lamp, and plain beams take fewer samples where it does not show. For a dark venue, use the depth light from Setup and turn off the shadows of your sun light: a shadow-casting sun draws every fixture once more.
 
-## Example scenes
-
-**Setup > Build demo stage** makes a festival stage with about 90 fixtures in eight groups. **Build light showcase** makes a hall with every fixture in its own labelled booth, 70 m to the side.
+## From your own scripts
 
 From your own UdonSharp script: `console.Press("Cue", 2);` or change a fixture's fields and call `fixture.Apply();`.
 

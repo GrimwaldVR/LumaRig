@@ -36,6 +36,11 @@ namespace LumaRig.EditorTools
             var j = new Job { console = console, root = root.transform };
             j.labels = new Labels(root.transform);
 
+            // desks with other cues or colours look different, so they need a model of their own
+            uint mark = 2166136261;
+            foreach (char ch in string.Join("|", console.cueNames) + "|" + string.Join("|", System.Array.ConvertAll(console.palette, x => x.ToString()))) mark = unchecked((mark ^ ch) * 16777619);
+            string variant = " " + mark.ToString("x8");
+
             Body(j);
             Faders(j);
             Programmer(j);
@@ -43,10 +48,10 @@ namespace LumaRig.EditorTools
 
             var view = new GameObject("Desk Model");
             view.transform.SetParent(root.transform, false);
-            view.AddComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh("Console Desk", () => j.m.ToMesh("Console Desk", new Bounds(new Vector3(0, 1, 0), new Vector3(4, 2.6f, 2))), true);
+            view.AddComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh("Console Desk" + variant, () => j.m.ToMesh("Console Desk" + variant, new Bounds(new Vector3(0, 1, 0), new Vector3(4, 2.6f, 2))), true);
             var r = view.AddComponent<MeshRenderer>();
             r.sharedMaterial = LumaAssets.Console;
-            j.labels.Bake("Console Labels");
+            j.labels.Bake("Console Labels" + variant);
 
             // solid parts, so players cannot walk through
             Solid(j, new Vector3(0, 0.45f, 0.1f), new Vector3(3.3f, 0.9f, 0.75f), Quaternion.identity);
@@ -229,8 +234,11 @@ namespace LumaRig.EditorTools
             Row(j, a, b, 0.1f, 0.115f, "CUES", 6, c.cueNames, 0, Amber);
 
             var tones = new List<Color> { new Color(0.45f, 0.47f, 0.5f) }; tones.AddRange(c.palette);
-            var names = new string[tones.Count]; names[0] = "Own"; for (int i = 1; i < names.Length; i++) names[i] = "";
-            Row(j, a, b, 0.25f, 0.1f, "COLOUR", 3, names, -1, White, tones.ToArray());
+            // own colour, the palette, and the video screen
+            const float wide = 0.13f; float each = (b - a - wide) / tones.Count;
+            Heading(j, a, 0.319f, "COLOUR");
+            for (int i = 0; i < tones.Count; i++) Key(j, a + each * (i + 0.5f), 0.25f, each - 0.012f, 0.1f, i == 0 ? "Own" : "", 3, i - 1, tones[i]);
+            Key(j, b - wide / 2, 0.25f, wide - 0.012f, 0.1f, "Video", 3, 101, Cyan);
 
             string[] moves = { "Own", "Still", "Sweep", "Nod", "Circle", "Eight", "Ballyhoo", "Snap", "Bounce", "Follow" }; float[] numbers = { -1, 0, 1, 2, 3, 4, 5, 6, 8, 9 };
             Heading(j, a, 0.541f, "MOTION");

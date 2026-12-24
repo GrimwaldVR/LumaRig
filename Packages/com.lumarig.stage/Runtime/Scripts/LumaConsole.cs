@@ -27,7 +27,7 @@ public class LumaConsole : UdonSharpBehaviour
     [UdonSynced] public float[] groupSpeed = new float[] { 1, 1, 1, 1, 1, 1, 1, 1 };
     [UdonSynced, Tooltip("-1 keeps each fixture's own motion.")] public int[] groupMotion = new int[] { -1, -1, -1, -1, -1, -1, -1, -1 };
     [UdonSynced, Tooltip("0 keeps each fixture's own effect.")] public int[] groupPixels = new int[8];
-    [UdonSynced, Tooltip("Palette entry, or -1 to keep each fixture's own colour.")] public int[] groupColor = new int[] { -1, -1, -1, -1, -1, -1, -1, -1 };
+    [UdonSynced, Tooltip("Palette entry, -1 to keep each fixture's own colour, or 101 for the video screen.")] public int[] groupColor = new int[] { -1, -1, -1, -1, -1, -1, -1, -1 };
 
     [UdonSynced, Tooltip("Colours picked on the colour sheet. Used by groups whose colour is 100.")] public Color[] groupCustom = new Color[8];
     [UdonSynced, Tooltip("Names shown on the desk. Operators can change them in VRChat.")] public string[] groupNames = new string[] { "", "", "", "", "", "", "", "" };
@@ -40,13 +40,13 @@ public class LumaConsole : UdonSharpBehaviour
     };
 
     [Header("Cues: even groups take colour A, odd groups colour B")]
-    public string[] cueNames = new string[] { "Warm", "Ocean", "Fire", "Neon", "Drop", "Calm" };
-    public int[] cueColorA = new int[] { 1, 5, 2, 3, 0, 4 };
-    public int[] cueColorB = new int[] { 0, 6, 1, 6, 0, 5 };
-    [Tooltip("-1 keeps each fixture's own motion.")] public int[] cueMotion = new int[] { -1, 3, 5, 4, 6, 1 };
-    public float[] cueSpeed = new float[] { 0.5f, 0.7f, 1.4f, 1.2f, 2f, 0.3f };
-    public int[] cuePixels = new int[] { 0, 2, 1, 4, 3, 0 };
-    public float[] cueStrobe = new float[] { 0, 0, 0, 0, 0, 0 };
+    public string[] cueNames = new string[] { "Warm", "Ocean", "Fire", "Neon", "Drop", "Calm", "Screen" };
+    [Tooltip("Palette entry, -1 for each fixture's own colour, or 101 for the video screen.")] public int[] cueColorA = new int[] { 1, 5, 2, 3, 0, 4, 101 };
+    public int[] cueColorB = new int[] { 0, 6, 1, 6, 0, 5, 101 };
+    [Tooltip("-1 keeps each fixture's own motion.")] public int[] cueMotion = new int[] { -1, 3, 5, 4, 6, 1, -1 };
+    public float[] cueSpeed = new float[] { 0.5f, 0.7f, 1.4f, 1.2f, 2f, 0.3f, 0.8f };
+    public int[] cuePixels = new int[] { 0, 2, 1, 4, 3, 0, 0 };
+    public float[] cueStrobe = new float[] { 0, 0, 0, 0, 0, 0, 0 };
 
     [Header("Follow")]
     [Tooltip("Boxes that mark the stage. Everyone inside is followed. Filled in by Tools > LumaRig > Setup.")] public Transform[] stageAreas = new Transform[0];
@@ -66,7 +66,7 @@ public class LumaConsole : UdonSharpBehaviour
     [HideInInspector] public Text[] nameTexts;
     [HideInInspector] public Text personText;
 
-    private const int Custom = 100, Follow = 9; // colour number of a picked colour, motion number of following
+    private const int Custom = 100, Video = 101, Follow = 9; // colour numbers of a picked colour and of the video screen, motion number of following
     private int selected = -1; // group being edited, -1 = all. Local to whoever is operating.
     [UdonSynced] private int lastCue = -1;
     private float clockOffset = -100000;
@@ -119,6 +119,7 @@ public class LumaConsole : UdonSharpBehaviour
             groupDesk[i] = new Vector4(groupColor[i], groupMotion[i], groupPixels[i], groupSpeed[i]);
             int c = groupColor[i];
             if (c == Custom) groupTint[i] = new Vector4(groupCustom[i].r, groupCustom[i].g, groupCustom[i].b, 1);
+            else if (c == Video) groupTint[i] = new Vector4(1, 1, 1, 2);
             else if (c >= 0 && c < palette.Length) groupTint[i] = new Vector4(palette[c].r, palette[c].g, palette[c].b, 1);
             else groupTint[i] = Vector4.zero;
         }

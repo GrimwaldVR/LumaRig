@@ -23,9 +23,10 @@
 
 - **62 fixtures:** moving heads, spots, floods, pixel bars, blinders, strobes, scanners, lasers, mirror balls and more.
 - **Beams that belong to the world:** they stop at walls and floors from every side, and light up avatars in their own colour.
-- **Truss builder:** straight runs, towers, arches, circles and stage roofs. Pick a shape, set the size, and hang a whole row of lights with one click.
+- **Truss builder:** straight runs, towers, arches, circles and stage roofs. Pick a shape, set the size, and hang a whole row of lights at once. Every light and truss has a picture in the window.
 - **Lighting desk:** eight groups, faders, cues, a colour sheet and live screens, synced for everyone. Keys are sized for VR hands.
 - **Performer tracking:** mark your stage, and follow spots track whoever is on it.
+- **Colours from the video:** lights follow whatever plays on the screen, each one the spot nearest to it.
 - **AudioLink:** every light can follow a band, with delays that send the beat across a truss. Works without AudioLink too, at a stand-in 120 BPM.
 - **Personal settings panel:** each visitor sets brightness, quality, bloom and strobe for themselves.
 
@@ -33,6 +34,15 @@
 |---|---|
 | ![Lighting desk](docs/images/console.jpg) | ![On stage](docs/images/stage-close.jpg) |
 | ![Side of the desk](docs/images/console-side.jpg) | ![Settings panel](docs/images/panel.jpg) |
+
+### Venues to learn from
+
+Five finished venues come with the package. In the four shown here, numbered signs explain why each light hangs where it does.
+
+| | |
+|---|---|
+| ![Club](docs/images/venue-club.jpg) | ![Arena](docs/images/venue-arena.jpg) |
+| ![Warehouse](docs/images/venue-warehouse.jpg) | ![Theatre](docs/images/venue-theatre.jpg) |
 
 <sub>Preview renders made with the package's own models and shaders, not VRChat screenshots.</sub>
 
@@ -42,7 +52,7 @@ You need a VRChat **Worlds** project on Unity 2022.3 with SDK 3.8.1 or newer. PC
 
 1. Open the [LumaRig page](https://grimwaldvr.github.io/LumaRig/) and press **Add to VCC**.
 2. In the Creator Companion, open your project's **Manage Project** and add **LumaRig Stage Lighting**.
-3. In Unity, open **Tools > LumaRig > Setup**. Press **Generate depth light**, then **Build demo stage**.
+3. In Unity, open **Tools > LumaRig > Setup**. Press **Generate depth light**, then build a venue in the **Demos** tab.
 
 Without the Creator Companion: download the zip from [Releases](../../releases) and unzip it into `Packages/com.lumarig.stage` in your project.
 
@@ -57,6 +67,8 @@ The [manual](Packages/com.lumarig.stage/README.md) covers everything after that.
 | Truss builder, demo stage, light showcase | Works |
 | Bloom setup | New, needs testing |
 | Coloured light on avatars | New in 0.7.2, needs testing |
+| Colours from the video screen | New in 0.8.0, needs testing |
+| Fixture pictures, demo venues | New in 0.8.0, needs testing |
 | Lighting desk: keys, cues, groups | Works, sync with several players needs testing |
 | Desk faders and colour sheet in VR | Needs testing |
 | Group names typed in VRChat | Needs testing |

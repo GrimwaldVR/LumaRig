@@ -8,6 +8,7 @@
 
 - [VRChat SDK and UdonSharp](https://creators.vrchat.com), which run it all in VRChat
 - [AudioLink](https://github.com/llealloo/audiolink) by llealloo and contributors, optional, for lights that react to music
+- [VizVid](https://github.com/JLChnToZ/VVMW), [VideoTXL](https://github.com/vrctxl/VideoTXL) or ProTV, optional, for lights that follow a video
 - Unity's Post Processing and TextMesh Pro packages
 
 None of these are included in LumaRig.

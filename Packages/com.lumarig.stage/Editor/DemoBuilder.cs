@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LumaRig.EditorTools
 {
     /// <summary>The two example scenes: a festival stage, and a hall that shows every fixture with its name.</summary>
-    public static class DemoBuilder
+    public static partial class DemoBuilder
     {
         static readonly Color Blue = new Color(0.06f, 0.18f, 1), Cyan = new Color(0, 0.8f, 1), Pink = new Color(1, 0.07f, 0.5f), Violet = new Color(0.45f, 0.1f, 1), Warm = new Color(1, 0.66f, 0.34f), Orange = new Color(1, 0.35f, 0.05f);
 
@@ -146,6 +146,7 @@ namespace LumaRig.EditorTools
             var spots = Truss(root, LumaTrussShape.Straight, LumaTrussProfile.Square, new Vector3(0, 7.5f, -12.5f), 7, 4, 6);
             foreach (var f in LumaSpawner.Hang(spots, LumaSpawner.Find("Follow Spot"), 2, 0)) { f.group = f.transform.localPosition.x < 0 ? 0 : 1; /* one spot each when two people perform */ f.transform.localRotation = Quaternion.Euler(0, 180, 0); f.tilt = 66; f.color = new Color(1, 0.9f, 0.78f); LumaSpawner.Save(f); }
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(4.1f, 0, -14.6f), Quaternion.Euler(0, 14, 0));
+            VideoSetup.Add(root); // for the Video key on the desk
             LightBlocking.Measure(true);
             Selection.activeGameObject = root.gameObject;
         }

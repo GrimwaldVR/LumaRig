@@ -31,7 +31,7 @@ Shader "LumaRig/Console"
         };
 
         float GroupLevel(int i) { return LRActive() ? _UdonLRGroup[i].x : 0.8; }
-        float3 GroupColor(int i) { float4 c = _UdonLRGroupColor[i]; return LRActive() && c.a > 0.5 ? GammaToLinearSpace(c.rgb) : float3(0.55, 0.6, 0.7); }
+        float3 GroupColor(int i) { float4 c = _UdonLRGroupColor[i]; if (c.a > 1.5 && LRVideoReady()) return _UdonLRVideoTex.SampleLevel(sampler_LinearClamp, float2((i + 0.5) / 8, 0.5), 2).rgb; return LRActive() && c.a > 0.5 ? GammaToLinearSpace(c.rgb) : float3(0.55, 0.6, 0.7); }
         int Lead() { return max((int)round(_UdonLRConsole.x), 0); } // group whose settings the keys show
 
         float Fader(int i)
@@ -217,8 +217,8 @@ Shader "LumaRig/Console"
                     c = GammaToLinearSpace(lerp(1, LRHue(q.x), saturate((1 - q.y) * 1.1))) * 0.8;
                     float4 use = _UdonLRGroupColor[Lead()];
                     float high = max(use.r, max(use.g, use.b)), low = min(use.r, min(use.g, use.b)), span = high - low;
-                    if (uv.x > 0.925) c = use.a > 0.5 ? GammaToLinearSpace(use.rgb) : 0.03;
-                    else if (use.a > 0.5 && high > 0.01)
+                    if (uv.x > 0.925) c = use.a > 0.5 ? GroupColor(Lead()) : 0.03;
+                    else if (use.a > 0.5 && use.a < 1.5 && high > 0.01)
                     {
                         float hue = span < 0.001 ? 0 : high == use.r ? frac((use.g - use.b) / span / 6 + 1) : high == use.g ? (2 + (use.b - use.r) / span) / 6 : (4 + (use.r - use.g) / span) / 6;
                         float2 m = (q - float2(hue, 1 - span / high / 1.1)) * float2(aspect * 0.92, 1);

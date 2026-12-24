@@ -9,7 +9,7 @@ namespace LumaRig.EditorTools
     public static class LumaAssets
     {
         public const string Root = "Assets/LumaRig";
-        const string Version = "0.7.2", VersionFile = Root + "/Meshes/version.txt";
+        const string Version = "0.8.0", VersionFile = Root + "/Meshes/version.txt";
 
         /// <summary>True when the generated meshes were made by an older LumaRig.</summary>
         public static bool Outdated { get { return AssetDatabase.IsValidFolder(Root + "/Meshes") && (!File.Exists(VersionFile) || File.ReadAllText(VersionFile) != Version); } }

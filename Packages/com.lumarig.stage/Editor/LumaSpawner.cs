@@ -262,13 +262,14 @@ namespace LumaRig.EditorTools
         }
 
         // ---------------- console ----------------
-        public static LumaConsole Console(Transform parent, Vector3 pos, Quaternion rot)
+        public static LumaConsole Console(Transform parent, Vector3 pos, Quaternion rot, string[] names = null)
         {
             var go = new GameObject("LumaRig Console");
             Undo.RegisterCreatedObjectUndo(go, "Add console");
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.localPosition = pos; go.transform.localRotation = rot;
             var c = go.AddUdonSharpComponent<LumaConsole>();
+            if (names != null) for (int i = 0; i < names.Length && i < 8; i++) c.groupNames[i] = names[i];
             UdonSharpEditorUtility.CopyProxyToUdon(c);
             ConsoleBuilder.Build(c);
             ConnectAreas();

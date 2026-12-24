@@ -8,19 +8,23 @@ namespace LumaRig.EditorTools
     public class LumaWindow : EditorWindow
     {
         int tab, count = 6, group;
-        string search = "";
-        float phaseSpread = 1, delaySpread = 0.3f, panSpread;
+        string search = "", category = "All";
+        float phaseSpread = 1, delaySpread = 0.3f, panSpread, tile = 116;
         bool onFloor;
         Vector2 scroll;
         LumaTrussProfile profile = LumaTrussProfile.Square;
+        LumaTrussShape shape = LumaTrussShape.StageRoof;
+        FixtureDef picked;
 
         [MenuItem("Tools/LumaRig")]
-        static void Open() { GetWindow<LumaWindow>("LumaRig").minSize = new Vector2(320, 380); }
+        static void Open() { GetWindow<LumaWindow>("LumaRig").minSize = new Vector2(360, 420); }
 
-        void OnEnable() { if (LumaAssets.Outdated) tab = 2; }
+        void OnEnable() { wantsMouseMove = true; if (LumaAssets.Outdated) tab = 3; }
         void OnSelectionChange() { Repaint(); }
 
         Texture2D logo;
+        Rect list = new Rect(0, 0, 10000, 10000); // where the scrolling part is
+        static bool inside;                       // the mouse is over it
         void OnGUI()
         {
             if (logo == null) logo = LumaAssets.LogoTexture("LumaRig Wide");
@@ -31,49 +35,131 @@ namespace LumaRig.EditorTools
                 float h = bar.height - 12, w = h * LumaAssets.WideAspect;
                 GUI.DrawTexture(new Rect(bar.x + 10, bar.y + 6, w, h), logo, ScaleMode.StretchToFill, true);
             }
-            tab = GUILayout.Toolbar(tab, new[] { "Fixtures", "Truss", "Setup" }, GUILayout.Height(26));
+            tab = GUILayout.Toolbar(tab, new[] { "Fixtures", "Truss", "Demos", "Setup" }, GUILayout.Height(26));
+            // the picture of what is picked stays in view, the list below it scrolls
+            if (tab == 0) FixtureHead(); else if (tab == 1) TrussHead();
+            inside = list.Contains(Event.current.mousePosition);
             scroll = EditorGUILayout.BeginScrollView(scroll);
-            if (tab == 0) Fixtures(); else if (tab == 1) TrussTab(); else Setup();
+            if (tab == 0) FixtureGrid(); else if (tab == 1) TrussGrid(); else if (tab == 2) Demos(); else Setup();
             EditorGUILayout.EndScrollView();
+            if (Event.current.type == EventType.Repaint) list = GUILayoutUtility.GetLastRect();
+            if (Event.current.type == EventType.MouseMove || Event.current.type == EventType.Used) Repaint(); // for the pictures that change under the mouse
         }
 
         static LumaTruss SelectedTruss { get { return Selection.activeGameObject == null ? null : Selection.activeGameObject.GetComponentInParent<LumaTruss>(); } }
 
-        void Fixtures()
+        // ---------------- pictures ----------------
+        static readonly Dictionary<string, Texture2D> pictures = new Dictionary<string, Texture2D>();
+        static Texture2D Picture(string name)
+        {
+            Texture2D t;
+            if (pictures.TryGetValue(name, out t) && t != null) return t;
+            t = AssetDatabase.LoadAssetAtPath<Texture2D>("Packages/com.lumarig.stage/Editor/Previews/" + name + ".jpg");
+            pictures[name] = t;
+            return t;
+        }
+
+        static readonly Color Back = new Color(0.07f, 0.075f, 0.09f), Chosen = new Color(0.15f, 0.65f, 1);
+
+        /// <summary>One tile. Returns 1 when clicked, 2 when double-clicked. The second picture shows while the mouse is over it.</summary>
+        static int Tile(Rect r, string name, string picture, string second, bool chosen)
+        {
+            var e = Event.current; bool over = inside && r.Contains(e.mousePosition);
+            if (chosen) EditorGUI.DrawRect(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), Chosen);
+            EditorGUI.DrawRect(r, Back);
+            var view = new Rect(r.x, r.y, r.width, r.height - 20);
+            var t = over && second != null ? Picture(second) ?? Picture(picture) : Picture(picture);
+            if (t != null) GUI.DrawTexture(view, t, ScaleMode.ScaleAndCrop, false);
+            else GUI.Label(view, "No picture", Middle);
+            if (over) EditorGUI.DrawRect(new Rect(r.x, r.yMax - 20, r.width, 20), new Color(1, 1, 1, 0.09f));
+            GUI.Label(new Rect(r.x + 2, r.yMax - 19, r.width - 4, 18), name, Middle);
+            if (!over || e.type != EventType.MouseDown || e.button != 0) return 0;
+            e.Use(); GUI.changed = true;
+            return e.clickCount > 1 ? 2 : 1;
+        }
+        static GUIStyle middle;
+        static GUIStyle Middle { get { return middle ?? (middle = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip, normal = { textColor = new Color(0.86f, 0.89f, 0.94f) } }); } }
+
+        /// <summary>Lays tiles out in as many columns as fit. Calls draw with the place of each one.</summary>
+        void Grid(int amount, System.Action<int, Rect> draw)
+        {
+            float room = position.width - 26, gap = 6;
+            int columns = Mathf.Max(1, (int)((room + gap) / (tile + gap)));
+            float w = (room - gap * (columns - 1)) / columns, h = w + 20;
+            for (int i = 0; i < amount; i += columns)
+            {
+                var line = GUILayoutUtility.GetRect(room, h + gap);
+                for (int k = 0; k < columns && i + k < amount; k++) draw(i + k, new Rect(line.x + 4 + k * (w + gap), line.y + 3, w, h));
+            }
+        }
+
+        /// <summary>The pictures of what is picked, side by side.</summary>
+        void Show(string first, string second)
+        {
+            float room = position.width - 12, h = Mathf.Clamp(room * (second == null ? 0.5f : 0.4f), 120, 230);
+            var r = GUILayoutUtility.GetRect(room, h);
+            EditorGUI.DrawRect(r, Back);
+            if (second == null) { if (Picture(first) != null) GUI.DrawTexture(r, Picture(first), ScaleMode.ScaleToFit, false); return; }
+            float w = Mathf.Min(h, r.width * 0.42f);
+            if (Picture(first) != null) GUI.DrawTexture(new Rect(r.x, r.y, w, h), Picture(first), ScaleMode.ScaleAndCrop, false);
+            if (Picture(second) != null) GUI.DrawTexture(new Rect(r.x + w + 2, r.y, r.width - w - 2, h), Picture(second), ScaleMode.ScaleAndCrop, false);
+        }
+
+        // ---------------- fixtures ----------------
+        void FixtureHead()
         {
             var truss = SelectedTruss;
-            search = EditorGUILayout.TextField("Search", search);
-            group = EditorGUILayout.IntSlider("Console group", group, 0, 7);
-            if (truss != null)
-            {
-                count = EditorGUILayout.IntSlider("How many", count, 1, 40);
-                EditorGUILayout.HelpBox("Click a fixture to hang " + count + " of them on " + truss.name + ".", MessageType.Info);
-            }
-            else
-            {
-                onFloor = EditorGUILayout.Toggle("Stand on floor, light up", onFloor);
-                EditorGUILayout.HelpBox("Click a fixture to place one in front of the Scene view. Select a truss first to hang a row.", MessageType.Info);
-            }
+            if (picked == null) picked = FixtureLibrary.All[0];
+            Show(picked.id, picked.id + " Light");
+            EditorGUILayout.LabelField(picked.name, EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(picked.hint + ". " + picked.emitters.Count + (picked.emitters.Count == 1 ? " beam, " : " beams, ") + picked.angle.ToString("0.#") + "\u00b0 wide, reaches " + picked.length.ToString("0") + " m.", EditorStyles.wordWrappedMiniLabel);
+            group = EditorGUILayout.IntSlider("Group on the desk", group + 1, 1, 8) - 1;
+            if (truss != null) count = EditorGUILayout.IntSlider("How many", count, 1, 40);
+            else onFloor = EditorGUILayout.Toggle("Stand on floor, light up", onFloor);
+            if (GUILayout.Button(truss != null ? "Hang " + count + " on " + truss.name : "Place in front of the Scene view", GUILayout.Height(28))) Add(picked, truss);
+            if (truss == null) EditorGUILayout.LabelField("Select a truss first to hang a whole row at once.", EditorStyles.miniLabel);
+            Spreads();
+            EditorGUILayout.BeginHorizontal();
+            search = EditorGUILayout.TextField(search, EditorStyles.toolbarSearchField);
+            var names = new List<string> { "All" }; foreach (var d in FixtureLibrary.All) if (!names.Contains(d.category)) names.Add(d.category);
+            category = names[EditorGUILayout.Popup(Mathf.Max(0, names.IndexOf(category)), names.ToArray(), GUILayout.Width(140))];
+            tile = GUILayout.HorizontalSlider(tile, 80, 220, GUILayout.Width(60));
+            EditorGUILayout.EndHorizontal();
+        }
 
-            string category = null;
-            foreach (var d in FixtureLibrary.All)
+        void FixtureGrid()
+        {
+            var truss = SelectedTruss; FixtureDef place = null; bool any = false;
+            foreach (var shelf in FixtureLibrary.All.GroupBy(d => d.category))
             {
-                if (search.Length > 0 && (d.name + " " + d.category + " " + d.hint).IndexOf(search, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
-                if (d.category != category) { category = d.category; EditorGUILayout.Space(4); EditorGUILayout.LabelField(category, EditorStyles.boldLabel); }
-                EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button(d.name, GUILayout.Width(150))) Add(d, truss);
-                EditorGUILayout.LabelField(d.hint, EditorStyles.miniLabel);
-                EditorGUILayout.EndHorizontal();
+                if (category != "All" && shelf.Key != category) continue;
+                var list = shelf.Where(d => search.Length == 0 || (d.name + " " + d.category + " " + d.hint).IndexOf(search, System.StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+                if (list.Count == 0) continue;
+                any = true;
+                EditorGUILayout.LabelField(shelf.Key, EditorStyles.boldLabel);
+                Grid(list.Count, (i, r) =>
+                {
+                    int hit = Tile(r, list[i].name, list[i].id, list[i].id + " Light", list[i] == picked);
+                    if (hit > 0) picked = list[i];
+                    if (hit > 1) place = list[i];
+                });
             }
+            if (!any) EditorGUILayout.LabelField("Nothing matches.", EditorStyles.miniLabel);
+            else EditorGUILayout.LabelField("Hover to see the light. Double-click to place it.", EditorStyles.miniLabel);
+            if (place != null) { Add(place, truss); GUIUtility.ExitGUI(); }
+        }
 
-            var picked = Selection.gameObjects.Select(g => g.GetComponent<LumaFixture>()).Where(f => f != null).OrderBy(f => f.transform.GetSiblingIndex()).ToList();
-            if (picked.Count < 2) return;
-            EditorGUILayout.Space(8);
-            EditorGUILayout.LabelField("Spread " + picked.Count + " selected fixtures", EditorStyles.boldLabel);
+        void Spreads()
+        {
+            var row = Selection.gameObjects.Select(g => g.GetComponent<LumaFixture>()).Where(f => f != null).OrderBy(f => f.transform.GetSiblingIndex()).ToList();
+            if (row.Count < 2) return;
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Spread " + row.Count + " selected fixtures", EditorStyles.boldLabel);
             phaseSpread = EditorGUILayout.Slider("Movement wave", phaseSpread, 0, 3);
             delaySpread = EditorGUILayout.Slider("Audio delay", delaySpread, 0, 1);
             panSpread = EditorGUILayout.Slider("Fan out (pan)", panSpread, -90, 90);
-            if (GUILayout.Button("Apply spread")) LumaSpawner.Spread(picked, phaseSpread, delaySpread, panSpread);
+            if (GUILayout.Button("Apply spread")) LumaSpawner.Spread(row, phaseSpread, delaySpread, panSpread);
+            EditorGUILayout.EndVertical();
         }
 
         void Add(FixtureDef d, LumaTruss truss)
@@ -93,18 +179,66 @@ namespace LumaRig.EditorTools
 
         static Vector3 ViewPoint() { return SceneView.lastActiveSceneView != null ? SceneView.lastActiveSceneView.pivot : Vector3.zero; }
 
-        void TrussTab()
+        // ---------------- truss ----------------
+        static readonly string[] ShapeHints =
         {
-            profile = (LumaTrussProfile)EditorGUILayout.EnumPopup("Section", profile);
-            EditorGUILayout.HelpBox("Add a shape, then set its size in the Inspector. It rebuilds as you drag.", MessageType.Info);
-            foreach (LumaTrussShape s in System.Enum.GetValues(typeof(LumaTrussShape)))
-                if (GUILayout.Button(ObjectNames.NicifyVariableName(s.ToString()), GUILayout.Height(24)))
-                {
-                    var p = ViewPoint();
-                    bool stands = s == LumaTrussShape.Tower || s == LumaTrussShape.Goalpost || s == LumaTrussShape.StageRoof || s == LumaTrussShape.Arch;
-                    if (stands) p.y = 0;
-                    Selection.activeGameObject = LumaSpawner.Truss(s, profile, null, p).gameObject;
-                }
+            "A straight run. Hang it above a stage or a dance floor.", "One upright, for lights at the side of a stage.", "Two uprights and a crossbar. The simplest stage.", "Four legs, a frame and crossbars. Holds a whole stage.",
+            "A flat frame, for a pod above the crowd.", "A ring, for a centrepiece.", "Half a ring, for the back of a DJ booth.", "A curved gate for entrances and tunnels."
+        };
+        static readonly string[] ProfileHints = { "Four tubes. The concert standard.", "Three tubes. Lighter, for bars and clubs.", "Two tubes. Flat, for low ceilings.", "One tube. For theatres and small rooms." };
+
+        void TrussHead()
+        {
+            Show("Truss " + shape + " " + profile, null);
+            EditorGUILayout.LabelField(ObjectNames.NicifyVariableName(shape.ToString()) + ", " + profile.ToString().ToLowerInvariant() + " section", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(ShapeHints[(int)shape] + " " + ProfileHints[(int)profile] + " Set its size in the Inspector afterwards; it rebuilds as you drag.", EditorStyles.wordWrappedMiniLabel);
+            if (GUILayout.Button("Add this truss", GUILayout.Height(28))) AddTruss();
+        }
+
+        void TrussGrid()
+        {
+            bool place = false;
+            EditorGUILayout.LabelField("Section", EditorStyles.boldLabel);
+            Grid(4, (i, r) => { if (Tile(r, ((LumaTrussProfile)i).ToString(), "Section " + (LumaTrussProfile)i, null, (int)profile == i) > 0) profile = (LumaTrussProfile)i; });
+            EditorGUILayout.LabelField("Shape", EditorStyles.boldLabel);
+            Grid(8, (i, r) =>
+            {
+                var s = (LumaTrussShape)i; int hit = Tile(r, ObjectNames.NicifyVariableName(s.ToString()), "Truss " + s + " " + profile, null, shape == s);
+                if (hit > 0) shape = s;
+                if (hit > 1) place = true;
+            });
+            EditorGUILayout.LabelField("Double-click a shape to add it.", EditorStyles.miniLabel);
+            if (place) { AddTruss(); GUIUtility.ExitGUI(); }
+        }
+
+        void AddTruss()
+        {
+            var p = ViewPoint();
+            if (shape == LumaTrussShape.Tower || shape == LumaTrussShape.Goalpost || shape == LumaTrussShape.StageRoof || shape == LumaTrussShape.Arch) p.y = 0; // these stand
+            Selection.activeGameObject = LumaSpawner.Truss(shape, profile, null, p).gameObject;
+        }
+
+        // ---------------- demos ----------------
+        bool newScene = true;
+        void Demos()
+        {
+            EditorGUILayout.HelpBox("Finished venues to walk through and take apart. Signs in front of the stage explain why every light hangs where it does.", MessageType.Info);
+            newScene = EditorGUILayout.ToggleLeft("Build in a new scene, ready to upload", newScene);
+            if (!newScene) EditorGUILayout.LabelField("Building into the open scene. A world should have only one lighting desk.", EditorStyles.wordWrappedMiniLabel);
+            DemoBuilder.Venue build = null;
+            foreach (var v in DemoBuilder.Venues)
+            {
+                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                float room = position.width - 40;
+                var r = GUILayoutUtility.GetRect(room, Mathf.Clamp(room * 0.42f, 90, 240));
+                EditorGUI.DrawRect(r, Back);
+                if (Picture("Demo " + v.name) != null) GUI.DrawTexture(r, Picture("Demo " + v.name), ScaleMode.ScaleAndCrop, false);
+                EditorGUILayout.LabelField(v.name, EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(v.text, EditorStyles.wordWrappedMiniLabel);
+                if (GUILayout.Button("Build " + v.name.ToLowerInvariant(), GUILayout.Height(26))) build = v;
+                EditorGUILayout.EndVertical();
+            }
+            if (build != null) { DemoBuilder.Build(build, newScene); GUIUtility.ExitGUI(); }
         }
 
         void Setup()
@@ -126,12 +260,19 @@ namespace LumaRig.EditorTools
                 Step(LumaSpawner.HasPerformerButton(), "Performer button", "Optional. Takes every following light for one person, for a solo.", "Add", () => Selection.activeGameObject = LumaSpawner.PerformerButton(null, ViewPoint(), Quaternion.identity));
             }
             Step(FindObjectOfType<LumaPanel>() != null, "Settings panel", "Lets every visitor set brightness, quality and bloom for themselves.", "Add", () => Selection.activeGameObject = LumaSpawner.Panel(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity).gameObject);
+            var video = FindObjectOfType<LumaVideo>();
+            if (video == null) Step(false, "Video colours", "Optional. Lights take their colours from the video screen.", "Add", () => Selection.activeGameObject = VideoSetup.Add().gameObject);
+            else
+            {
+                bool fixable; string trouble = VideoSetup.Problem(video, out fixable);
+                Step(trouble == null, "Video colours", trouble ?? "Set a light's Color Source to Video, or press Video on the desk.", fixable ? "Share the picture" : null, VideoSetup.ShareVizVid);
+                if (GUILayout.Button("Spread the picture over all lights")) VideoSetup.Fit(video);
+            }
+            if (GUILayout.Button("Add LED video wall")) Selection.activeGameObject = VideoSetup.AddWall(null, ViewPoint() + Vector3.up * 2.5f, Quaternion.identity, 8, 4.5f);
             string bloom = BloomSetup.Problem();
             Step(bloom == null, "Bloom", bloom ?? "The camera and the bloom volume find each other.", "Set up", BloomSetup.Fix);
             Step(GameObject.Find("AudioLink") != null, "AudioLink", "Optional. Install it with the Creator Companion and add its prefab. Until then fixtures pulse at 120 BPM.", null, null);
             EditorGUILayout.Space(8);
-            if (GUILayout.Button("Build demo stage", GUILayout.Height(30))) DemoBuilder.Stage();
-            if (GUILayout.Button("Build light showcase (every fixture, labelled)", GUILayout.Height(30))) DemoBuilder.Showcase();
             if (GUILayout.Button("Rebuild fixture models")) LumaSpawner.UpgradeScene();
             EditorGUILayout.Space(8);
             var all = FindObjectsOfType<LumaFixture>();

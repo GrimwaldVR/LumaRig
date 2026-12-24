@@ -2,8 +2,9 @@
 
 What is coming, in rough order. No dates: this is a free-time project. Have an idea? [Suggest it](../../issues/new/choose).
 
-## Now: make 0.7 solid
+## Now: make 0.8 solid
 
+- [ ] Confirm in VRChat: colours from the video screen with VizVid, VideoTXL and ProTV
 - [ ] Confirm in VRChat: light on avatars, bloom, performer tracking, remembered settings
 - [ ] Test the desk in VR: dragging faders, picking colours, typing names
 - [ ] Test sync with several players and late joiners
