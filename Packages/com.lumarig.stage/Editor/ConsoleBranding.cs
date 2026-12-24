@@ -68,19 +68,21 @@ namespace LumaRig.EditorTools
             m.tag = Vector4.zero;
         }
 
-        static void Branding(Job j)
+        static void Branding(Job j, float half, bool left, bool right)
         {
             var m = j.m;
             F shell = new F(0.05f, 0.052f, 0.058f, 0, 0.4f), plate = new F(0.036f, 0.038f, 0.044f, 0, 0.34f), edge = new F(0.5f, 0.52f, 0.56f, 1, 0.28f);
             foreach (int s in new[] { -1, 1 })
             {
+                if (s < 0 ? !left : !right) continue;
                 // panel from the floor up to the cheek
-                float at = s * (HalfWidth + 0.045f);
+                float at = s * (half + 0.045f);
                 m.tag = Vector4.zero; m.finish = shell;
                 m.Plate(new Vector3(at, 0, 0), Vector3.forward, Vector3.up, 0.066f, 0.014f, new Vector2(-0.3f, 0.03f), new Vector2(0.56f, 0.03f), new Vector2(0.63f, 0.95f), new Vector2(-0.4f, 0.8f));
                 m.finish = edge; m.RoundBox(new Vector3(at, 0.018f, 0.13f), new Vector3(0.12f, 0.036f, 0.98f), 0.012f);
                 Engrave(m, s > 0 ? ConsoleLettering.Right : ConsoleLettering.Left, new Vector3(at + s * 0.046f, 0, 0), Vector3.right * s, 0.018f, 0.012f, plate);
             }
+            if (half != HalfWidth) return; // the wing only has an end
             // the bar behind the keys, for the operator
             Engrave(m, ConsoleLettering.Front, new Vector3(0, 0, 0.429f), Vector3.back, 0.04f, 0.007f, plate, 0.9f);
             // the back faces the stage and the crowd

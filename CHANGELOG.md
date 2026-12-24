@@ -2,6 +2,31 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com). Versions before the first public release were development builds.
 
+## 0.8.2
+
+### Added
+- Big desk with sixteen groups for large venues: the desk plus a fader wing with eight more faders and a screen of its own. The small desk with eight groups stays. Switch between them in Setup.
+- Automatic sound level: one button in Setup lets AudioLink follow quiet videos, so nobody has to turn its gain up.
+- Lasers in the Arena demo: five over the crowd, four behind the band.
+- The active cue, blackout, strobe and auto cue pulse on the desk, and the stage screen names them.
+- Pressing an active cue again turns it off.
+- Every light in the showcase has keys to try its brightness and colour, synced for everyone.
+- Invisible walls around the showcase and the festival stage, so nobody falls off the edge.
+- Neon paint: objects with the LumaRig/Neon Paint shader glow under the Blacklight Bar. The Fixtures tab paints selected objects.
+- Buttons to move selected lights to a group and to select everything in a group. Groups show their names in the LumaRig window.
+- **Update this arena** in Setup brings an Arena built with an older version up to date without touching your own objects.
+
+### Changed
+- The numbers up at the lights of the demo venues are now the groups on the desk, and the signs name their groups.
+- The showcase shows what sets lights apart: one colour per row, every light at its real job (on a wall, a figure, neon paint), and width, edge and reach on its plate.
+- The Blacklight Bar gives hardly any light of its own. Before, it was a violet flood.
+- The Arena has one group per kind of light and place, sixteen in all. Before, follow spots shared faders with blinders and movers.
+
+### Fixed
+- With colours from the video, lights at the edge of the rig went dark when the video had black bars. They now show the colour of the whole picture. **Fill Dark** on the Video Colours object sets how bright.
+- Scanners: the motor poked through the mirror, the mirror of the Scanner left its hood when it panned, and the drum of the Roller Scanner turned sideways through its frame.
+- The Centre pixel effect jumped back to the middle at the end of every round. It now flows without a gap, and Chase fades in as well.
+
 ## 0.8.1
 
 ### Changed

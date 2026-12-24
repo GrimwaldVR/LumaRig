@@ -40,14 +40,14 @@ namespace LumaRig.EditorTools
         }
 
         /// <summary>Eight name fields above the faders. Clicking one opens VRChat's keyboard.</summary>
-        static void NameFields(Job j, float left, float step, float v)
+        static void NameFields(Job j, float left, float step, float v, int first)
         {
             Vector3 up = j.tilt * Vector3.forward, face = j.tilt * Vector3.down;
             var sheet = Sheet(j, "Group Names", j.At(left + step * 3.5f, v, 0.0095f), Quaternion.LookRotation(face, up), step * 8, 0.13f);
             sheet.gameObject.AddComponent<GraphicRaycaster>();
             sheet.gameObject.AddComponent<VRC.SDK3.Components.VRCUiShape>();
             var udon = UdonSharpEditorUtility.GetBackingUdonBehaviour(j.console);
-            var fields = new InputField[8];
+            var fields = j.console.nameFields;
             for (int i = 0; i < 8; i++)
             {
                 var box = Area(sheet, "Name " + (i + 1), (i - 3.5f) * step, 0, step * 0.88f, 0.11f);
@@ -57,21 +57,25 @@ namespace LumaRig.EditorTools
                 field.navigation = new Navigation { mode = Navigation.Mode.None }; // walking must not move the selection
                 field.textComponent = Write(Area(box, "Text", 0, 0, step * 0.82f, 0.09f), "", 46, Color.white, FontStyle.Bold);
                 field.textComponent.supportRichText = false;
-                field.placeholder = Write(Area(box, "Number", 0, 0, step * 0.82f, 0.09f), (i + 1).ToString(), 62, new Color(1, 1, 1, 0.8f), FontStyle.Bold);
-                field.text = j.console.groupNames[i];
+                field.placeholder = Write(Area(box, "Number", 0, 0, step * 0.82f, 0.09f), (first + i + 1).ToString(), 62, new Color(1, 1, 1, 0.8f), FontStyle.Bold);
+                field.text = j.console.groupNames[first + i];
                 UnityEventTools.AddStringPersistentListener(field.onEndEdit, udon.SendCustomEvent, "NamesEdited");
-                fields[i] = field;
+                fields[first + i] = field;
             }
-            j.console.nameFields = fields;
         }
 
         /// <summary>The same names on the monitor that shows every group.</summary>
-        static void NameHeads(Job j, Vector3 centre, Quaternion rot, float w, float h)
+        static void NameHeads(Job j, Vector3 centre, Quaternion rot, float w, float h, int first)
         {
             var sheet = Sheet(j, "Group Names Monitor", centre, rot, w, h);
-            var texts = new Text[8];
-            for (int i = 0; i < 8; i++) texts[i] = Write(Area(sheet, "Name " + (i + 1), (i - 3.5f) * w / 8, h * 0.44f, w / 8 * 0.86f, h * 0.075f), (i + 1).ToString(), 34, Color.white, FontStyle.Bold);
-            j.console.nameTexts = texts;
+            for (int i = 0; i < 8; i++) j.console.nameTexts[first + i] = Write(Area(sheet, "Name " + (i + 1), (i - 3.5f) * w / 8, h * 0.44f, w / 8 * 0.86f, h * 0.075f), (first + i + 1).ToString(), 34, Color.white, FontStyle.Bold);
+        }
+
+        /// <summary>Along the top of the stage screen: which cue, blackout or strobe is on.</summary>
+        static void StatusLine(Job j, Vector3 centre, Quaternion rot, float w, float h)
+        {
+            var sheet = Sheet(j, "Status", centre, rot, w, h);
+            j.console.statusText = Write(Area(sheet, "On now", w * 0.07f, h * 0.425f, w * 0.8f, h * 0.09f), "", 52, new Color(1, 0.62f, 0.12f), FontStyle.Bold);
         }
 
         static void PersonField(Job j, float u, float v, float w, float h)

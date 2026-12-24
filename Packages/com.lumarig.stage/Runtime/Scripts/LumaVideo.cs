@@ -22,6 +22,7 @@ public class LumaVideo : UdonSharpBehaviour
     [Range(0, 2), Tooltip("Seconds until a light has followed a change in the picture.")] public float smoothing = 0.2f;
     [Range(1, 4), Tooltip("Higher values turn pale pictures into stronger light colours.")] public float vivid = 1.8f;
     [Range(0, 1), Tooltip("How much dark scenes dim the lights.")] public float followBrightness = 0.7f;
+    [Range(0, 1), Tooltip("Black bars and dark corners of the video: lights there show the colour of the whole picture, this bright compared to it. 0 = they go dark.")] public float fillDark = 0.8f;
     [Range(0, 1), Tooltip("1 = every light reads its own small spot. 0 = all lights share the colour of the whole picture.")] public float detail = 0.75f;
 
     [HideInInspector] public RenderTexture colours;
@@ -30,7 +31,7 @@ public class LumaVideo : UdonSharpBehaviour
     private MaterialPropertyBlock block;
     private Texture found;
     private float nextLook, lastTime, nextTime;
-    private int idTex, idPicture, idState, idLook, idU, idV;
+    private int idTex, idPicture, idState, idLook, idFill, idU, idV;
     // Unity keeps private values when scripts recompile, but VRChat then forgets the names registered below. So this must not be kept.
     [System.NonSerialized] private bool ready;
 
@@ -53,6 +54,7 @@ public class LumaVideo : UdonSharpBehaviour
             idPicture = VRCShader.PropertyToID("_UdonLRPicture");
             idState = VRCShader.PropertyToID("_UdonLRVideo");
             idLook = VRCShader.PropertyToID("_UdonLRVideoLook");
+            idFill = VRCShader.PropertyToID("_UdonLRVideoFill");
             idU = VRCShader.PropertyToID("_UdonLRVideoU");
             idV = VRCShader.PropertyToID("_UdonLRVideoV");
             ready = true;
@@ -64,6 +66,7 @@ public class LumaVideo : UdonSharpBehaviour
         float blend = 1;
         if (passed < 1 && smoothing > 0.01f) blend = 1 - Mathf.Exp(-passed * 2.5f / smoothing);
         VRCShader.SetGlobalVector(idLook, new Vector4(blend, vivid, followBrightness, (1 - detail) * 5));
+        VRCShader.SetGlobalFloat(idFill, fillDark);
         VRCGraphics.Blit(null, colours, reader);
     }
 

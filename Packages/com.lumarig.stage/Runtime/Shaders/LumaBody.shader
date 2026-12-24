@@ -79,7 +79,7 @@ Shader "LumaRig/Fixture Body"
                 o.surface.w = lerp(v.uv1.w, lerp(v.uv1.w, 0.1, housing.w), coat);
                 float4 accent = LRP(_LRAccent);
                 float show = accent.w * LRUser(_UdonLRUser[0].y) * LRUser(_UdonLRUser[1].z);
-                if (LRActive()) show *= _UdonLRMaster.y * (LRGrouped() ? _UdonLRGroup[LRGroup()].x : 1);
+                if (LRActive()) show *= _UdonLRMaster.y * (LRGrouped() ? _UdonLRGroups[LRGroup()].x : 1);
                 float3 back = GammaToLinearSpace(accent.rgb);
                 if (LRFromVideo()) back = LRVideoColor(0.5, LRP(_LRAudio).w > 7.5) * max(back.r, max(back.g, back.b));
                 o.accent = float4(back, show);

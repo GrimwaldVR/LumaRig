@@ -13,7 +13,7 @@ public class LumaFader : UdonSharpBehaviour
 {
     public LumaConsole console;
     [Tooltip("Set for faders of the personal settings panel.")] public LumaPanel panel;
-    [Tooltip("0-7 groups, 8 master, 9 haze, 10 speed, 11 strobe. 20 and up: settings panel.")] public int index = 0;
+    [Tooltip("0-7 groups, 8 master, 9 haze, 10 speed, 11 strobe, 108-115 groups 8-15. 20 and up: settings panel.")] public int index = 0;
     [Tooltip("Travel in metres.")] public float travel = 0.3f;
 
     private bool grabbed, inVR;

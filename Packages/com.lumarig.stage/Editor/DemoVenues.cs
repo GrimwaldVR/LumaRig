@@ -7,7 +7,7 @@ namespace LumaRig.EditorTools
 {
     /// <summary>
     /// Demo venues modelled on how real ones are lit: a club, a long warehouse, an arena and a theatre. The audience looks along +Z.
-    /// Signs in front of the stage carry a number that is also on the truss they talk about.
+    /// Signs in front of the stage explain the lights. The numbers up at the lights are their groups on the desk.
     /// </summary>
     public static partial class DemoBuilder
     {
@@ -19,7 +19,7 @@ namespace LumaRig.EditorTools
             new Venue { name = "Warehouse", make = Warehouse, spawn = new Vector3(0, 0.1f, -25), text = "Long dark hall with three kinds of light, repeated all the way. Shows how delay sends a beat through a room." },
             new Venue { name = "Arena", make = Arena, spawn = new Vector3(0, 0.1f, -20.5f), text = "Three arches, pods, a video wall and a runway to a second stage. Follow spots track whoever performs." },
             new Venue { name = "Theatre", make = Theatre, spawn = new Vector3(0, 0.1f, -9.6f), text = "Small stage where faces matter: warm and cool front light, back light, side light and a coloured backdrop." },
-            new Venue { name = "Light showcase", make = Showcase, spawn = new Vector3(70, 0.1f, -5), text = "Every fixture in its own booth, with its name." }
+            new Venue { name = "Light showcase", make = Showcase, spawn = new Vector3(70, 0.1f, -5), text = "Every fixture in its own booth, with its name and keys to try its brightness and colour." }
         };
 
         public static void Build(Venue v, bool newScene)
@@ -81,24 +81,28 @@ namespace LumaRig.EditorTools
             if (ceiling) Box(root, "Ceiling", 0, height + 0.1f, mid, width, 0.2f, length, Deck);
         }
 
-        /// <summary>Signs with an explanation each, in a row in front of the visitor, and the same numbers up at the lights.</summary>
+        /// <summary>Signs with an explanation each, in a row in front of the visitor, and the numbers of the groups up at the lights.</summary>
         class Tour
         {
-            readonly Transform root; readonly Labels labels; readonly Vector3 first; readonly float step; readonly string name; int count;
-            public Tour(Transform root, string name, Vector3 middle, int signs, float step = 1.5f) { this.root = root; this.name = name; this.step = step; labels = new Labels(root); first = middle - Vector3.right * step * (signs - 1) / 2; }
+            readonly Transform root; readonly Labels labels; readonly Vector3 first; readonly float step, plateSize; readonly string name; int count;
+            public Tour(Transform root, string name, Vector3 middle, int signs, float step = 1.5f, float plateSize = 0.42f) { this.plateSize = plateSize; this.root = root; this.name = name; this.step = step; labels = new Labels(root); first = middle - Vector3.right * step * (signs - 1) / 2; }
 
-            public void Sign(string title, string text, params Vector3[] markers)
+            /// <param name="groups">The groups on the desk that this sign is about.</param>
+            /// <param name="markers">Plates up at the lights. They carry the number of the group, in w.</param>
+            public void Sign(string groups, string title, string text, params Vector4[] markers)
             {
                 var at = first + Vector3.right * step * count++; var tilt = Quaternion.Euler(38, 0, 0);
                 var plate = Block(root, "Sign " + count, at + Vector3.up * 0.84f, new Vector3(step - 0.12f, 0.74f, 0.03f), Deck); plate.transform.localRotation = tilt; plate.layer = 1;
                 Block(root, "Sign post", at + new Vector3(0, 0.38f, 0.05f), new Vector3(0.07f, 0.76f, 0.07f), LumaAssets.Dark).layer = 1;
-                float w = step - 0.26f; Vector3 face = at + Vector3.up * 0.84f;
-                labels.Add(count + "  " + title, face + tilt * new Vector3(0, 0.27f, -0.018f), tilt, w, 0.11f, new Color(0.35f, 0.8f, 1), TMPro.TextAlignmentOptions.Left);
-                labels.Add(text, face + tilt * new Vector3(0, -0.06f, -0.018f), tilt, w, 0.5f, new Color(0.88f, 0.91f, 0.96f), TMPro.TextAlignmentOptions.Left);
+                float w = step - 0.26f; Vector3 face = at + Vector3.up * 0.84f; var blue = new Color(0.35f, 0.8f, 1);
+                labels.Add((groups.IndexOf(' ') < 0 ? "Group " : "Groups ") + groups, face + tilt * new Vector3(0, 0.295f, -0.018f), tilt, w, 0.075f, blue, TMPro.TextAlignmentOptions.Left);
+                labels.Add(title, face + tilt * new Vector3(0, 0.2f, -0.018f), tilt, w, 0.095f, Color.white, TMPro.TextAlignmentOptions.Left);
+                labels.Add(text, face + tilt * new Vector3(0, -0.095f, -0.018f), tilt, w, 0.46f, new Color(0.88f, 0.91f, 0.96f), TMPro.TextAlignmentOptions.Left);
                 foreach (var m in markers)
                 {
-                    Block(root, "Marker " + count, m, new Vector3(0.42f, 0.42f, 0.03f), Deck).layer = 1;
-                    labels.Add(count.ToString(), m + Vector3.back * 0.02f, Quaternion.identity, 0.36f, 0.36f, new Color(0.35f, 0.8f, 1));
+                    var spot = new Vector3(m.x, m.y, m.z);
+                    Block(root, "Marker " + m.w, spot, new Vector3(plateSize, plateSize, 0.03f), Deck).layer = 1;
+                    labels.Add(m.w.ToString(), spot + Vector3.back * 0.02f, Quaternion.identity, plateSize * 0.86f, plateSize * 0.86f, blue);
                 }
             }
             public void Done() { labels.Bake(name + " Signs"); }
@@ -165,13 +169,13 @@ namespace LumaRig.EditorTools
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(6.4f, 0, -8.6f), Quaternion.Euler(0, 12, 0));
 
             var tour = new Tour(root, "Club", new Vector3(0, 0, -6), 7, 1.4f);
-            tour.Sign("Centrepiece", "One strong shape above the floor. Every second head nods the other way, so the ring opens and closes like a flower.", new Vector3(0, 4.7f, -4.05f));
-            tour.Sign("Angled trusses", "Turned 45 degrees, so beams cross over the crowd instead of running parallel. Each truss starts a little later than the last.", new Vector3(-5.4f, 5.1f, -4.8f), new Vector3(5.4f, 5.1f, -4.8f));
-            tour.Sign("The DJ", "Two warm lights for the face, kept low. The spots behind them throw patterns past the booth.", new Vector3(0, 5.2f, 3.9f));
-            tour.Sign("Beside the screen", "Upright tubes make the picture look wider. They take their colour from the spot of the screen next to them.", new Vector3(-5.6f, 4.5f, 8.7f));
-            tour.Sign("Ceiling lines", "Tubes end to end show the length of the room. The bass runs along them from the booth to the door.", new Vector3(-7.3f, 5.45f, -3.4f));
-            tour.Sign("Walls", "Dim colour behind the seats keeps the edges of the room visible while the floor stays dark.", new Vector3(9.9f, 3.2f, -5));
-            tour.Sign("Strobes and laser", "Used for moments. They sit on their own groups, so one key on the desk keeps them back until the drop.", new Vector3(3.3f, 6.2f, -4.8f));
+            tour.Sign("1", "Centrepiece", "One strong shape above the floor. Every second head nods the other way, so the ring opens and closes like a flower.", new Vector4(0, 4.7f, -4.05f, 1));
+            tour.Sign("2", "Angled trusses", "Turned 45 degrees, so beams cross over the crowd instead of running parallel. Each truss starts a little later than the last.", new Vector4(-5.4f, 5.1f, -4.8f, 2), new Vector4(5.4f, 5.1f, -4.8f, 2));
+            tour.Sign("3", "The DJ", "Two warm lights for the face, kept low. The spots behind them throw patterns past the booth.", new Vector4(0, 5.2f, 3.9f, 3));
+            tour.Sign("4", "Beside the screen", "Upright tubes make the picture look wider. They take their colour from the spot of the screen next to them.", new Vector4(-5.6f, 4.5f, 8.7f, 4));
+            tour.Sign("5", "Ceiling lines", "Tubes end to end show the length of the room. The bass runs along them from the booth to the door.", new Vector4(-7.3f, 5.45f, -3.4f, 5));
+            tour.Sign("6", "Walls", "Dim colour behind the seats keeps the edges of the room visible while the floor stays dark.", new Vector4(9.9f, 3.2f, -5, 6));
+            tour.Sign("7 + 8", "Strobes and laser", "Used for moments. They sit on their own groups, so one key on the desk keeps them back until the drop.", new Vector4(3.3f, 6.2f, -4.8f, 7), new Vector4(1.1f, 5.25f, 8.4f, 8));
             tour.Done();
             Finish(root);
         }
@@ -218,16 +222,111 @@ namespace LumaRig.EditorTools
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(4, 0, -26.2f), Quaternion.Euler(0, 12, 0));
 
             var tour = new Tour(root, "Warehouse", new Vector3(0, 0, -23.4f), 5, 1.6f);
-            tour.Sign("Repeat one idea", "Eight trusses, all the same, six beams each. The eye follows the pattern to the DJ and the hall looks endless.", new Vector3(0, 7.9f, -23.4f));
-            tour.Sign("Strobes in depth", "Each pair fires a little later than the one before it, so the flash runs down the hall. That is Audio Delay on the fixture.", new Vector3(2.6f, 7.9f, -23.4f));
-            tour.Sign("Light the building", "One tube per column shows how tall and long the room is. Without it, a dark hall has no walls.", new Vector3(-5.6f, 3.4f, -25.3f));
-            tour.Sign("Laser roof", "Flat fans from high behind the DJ, well above eye level, make a ceiling of light.", new Vector3(0, 9.0f, 13.3f));
-            tour.Sign("Two colours", "White and red, nothing else. Few types and few colours hit harder than many. Bring colour in with the desk, late in the night.", new Vector3(3.3f, 1.75f, 8.8f));
+            tour.Sign("1 + 2", "Repeat one idea", "Eight trusses, all the same, six beams each. The eye follows the pattern to the DJ and the hall looks endless.", new Vector4(-2.6f, 7.9f, -23.4f, 2), new Vector4(-2.6f, 7.42f, -19.2f, 1));
+            tour.Sign("3", "Strobes in depth", "Each pair fires a little later than the one before it, so the flash runs down the hall. That is Audio Delay on the fixture.", new Vector4(0.95f, 7.9f, -23.4f, 3));
+            tour.Sign("4", "Light the building", "One tube per column shows how tall and long the room is. Without it, a dark hall has no walls.", new Vector4(-5.6f, 3.4f, -25.3f, 4));
+            tour.Sign("5", "Laser roof", "Flat fans from high behind the DJ, well above eye level, make a ceiling of light.", new Vector4(0, 9.0f, 13.3f, 5));
+            tour.Sign("6 + 7", "Two colours", "White and red, nothing else. Few types and few colours hit harder than many. Bring colour in with the desk, late in the night.", new Vector4(-3.9f, 2.7f, 12.4f, 6), new Vector4(3.3f, 1.75f, 8.8f, 7));
             tour.Done();
             Finish(root);
         }
 
         // ---------------- arena ----------------
+        static readonly string[] ArenaNames = { "Blinders", "Side blinders", "Spots", "Side beams", "Floor beams", "Back wash", "Strobes", "Lasers", "Pods", "Side wash", "Floor lasers", "Stage 2", "Key light", "Follow left", "Follow middle", "Follow right" };
+
+        /// <summary>One group per kind of light and place. Follow spots have one each, so they can take three different people.</summary>
+        static int ArenaGroup(LumaFixture f)
+        {
+            Vector3 p = f.transform.localPosition; bool hangs = f.transform.parent != null && f.transform.parent.GetComponent<LumaTruss>() != null;
+            if (f.name.StartsWith("Blinder 4")) return 0;
+            if (f.name.StartsWith("Blinder 2")) return 1;
+            if (f.name.StartsWith("Hybrid Head")) return 2;
+            if (f.name.StartsWith("Beam Head")) return hangs ? 3 : 4;
+            if (f.name.StartsWith("Wash Head")) return Mathf.Abs(p.x) > 8.5f ? 9 : 5;
+            if (f.name.StartsWith("Colour Strobe")) return 6;
+            if (f.isLaser) return hangs ? 7 : 10;
+            if (f.name.StartsWith("Bee-Eye Head")) return 8;
+            if (f.name.StartsWith("Pixel Beam Bar")) return 11;
+            if (f.name.StartsWith("Profile Spot")) return 12;
+            if (f.name.StartsWith("Follow Spot")) return p.x < -1 ? 13 : p.x > 1 ? 15 : 14;
+            return f.group;
+        }
+        static void ArenaGroups(Transform root)
+        {
+            foreach (var f in root.GetComponentsInChildren<LumaFixture>()) { Undo.RecordObject(f, "Arena groups"); f.group = ArenaGroup(f); LumaSpawner.Save(f); }
+        }
+        static void ArenaLasers(Transform root, Transform arch)
+        {
+            for (int i = 0; i < 5; i++)
+                Tune(new[] { One(arch, i == 2 ? "Wave Laser" : "Fan Laser", new Vector3(-6.8f + i * 3.4f, 10.6f, -0.2f), Facing, 7, Cyan, 2) }, (f, n) => { f.angle = 46; f.length = 32; f.laserBeams = 11; f.audioAmount = 0.5f; f.audioDelay = Mathf.Abs(i - 2) * 0.08f; f.motion = LumaMotion.Nod; f.tiltSize = 5; f.speed = 0.12f; f.phase = Mathf.Abs(i - 2) * 0.15f; });
+            for (int i = 0; i < 4; i++)
+                Tune(new[] { Stand(root, "Fan Laser", new Vector3(-6.6f + i * 4.4f, 1.5f, 11.9f), 10, Pink, 40) }, (f, n) => { f.angle = 50; f.length = 26; f.laserBeams = 9; f.audioAmount = 0.6f; f.band = LumaBand.LowMid; f.motion = LumaMotion.Nod; f.tiltSize = 12; f.speed = 0.1f; f.phase = Mathf.Abs(i - 1.5f) * 0.2f; });
+        }
+
+        static void ArenaTour(Transform root)
+        {
+            const float top = 1.5f;
+            var tour = new Tour(root, "Arena", new Vector3(0, 0, -18.6f), 8, 1.6f, 0.8f);
+            tour.Sign("1 + 2", "First arch: blinders", "Pointed at the crowd. They turn the audience into part of the show for the chorus, then go dark again.", new Vector4(-5.1f, top + 11.3f, 1.6f, 1), new Vector4(-11.1f, top + 6.4f, 1.6f, 2));
+            tour.Sign("3 + 4 + 10", "Second arch: movers", "Patterns from above, thin beams from the sides, and soft side light for shape. Smaller arches toward the back make the stage look deeper.", new Vector4(3.2f, top + 10.2f, 5.8f, 3), new Vector4(-9.9f, top + 7.1f, 5.8f, 4), new Vector4(9.9f, top + 3.85f, 5.8f, 10));
+            tour.Sign("5 + 11", "From the floor", "Beams and lasers that come up from behind the band give it an outline. Festivals often let a band bring only this.", new Vector4(8.9f, top + 0.5f, 11.4f, 5), new Vector4(-8.9f, top + 0.5f, 11.7f, 11));
+            tour.Sign("6 + 7", "Third arch: wash, strobes", "Soft back light in one colour separates people from the screen. The strobes beside the screen take its colours.", new Vector4(-2.6f, top + 9.3f, 10, 6), new Vector4(-8.7f, top + 5, 9.9f, 7));
+            tour.Sign("8", "Lasers", "Flat fans from the first arch, well above everyone's heads. Keep them dark until the chorus.", new Vector4(8.3f, top + 11.3f, 1.6f, 8));
+            tour.Sign("9", "Pods", "Round clusters above the band. They fill the gap between the people and the roof, and follow the screen too.", new Vector4(0, top + 8.1f, 2.6f, 9));
+            tour.Sign("12", "Second stage", "A runway ends in a small stage with its own bars, so a quiet song can happen in the middle of the crowd.", new Vector4(2.4f, 0.75f, -11.1f, 12));
+            tour.Sign("13 to 16", "Faces", "Key light from about 45 degrees. Three follow spots, a group each, track whoever is on stage or on the runway: walk up and try it.", new Vector4(2, 12.1f, -12.2f, 13), new Vector4(-7.3f, 12.1f, -12.2f, 14), new Vector4(0, 12.1f, -12.2f, 15), new Vector4(7.3f, 12.1f, -12.2f, 16));
+            tour.Done();
+        }
+
+        /// <summary>Signs from before the plates carried the numbers of the groups.</summary>
+        static bool ArenaSignsOld(Transform root)
+        {
+            bool any = false;
+            for (int i = 0; i < root.childCount; i++) { string n = root.GetChild(i).gameObject.name; if (n == "Marker 16") return false; any |= n.StartsWith("Marker "); }
+            return any;
+        }
+
+        static LumaConsole OldArenaDesk(out Transform root)
+        {
+            var go = GameObject.Find("LumaRig Arena"); root = go == null ? null : go.transform;
+            var c = go == null ? null : go.GetComponentInChildren<LumaConsole>();
+            return c == null || c.large && !ArenaSignsOld(root) ? null : c;
+        }
+        /// <summary>An arena built before 0.8.2 is in the scene: eight mixed groups and no lasers, or signs with other numbers.</summary>
+        public static bool ArenaIsOld { get { Transform root; return OldArenaDesk(out root) != null; } }
+
+        /// <summary>Gives an older arena its lasers, sixteen groups and the big desk. Everything else stays as it is.</summary>
+        public static void UpdateArena()
+        {
+            Transform root; var desk = OldArenaDesk(out root);
+            if (desk == null) return;
+            if (ArenaSignsOld(root))
+            {
+                for (int i = root.childCount - 1; i >= 0; i--)
+                {
+                    var child = root.GetChild(i).gameObject;
+                    if (child.name.StartsWith("Sign ") || child.name.StartsWith("Marker ") || child.name.StartsWith("Label")) Undo.DestroyObjectImmediate(child);
+                }
+                ArenaTour(root);
+                EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
+            }
+            if (desk.large) return; // lights and desk were done before
+            bool lasers = false; Transform arch = null;
+            foreach (var f in root.GetComponentsInChildren<LumaFixture>()) lasers |= f.isLaser;
+            foreach (var t in root.GetComponentsInChildren<LumaTruss>()) if (t.shape == LumaTrussShape.Goalpost && (arch == null || t.transform.localPosition.z < arch.localPosition.z)) arch = t.transform;
+            if (!lasers && arch != null) ArenaLasers(root, arch);
+            ArenaGroups(root);
+            Undo.RecordObject(desk, "Arena desk");
+            desk.large = true;
+            // the faders mean something else now, so they start fresh
+            desk.groupLevel = new float[0]; desk.groupSpeed = new float[0]; desk.groupMotion = new int[0]; desk.groupPixels = new int[0]; desk.groupColor = new int[0]; desk.groupCustom = new Color[0]; desk.groupOff = new bool[0];
+            desk.Grow(); desk.groupNames = (string[])ArenaNames.Clone();
+            ConsoleBuilder.Build(desk);
+            LumaSpawner.ConnectAreas(); BloomSetup.Connect();
+            LightBlocking.Measure(true);
+            EditorSceneManager.MarkSceneDirty(desk.gameObject.scene);
+        }
+
         static void Arena()
         {
             var root = Root("LumaRig Arena", Vector3.zero);
@@ -269,26 +368,21 @@ namespace LumaRig.EditorTools
             // 6 faces: key light and follow spots from the front truss
             var front = Truss(root, LumaTrussShape.Straight, LumaTrussProfile.Square, new Vector3(0, 11.6f, -12), 16, 4, 4);
             for (int i = 0; i < 4; i++) { var f = One(front.transform, "Profile Spot", new Vector3(-6 + i * 4, -0.18f, 0.145f), Quaternion.identity, 6, White, -60, 0.8f); f.length = 28; f.angle = 24; f.softness = 0.5f; f.haze = 0.3f; LumaSpawner.Save(f); }
-            for (int i = -1; i <= 1; i++) { var f = One(front.transform, "Follow Spot", new Vector3(i * 7.3f, -0.18f, 0.145f), Quaternion.identity, 0, White, -58); f.group = i + 1; f.length = 34; LumaSpawner.Save(f); }
+            for (int i = -1; i <= 1; i++) { var f = One(front.transform, "Follow Spot", new Vector3(i * 7.3f, -0.18f, 0.145f), Quaternion.identity, 0, White, -58); f.length = 34; LumaSpawner.Save(f); }
             // 7 the second stage has its own ring of light
             for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 2; k++) Tune(new[] { Stand(root, "Pixel Beam Bar", new Vector3(s * 2.85f, top, -10 + k * 2), 7, Pink, 0) }, (f, n) => { f.transform.localRotation = Quaternion.Euler(0, 90, 180); f.tilt = s * 12; f.length = 14; });
+            // lasers over the crowd and behind the band
+            ArenaLasers(root, one.transform);
             // side light, for shape
             for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 2; k++) Tune(new[] { One(two.transform, "Wash Head", new Vector3(s * 9.05f, 2.8f + k * 2.1f, 0), Quaternion.LookRotation(Vector3.forward, Vector3.right * s), 2, Orange, 12, 0.6f) }, (f, n) => { f.motion = LumaMotion.Still; f.audioAmount = 0; f.length = 15; });
+            ArenaGroups(root);
 
-            LumaSpawner.Console(root, new Vector3(-3.2f, 0, -22.4f), Quaternion.identity, new[] { "Blinders", "Movers", "Wash", "Strobes", "Pods", "Floor", "Key light", "Stage 2" });
+            LumaSpawner.Console(root, new Vector3(-3.2f, 0, -22.4f), Quaternion.identity, ArenaNames, true);
             LumaSpawner.StageArea(root, new Vector3(0, top + 1.6f, 7), new Vector3(22, 3.4f, 12)); LumaSpawner.StageArea(root, new Vector3(0, top + 1.6f, -5), new Vector3(6, 3.4f, 12));
             LumaSpawner.PerformerButton(root, new Vector3(-6, top, 1.9f), Quaternion.Euler(0, 180, 0));
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(4.2f, 0, -22.6f), Quaternion.Euler(0, 12, 0));
 
-            var tour = new Tour(root, "Arena", new Vector3(0, 0, -18.6f), 7, 1.6f);
-            tour.Sign("First arch: blinders", "Pointed at the crowd. They turn the audience into part of the show for the chorus, then go dark again.", new Vector3(-3.4f, top + 11.1f, 1.6f));
-            tour.Sign("Second arch: movers", "Patterns from above, thin beams from the sides. The three arches get smaller toward the back, which makes the stage look deeper.", new Vector3(3.2f, top + 10.2f, 5.8f));
-            tour.Sign("Third arch: wash and strobes", "Soft back light in one colour separates people from the screen. The strobes beside the screen take its colours.", new Vector3(-8.7f, top + 5, 9.9f));
-            tour.Sign("Pods", "Round clusters above the band. They fill the gap between the people and the roof, and follow the screen too.", new Vector3(0, top + 8.1f, 2.6f));
-            tour.Sign("Floor beams", "Light that comes up from behind the band gives it an outline. Festivals often let a band bring only this.", new Vector3(8.9f, top + 0.5f, 11.4f));
-            tour.Sign("Key light", "The front truss lights faces from about 45 degrees. Three follow spots track whoever is on stage or on the runway: walk up and try it.", new Vector3(0, 12.1f, -12.2f));
-            tour.Sign("Second stage", "A runway ends in a small stage with its own bars, so a quiet song can happen in the middle of the crowd.", new Vector3(2.4f, 0.75f, -11.1f));
-            tour.Done();
+            ArenaTour(root);
             Finish(root);
         }
 
@@ -344,13 +438,13 @@ namespace LumaRig.EditorTools
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(5.6f, 0, -10.4f), Quaternion.Euler(0, 14, 0));
 
             var tour = new Tour(root, "Theatre", new Vector3(0, 0, -7.9f), 7, 1.4f);
-            tour.Sign("Warm front light", "From the left, about 45 degrees up and to the side. That angle shows eyes and mouth without flat, shadowless faces.", new Vector3(-5.8f, 6.75f, -3.1f));
-            tour.Sign("Cool front light", "The same from the right in pale blue. Warm on one cheek, cool on the other gives a face its shape. Change the balance and noon becomes evening.", new Vector3(5.8f, 6.75f, -3.1f));
-            tour.Sign("Back light", "From behind and above. It draws a bright edge on hair and shoulders, so people stand out from the scenery.", new Vector3(0, 5.55f, 5.6f));
-            tour.Sign("Side light", "From towers in the wings, at body height. Dance uses mostly this, because it shows movement.", new Vector3(-4.7f, top + 0.4f, 1.8f));
-            tour.Sign("Backdrop", "Blue from above, orange from below: a sunset out of one white wall. Neither row of lights touches the actors.", new Vector3(4.4f, 5.7f, 8.5f));
-            tour.Sign("Pattern", "A window that is not there. One spot with a pattern is often enough to say where a scene plays.", new Vector3(-3.4f, 5.6f, 4.0f));
-            tour.Sign("No music", "These lights ignore AudioLink: Audio Amount is 0. The last group is the house light over the seats. Take it down before the show.", new Vector3(2.4f, 6.75f, -3.1f));
+            tour.Sign("1", "Warm front light", "From the left, about 45 degrees up and to the side. That angle shows eyes and mouth without flat, shadowless faces.", new Vector4(-5.8f, 6.75f, -3.1f, 1));
+            tour.Sign("2", "Cool front light", "The same from the right in pale blue. Warm on one cheek, cool on the other gives a face its shape. Change the balance and noon becomes evening.", new Vector4(5.8f, 6.75f, -3.1f, 2));
+            tour.Sign("3", "Back light", "From behind and above. It draws a bright edge on hair and shoulders, so people stand out from the scenery.", new Vector4(0, 5.55f, 5.6f, 3));
+            tour.Sign("4", "Side light", "From towers in the wings, at body height. Dance uses mostly this, because it shows movement.", new Vector4(-4.7f, top + 0.4f, 1.8f, 4));
+            tour.Sign("5", "Backdrop", "Blue from above, orange from below: a sunset out of one white wall. Neither row of lights touches the actors.", new Vector4(4.4f, 5.7f, 8.5f, 5));
+            tour.Sign("6", "Pattern", "A window that is not there. One spot with a pattern is often enough to say where a scene plays.", new Vector4(-3.4f, 5.6f, 4.0f, 6));
+            tour.Sign("7 + 8", "No music", "These lights ignore AudioLink: Audio Amount is 0. Group 7 is the follow spot, group 8 the house light over the seats. Take it down before the show.", new Vector4(0.7f, 6.8f, -10.7f, 7), new Vector4(2.8f, 7.1f, -5, 8));
             tour.Done();
             Finish(root);
         }

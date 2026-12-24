@@ -4,7 +4,7 @@
 
 Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds.
 Public worlds that use it must credit **LumaRig by Grimwald**. LumaRig itself may not be sold. See `LICENSE.md`.
-Version 0.8.1, for PC worlds on Unity 2022.3.22f1.
+Version 0.8.2, for PC worlds on Unity 2022.3.22f1.
 
 ## Install
 
@@ -27,6 +27,8 @@ Every scene needs one depth light. The Setup tab adds it. Without it, beams do n
 Each fixture has a band, an amount and a delay, and can take its colour from the AudioLink theme or ColorChord.
 Without AudioLink in the scene, fixtures pulse at a stand-in 120 BPM. Set **Audio Amount** to 0 for steady light.
 
+**Setup > Automatic sound level** makes quiet and loud videos drive the lights equally. AudioLink levels the sound by itself, but gives up on videos below about 10% volume; the button lowers that limit to about 1% (its **Autogain Derate**, from 0.1 to 0.005). After a very loud video, a very quiet one takes some ten seconds to catch up. Leave **Autogain** on in the AudioLink panel.
+
 ## Colours from the video screen
 
 Lights can take their colours from the video that is playing. A light on the left reads the left of the picture, a light up high the top.
@@ -42,7 +44,7 @@ Lights can take their colours from the video that is playing. A light on the lef
 | ProTV 3 | Turn on **Global Video Texture** on its TVManager |
 | Others | Drag the object that shows the video into **Screen** on the Video Colours object |
 
-**Vivid** makes pale videos stronger, **Smoothing** slows changes down, and **Follow Brightness** sets how much dark scenes dim the lights. After adding lights, press **Spread the picture over all lights**. If your audience does not look along +Z, turn the box so that its right side is the audience's right.
+**Vivid** makes pale videos stronger, **Smoothing** slows changes down, and **Follow Brightness** sets how much dark scenes dim the lights. **Fill Dark** keeps lights on that sit at black bars or dark edges of the video: they show the colour of the whole picture. After adding lights, press **Spread the picture over all lights**. If your audience does not look along +Z, turn the box so that its right side is the audience's right.
 
 **Add LED video wall** in Setup places a screen that shows the same picture.
 
@@ -53,11 +55,15 @@ Lights can take their colours from the video that is playing. A light on the lef
 | Festival | Roof, towers, crowd lights, and most fixture types at once |
 | Club | A ring as the centrepiece, trusses at 45 degrees, lines in the ceiling, side lights that follow the screen |
 | Warehouse | One truss repeated eight times, with delays that send the beat down the hall |
-| Arena | Three arches, pods, key light, follow spots, a runway to a second stage |
+| Arena | Three arches, pods, lasers, key light, follow spots, a runway to a second stage, and the big desk with sixteen groups |
 | Theatre | Warm and cool front light, back light, side light, a lit backdrop. No music reaction |
-| Light showcase | Every fixture with its name |
+| Light showcase | Every fixture with its name, and keys to try its brightness and colour |
 
-The four new ones have numbered signs. The same number hangs at the lights the sign is about.
+The four new ones have signs that explain the lights. The numbers up at the lights are their groups on the desk.
+
+## Blacklight and neon paint
+
+The **Blacklight Bar** gives hardly any light of its own, but everything painted with the **LumaRig/Neon Paint** shader glows in it. Pick the Blacklight Bar in the **Fixtures** tab, select walls, props or clothes, and press **Give the selected objects neon paint**. They keep their colour and picture. Paint outside the light stays dull, and dimming the bar on the desk dims the paint.
 
 ## Housings
 
@@ -74,17 +80,19 @@ Light stops at walls, floors and props, also when you look from behind or from b
 
 ## The desk
 
-A 3.3 m console with live screens. Stand on the side with the armrest.
+A console with live screens, in two sizes. The small one is 3.3 m wide and has eight groups. The big one is 4.9 m wide and adds a fader wing, for sixteen groups. Pick the size under **Setup > Lighting desk**; switching keeps names, cues and settings. Stand on the side with the armrest.
 
-- **Faders:** hold and move. In VR your hand moves the cap, on desktop your view does. Eight groups, master, haze, speed and strobe.
+- **Faders:** hold and move. In VR your hand moves the cap, on desktop your view does. Eight or sixteen groups, master, haze, speed and strobe.
 - **Select** picks the group that colour, motion, pixels, speed and Clear work on. **All groups** picks everything.
 - **On** switches a group off and on without moving its fader. **Clear** gives fixtures their own look back.
 - **Video** in the colour row makes the selected groups follow the video screen. Other places, such as cues, use the number 101 for it.
 - **Colour sheet:** hold and move to pick any colour for the selected groups.
 - **Names:** click a name above the faders to type a new one. Everyone sees it.
 - **Follow:** switches the follower lights on or off. The field beside it shows who they are on.
-- **Cues** set every group at once. **Auto cue** steps through them. Edit them on the LumaConsole component.
+- **Cues** set every group at once. The key of the active cue pulses and its name stands on the stage screen. Press the key again to turn the cue off: lights get their own look back, faders stay. Blackout, strobe and auto cue show up the same way. **Auto cue** steps through them. Edit them on the LumaConsole component.
 - **Less strobe** only affects the player who presses it. Please keep Less strobe reachable: flashing light can trigger seizures.
+
+To sort lights into groups, select them, choose a group in the **Fixtures** tab and press **Move selected lights here**. **Select this group** shows what is in it.
 
 Everyone sees the same state. Tick **Restricted** on the console to limit it to the instance owner and named operators.
 The whole desk is one mesh and one material, and its labels are a second one. Keys, meters and screens read the show state on the GPU. The logo and "Designed by Grimwald" are cut into the model itself, so every desk carries the credit the licence asks for.

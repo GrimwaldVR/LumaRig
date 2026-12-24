@@ -16,7 +16,7 @@ Shader "LumaRig/Console"
         CGINCLUDE
         #include "LumaCore.cginc"
         float4 _UdonLRConsole;   // selected group (-1 all), cue, auto cue, someone on stage
-        float4 _UdonLRDesk[8];   // colour, motion, pixel effect, speed
+        float4 _UdonLRGroupDesk[16]; // colour, motion, pixel effect, speed
         float4 _UdonLRPress;     // last pressed key, time
 
         struct appdata
@@ -30,22 +30,23 @@ Shader "LumaRig/Console"
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
-        float GroupLevel(int i) { return LRActive() ? _UdonLRGroup[i].x : 0.8; }
-        float3 GroupColor(int i) { float4 c = _UdonLRGroupColor[i]; if (c.a > 1.5 && LRVideoReady()) return _UdonLRVideoTex.SampleLevel(sampler_LinearClamp, float2((i + 0.5) / 8, 0.5), 2).rgb; return LRActive() && c.a > 0.5 ? GammaToLinearSpace(c.rgb) : float3(0.55, 0.6, 0.7); }
+        float GroupLevel(int i) { return LRActive() ? _UdonLRGroups[i].x : 0.8; }
+        float3 GroupColor(int i) { float4 c = _UdonLRGroupTint[i]; if (c.a > 1.5 && LRVideoReady()) return _UdonLRVideoTex.SampleLevel(sampler_LinearClamp, float2((i % 8 + 0.5) / 8, 0.5), 2).rgb; return LRActive() && c.a > 0.5 ? GammaToLinearSpace(c.rgb) : float3(0.55, 0.6, 0.7); }
         int Lead() { return max((int)round(_UdonLRConsole.x), 0); } // group whose settings the keys show
 
         float Fader(int i)
         {
+            if (i >= 100) return LRActive() ? saturate(_UdonLRGroups[i - 100].x) : 0.8; // groups 8-15
             if (i >= 20) // settings panel
             {
                 i -= 20;
                 return saturate(LRUser(i < 3 ? _UdonLRUser[0][i + 1] : i < 6 ? _UdonLRUser[1][i - 3] : _UdonLRUser[2].z));
             }
             if (!LRActive()) return i == 11 ? 0 : 0.8;
-            if (i < 8) return saturate(_UdonLRGroup[i].x);
+            if (i < 8) return saturate(_UdonLRGroups[i].x);
             if (i == 8) return saturate(_UdonLRMaster.y);
             if (i == 9) return saturate(_UdonLRMaster.z / 2);
-            if (i == 10) return saturate(_UdonLRDesk[Lead()].w / 3);
+            if (i == 10) return saturate(_UdonLRGroupDesk[Lead()].w / 3);
             return saturate(_UdonLRMaster.w / 20);
         }
 
@@ -58,9 +59,9 @@ Shader "LumaRig/Console"
             if (action == 15) return LRUser(_UdonLRUser[2].y);
             if (action == 16) return LRUser(_UdonLRUser[2].x);
             if (!LRActive()) return action == 1 && value < 0 ? 1 : 0;
-            float4 desk = _UdonLRDesk[Lead()];
+            float4 desk = _UdonLRGroupDesk[Lead()];
             if (action == 1) return abs(_UdonLRConsole.x - value) < 0.5;
-            if (action == 2) return _UdonLRGroup[(int)value].x > 0.005;
+            if (action == 2) return _UdonLRGroups[(int)value].x > 0.005;
             if (action == 3) return abs(desk.x - value) < 0.5;
             if (action == 4) return abs(desk.y - value) < 0.5;
             if (action == 5) return abs(desk.z - value) < 0.5;
@@ -73,6 +74,13 @@ Shader "LumaRig/Console"
             return 0;
         }
         float Pressed(float id) { return abs(_UdonLRPress.x - id) < 0.5 ? saturate(1 - (_Time.y - _UdonLRPress.y) * 4) * step(_UdonLRPress.y, _Time.y + 0.1) : 0; }
+
+        // Keys that take over the lights breathe once a second while they are on, so nobody wonders why the show changed.
+        float KeyGlow(int action, float value)
+        {
+            float lit = KeyLit(action, value);
+            return action < 6 || action > 9 ? lit : lit * lerp(0.12, 1.2, smoothstep(0, 1, 0.5 + 0.5 * cos(LR_TAU * _Time.y)));
+        }
 
         void Place(inout appdata v)
         {
@@ -118,7 +126,7 @@ Shader "LumaRig/Console"
                 o.kind = v.uv0;
                 o.surface = v.uv1;
                 float lit = 0;
-                if (v.uv0.x > 2.5 && v.uv0.x < 3.5) lit = max(KeyLit((int)round(v.uv0.y), v.uv0.z), Pressed(v.uv0.w) * 1.5);
+                if (v.uv0.x > 2.5 && v.uv0.x < 3.5) lit = max(KeyGlow((int)round(v.uv0.y), v.uv0.z), Pressed(v.uv0.w) * 1.5);
                 o.color = float4(GammaToLinearSpace(v.uv2.rgb), lit);
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
@@ -141,7 +149,7 @@ Shader "LumaRig/Console"
                 return 0;
             }
 
-            float3 Screen(int mode, float2 uv, float aspect, float px)
+            float3 Screen(int mode, float2 uv, float aspect, float px, int first) // first: the first group it shows, for the stage view the number of groups
             {
                 float t = LRTime();
                 float2 p = float2(uv.x * aspect, uv.y);
@@ -153,11 +161,11 @@ Shader "LumaRig/Console"
                     c += cyan * 0.12 * step(uv.y, floorLine) * Line(frac((uv.x - 0.5) / (0.25 + (floorLine - uv.y) * 2.5) * 4 + 0.5) - 0.5, 0.015, 0.03);
                     c += cyan * 0.5 * Line(uv.y - floorLine, 0.002, px);
                     c += float3(0.12, 0.13, 0.15) * Box(uv, float2(0.5, 0.86), float2(0.46, 0.008), px);
-                    for (int i = 0; i < 8; i++)
+                    for (int i = 0; i < first; i++)
                     {
-                        float2 src = float2((0.07 + 0.123 * i) * aspect, 0.85);
-                        int motion = LRActive() ? (int)round(_UdonLRDesk[i].y) : 3;
-                        float speed = LRActive() ? max(_UdonLRDesk[i].w, 0.2) : 1;
+                        float2 src = float2((0.07 + 0.861 * i / (first - 1)) * aspect, 0.85);
+                        int motion = LRActive() ? (int)round(_UdonLRGroupDesk[i].y) : 3;
+                        float speed = LRActive() ? max(_UdonLRGroupDesk[i].w, 0.2) : 1;
                         float ang = MotionPoint(motion < 0 ? 3 : motion, t * 0.18 * speed + i * 0.125, i * 7.0).x * 0.45;
                         float2 d = p - src, dir = float2(sin(ang), -cos(ang));
                         float along = dot(d, dir), across = abs(d.x * dir.y - d.y * dir.x), w = 0.008 + max(along, 0) * 0.085;
@@ -180,32 +188,32 @@ Shader "LumaRig/Console"
                 }
                 else if (mode == 3) // pool: what every group is doing
                 {
-                    float2 g = uv * float2(8, 4); int i = (int)clamp(floor(g.x), 0, 7), row = (int)clamp(floor(g.y), 0, 3);
+                    float2 g = uv * float2(8, 4); int i = (int)clamp(floor(g.x), 0, 7) + first, row = (int)clamp(floor(g.y), 0, 3);
                     float2 f = frac(g), q = (f - 0.5) * float2(aspect / 8 * 4, 1);
                     float cell = Box(f, 0.5, float2(0.45, 0.43), 0.03);
-                    float3 tint = GroupColor(i); float4 desk = _UdonLRDesk[i];
+                    float3 tint = GroupColor(i); float4 desk = _UdonLRGroupDesk[i];
                     float3 tile = float3(0.018, 0.022, 0.032);
                     if (row == 3) tile = lerp(tile, tint, step(f.y, 0.07 + 0.86 * GroupLevel(i)) * 0.8);
                     else if (row == 2) tile = lerp(tile, tint, 0.75 * smoothstep(0.34, 0.31, length(q)));
                     else if (row == 1)
                     {
-                        int motion = LRActive() ? (int)round(desk.y) : i; float speed = LRActive() ? desk.w : 1;
+                        int motion = LRActive() ? (int)round(desk.y) : i % 8; float speed = LRActive() ? desk.w : 1;
                         for (int k = 0; k < 7; k++) { float2 m = MotionPoint(motion, t * 0.3 * speed + i * 0.1 - k * 0.025, i * 7.0) * 0.27; tile += float3(1, 0.55, 0.08) * smoothstep(0.075, 0.03, length(q - m)) * (1 - k / 7.0) * 0.6; }
                         tile += 0.04 * Line(length(q) - 0.36, 0.005, 0.02);
                     }
                     else
                     {
                         float n = floor(f.x * 6), fx = LRActive() ? desk.z : 1 + fmod(i, 4);
-                        float on = fx < 0.5 ? 0.6 : fx < 1.5 ? smoothstep(0.4, 0, frac(t - n / 6)) : fx < 2.5 ? pow(0.5 + 0.5 * sin(LR_TAU * (n / 6 - t)), 2) : fx < 3.5 ? step(0.6, LRHash2(float2(n, floor(t * 6)))) : fx < 4.5 ? smoothstep(0.3, 0, abs(abs(n / 5 - 0.5) * 2 - frac(t))) : step(abs(n / 5 - 0.5) * 2, LRBand(0, 0));
+                        float on = fx < 0.5 ? 0.6 : fx < 1.5 ? LRChase(n / 5, t) : fx < 2.5 ? pow(0.5 + 0.5 * sin(LR_TAU * (n / 5 * 1.5 - t)), 2) : fx < 3.5 ? step(0.6, LRHash2(float2(n, floor(t * 6)))) : fx < 4.5 ? LRCentre(n / 5, t) : step(abs(n / 5 - 0.5) * 2, LRBand(0, 0));
                         tile += cyan * on * Box(float2(frac(f.x * 6), f.y), 0.5, float2(0.34, 0.24), 0.06);
                     }
                     c += tile * cell;
-                    float sel = abs(_UdonLRConsole.x - i) < 0.5 || !LRActive() && i == 0;
+                    float sel = abs(_UdonLRConsole.x - i) < 0.5 || !LRActive() && i == first;
                     c += float3(1, 0.55, 0.08) * sel * (1 - Box(f, 0.5, float2(0.46, 0.47), 0.01)) * step(0.02, abs(f.x - 0.5));
                 }
                 else if (mode == 4) // strip above the faders
                 {
-                    int i = (int)clamp(floor(uv.x * 8), 0, 7); float2 f = float2(frac(uv.x * 8), uv.y);
+                    int i = (int)clamp(floor(uv.x * 8), 0, 7) + first; float2 f = float2(frac(uv.x * 8), uv.y);
                     float cell = Box(f, 0.5, float2(0.46, 0.44), 0.02);
                     float3 tint = GroupColor(i); float sel = abs(_UdonLRConsole.x - i) < 0.5 || _UdonLRConsole.x < -0.5;
                     c += cell * lerp(tint * 0.1, tint * 0.85, step(f.x, 0.04 + 0.92 * GroupLevel(i)) * step(f.y, 0.3));
@@ -215,7 +223,7 @@ Shader "LumaRig/Console"
                 {
                     float2 q = float2(uv.x / 0.92, uv.y);
                     c = GammaToLinearSpace(lerp(1, LRHue(q.x), saturate((1 - q.y) * 1.1))) * 0.8;
-                    float4 use = _UdonLRGroupColor[Lead()];
+                    float4 use = _UdonLRGroupTint[Lead()];
                     float high = max(use.r, max(use.g, use.b)), low = min(use.r, min(use.g, use.b)), span = high - low;
                     if (uv.x > 0.925) c = use.a > 0.5 ? GroupColor(Lead()) : 0.03;
                     else if (use.a > 0.5 && use.a < 1.5 && high > 0.01)
@@ -259,7 +267,7 @@ Shader "LumaRig/Console"
                 else if (kind > 6.5) // ladder beside a fader
                 {
                     float seg = step(0.22, frac(uv.y * 20)), y = (floor(uv.y * 20) + 0.5) / 20;
-                    float3 c = i.kind.y > 19.5 ? float3(0.05, 0.55, 0.9) : y > 0.9 ? float3(1, 0.05, 0.02) : y > 0.7 ? float3(1, 0.55, 0.03) : float3(0.05, 0.9, 0.3);
+                    float3 c = i.kind.y > 19.5 && i.kind.y < 99 ? float3(0.05, 0.55, 0.9) : y > 0.9 ? float3(1, 0.05, 0.02) : y > 0.7 ? float3(1, 0.55, 0.03) : float3(0.05, 0.9, 0.3);
                     albedo = 0.01; glow = c * seg * (y < Fader((int)round(i.kind.y)) ? 1.1 : 0.03) * _Keys;
                 }
                 else if (kind > 5.5) glow = i.kind.z > 0.5 ? albedo * _Keys : 0; // fader cap, with its bright line
@@ -267,10 +275,10 @@ Shader "LumaRig/Console"
                 {
                     float t = LRTime(), k = i.kind.y + uv.x * i.kind.z;
                     int g = (int)clamp(floor(frac(k * 0.5) * 8), 0, 7);
-                    float3 c = LRActive() && _UdonLRGroupColor[g].a > 0.5 ? GroupColor(g) : LRHue(k * 0.35 - t * 0.06);
+                    float3 c = LRActive() && _UdonLRGroupTint[g].a > 0.5 ? GroupColor(g) : LRHue(k * 0.35 - t * 0.06);
                     glow = c * (0.35 + 0.9 * LRBand(0, abs(frac(k * 0.5) - 0.5) * 0.4)) * _Strip; albedo = 0.02;
                 }
-                else if (kind > 3.5) { albedo = 0.004; rough = 0.06; metal = 0; glow = Screen((int)round(i.kind.y), uv, i.kind.z, px) * _Screen; }
+                else if (kind > 3.5) { albedo = 0.004; rough = 0.06; metal = 0; glow = Screen((int)round(i.kind.y), uv, i.kind.z, px, (int)round(i.kind.w)) * _Screen; }
                 else if (kind > 2.5)
                 {
                     float2 e = abs(uv - 0.5) * 2; float edge = smoothstep(0.7, 1, max(e.x, e.y));

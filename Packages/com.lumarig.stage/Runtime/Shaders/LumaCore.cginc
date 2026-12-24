@@ -22,10 +22,10 @@ UNITY_INSTANCING_BUFFER_END(Luma)
 
 // ---------- show wide (written by LumaConsole; all zero when a world has no console) ----------
 float4 _UdonLRMaster;         // console active, master, haze, strobe Hz
-float4 _UdonLRGroup[8];       // level, motion override (0 = none, else mode + 1), speed multiplier, pixel effect override
-float4 _UdonLRGroupColor[8];  // rgb, 1 = override fixture colour, 2 = take it from the video
+float4 _UdonLRGroups[16];      // level, motion override (0 = none, else mode + 1), speed multiplier, pixel effect override
+float4 _UdonLRGroupTint[16]; // rgb, 1 = override fixture colour, 2 = take it from the video
 float4 _UdonLRTarget;         // who is on stage: xyz, w = 1 valid, 0 nobody, -1 follower lights off
-float4 _UdonLRTargets[8];     // who each group follows
+float4 _UdonLRGroupAim[16];     // who each group follows
 float4 _UdonLRLocal;          // reduce strobe, low quality (set per player, never synced)
 float4 _UdonLRUser[3];       // personal settings, see LumaPanel: active, all, beams, surfaces | lasers, dots, fixtures, quality | haze detail, mirrors, bloom
 float  _VRChatMirrorMode;    // set by VRChat: above 0 while a mirror is drawn
@@ -34,6 +34,7 @@ float  _UdonLRClock;          // offset that turns _Time.y into a clock shared b
 // colours read from the video screen (written by LumaVideo; all zero when a world has none)
 float4 _UdonLRVideo;         // in use, input (0 shared by the player, 1 set by hand, 2 set by hand but missing), raw stream, test picture
 float4 _UdonLRVideoLook;     // share of the new picture, vividness, follow brightness, mip level
+float _UdonLRVideoFill;       // dark spots of the picture still give this share of its overall light
 float4 _UdonLRVideoU, _UdonLRVideoV; // world position to place in the picture
 Texture2D<float4> _UdonLRVideoTex;   // 32 x 32 light colours, linear
 Texture2D<float4> _Udon_VideoTex;    // the picture itself, a name shared by VizVid, VideoTXL and ProTV
@@ -90,13 +91,18 @@ float3 LRVideoColor(float idx, bool whole)
 {
     float3 p = mul(unity_ObjectToWorld, float4(idx - 0.5, 0, 0, 1)).xyz;
     float2 uv = float2(dot(_UdonLRVideoU.xyz, p) + _UdonLRVideoU.w, dot(_UdonLRVideoV.xyz, p) + _UdonLRVideoV.w);
-    return _UdonLRVideoTex.SampleLevel(sampler_LinearClamp, saturate(uv), whole ? 5 : _UdonLRVideoLook.w).rgb;
+    float3 all = _UdonLRVideoTex.SampleLevel(sampler_LinearClamp, 0.5, 5).rgb;
+    if (whole) return all;
+    float3 here = _UdonLRVideoTex.SampleLevel(sampler_LinearClamp, saturate(uv), _UdonLRVideoLook.w).rgb;
+    // Lights at the edge of the rig read the edge of the picture, which is black in many videos. They take the colour of the whole picture then.
+    float bright = max(here.r, max(here.g, here.b)), most = max(all.r, max(all.g, all.b));
+    return here + all * max(_UdonLRVideoFill - bright / max(most, 1e-4), 0);
 }
 // The fixture asks for the video, or the desk does. A plain colour picked on the desk wins over the fixture.
 bool LRFromVideo()
 {
     int src = (int)round(LRP(_LRAudio).w);
-    float desk = LRGrouped() ? _UdonLRGroupColor[LRGroup()].a : 0;
+    float desk = LRGrouped() ? _UdonLRGroupTint[LRGroup()].a : 0;
     return (desk > 1.5 && (src < 1 || src > 6) || desk < 0.5 && src >= 7) && LRVideoReady();
 }
 
@@ -112,22 +118,26 @@ float3 LRColor(float idx)
     if (LRFromVideo()) return LRVideoColor(idx, src == 8);
     if (LRGrouped())
     {
-        float4 g = _UdonLRGroupColor[LRGroup()];
+        float4 g = _UdonLRGroupTint[LRGroup()];
         if (g.a > 0.5 && g.a < 1.5) c = g.rgb;
     }
     return GammaToLinearSpace(c);
 }
 
+// Both run without a gap: a lamp fades in before the peak reaches it, and the next round starts while the last one leaves.
+float LRChase(float idx, float t)  { float f = frac(t - idx); return max(smoothstep(0.4, 0.0, f), smoothstep(0.84, 1.0, f)); }
+float LRCentre(float idx, float t) { float w = 0.5 + 0.5 * cos(LR_TAU * (t - abs(idx - 0.5) * 1.5)); return w * w * (3 - 2 * w); }
+
 float LRPixel(float idx)
 {
     int fx = (int)round(LRP(_LRFx).w);
-    if (LRGrouped() && _UdonLRGroup[LRGroup()].w > 0.5) fx = (int)round(_UdonLRGroup[LRGroup()].w);
+    if (LRGrouped() && _UdonLRGroups[LRGroup()].w > 0.5) fx = (int)round(_UdonLRGroups[LRGroup()].w);
     float t = LRTime() * 0.75 + LRP(_LRAim).z;
     float band = LRP(_LRAudio).x;
-    if (fx == 1) return smoothstep(0.35, 0.0, frac(t - idx));                                     // chase
+    if (fx == 1) return LRChase(idx, t);                                                          // chase
     if (fx == 2) return pow(0.5 + 0.5 * sin(LR_TAU * (idx * 1.5 - t)), 2);                         // wave
     if (fx == 3) return step(0.6, LRHash2(float2(idx * 91.7, floor(t * (_UdonLRLocal.x > 0.5 ? 2 : 10))))); // sparkle
-    if (fx == 4) return smoothstep(0.3, 0.0, abs(abs(idx - 0.5) * 2 - frac(t)));                   // centre out
+    if (fx == 4) return LRCentre(idx, t);                                                         // centre out
     if (fx == 5) return smoothstep(0.02, -0.02, abs(idx - 0.5) * 2 - LRBand(band, 0));             // level meter
     if (fx == 6) return LRBand(band, abs(idx - 0.5) * 0.5);                                        // audio ripple
     return 1;
@@ -144,7 +154,7 @@ float LRLevel(float idx)
         level *= _UdonLRMaster.y;
         if (_UdonLRTarget.w < -0.5 && round(LRP(_LRMove).x) == 9) level = 0; // follow spots, switched off
         hz = max(hz, _UdonLRMaster.w);
-        if (LRGrouped()) level *= _UdonLRGroup[LRGroup()].x;
+        if (LRGrouped()) level *= _UdonLRGroups[LRGroup()].x;
     }
     if (hz > 0.01) level *= _UdonLRLocal.x > 0.5 ? 0.35 : step(frac(LRTime() * hz), 0.3);
     return level;
@@ -159,7 +169,7 @@ float2 LRPanTilt(float pivotY)
     float speed = mv.y;
     if (LRGrouped())
     {
-        float4 g = _UdonLRGroup[LRGroup()];
+        float4 g = _UdonLRGroups[LRGroup()];
         if (g.y > 0.5 && mode != 0 && mode != 9) mode = (int)round(g.y) - 1; // static fixtures stay static, follow spots keep following
         speed *= g.z;
     }
@@ -185,7 +195,7 @@ float2 LRPanTilt(float pivotY)
     else if (mode == 8) pt.y += LRBand(LRP(_LRAudio).x, aim.z * 0.5) * size.y; // audio bounce
     else if (mode == 9)                                                      // follow
     {
-        float4 who = LRGrouped() ? _UdonLRTargets[LRGroup()] : _UdonLRTarget;
+        float4 who = LRGrouped() ? _UdonLRGroupAim[LRGroup()] : _UdonLRTarget;
         float3 d = mul(unity_WorldToObject, float4(who.xyz, 1)).xyz - float3(0, pivotY, 0);
         if (who.w > 0.5) pt = float2(atan2(-d.x, -d.z), atan2(length(d.xz), -d.y));
     }
@@ -194,11 +204,12 @@ float2 LRPanTilt(float pivotY)
 float3 LRRotX(float3 v, float a) { float s, c; sincos(a, s, c); return float3(v.x, v.y * c - v.z * s, v.y * s + v.z * c); }
 float3 LRRotY(float3 v, float a) { float s, c; sincos(a, s, c); return float3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c); }
 // part: 0 fixed, 1 pans, 2 pans and tilts, 3 tilts the opposite way, 4 mirror (tilts half as far as its beam),
-// 5 to 8 turn about their own pivot: 5 pans and tilts, 6 pans the opposite way, 7 and 8 are the mirrors of 5 and 6.
+// 5 to 8 turn about their own pivot: 5 pans and tilts, 6 pans the opposite way, 7 and 8 are the mirrors of 5 and 6. 9 only tilts, for drums in a fixed frame.
 void LRPart(float part, float2 pt, out float pan, out float tilt)
 {
     int p = (int)round(part);
     pan = p == 0 ? 0 : p == 6 || p == 8 ? -pt.x : pt.x;
+    if (p == 9) { pan = 0; tilt = pt.y; return; }
     tilt = p < 2 ? 0 : pt.y * (p == 3 ? -1 : 1) * (p == 4 || p >= 7 ? 0.5 : 1);
 }
 float3 LRMoveDir(float3 d, float part, float2 pt)

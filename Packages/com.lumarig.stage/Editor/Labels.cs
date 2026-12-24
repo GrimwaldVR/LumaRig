@@ -10,13 +10,15 @@ namespace LumaRig.EditorTools
     {
         readonly List<TextMeshPro> texts = new List<TextMeshPro>();
         readonly Transform parent;
-        public Labels(Transform parent) { this.parent = parent; }
+        /// <summary>Texts are placed in the space of this object. It has to be below the parent.</summary>
+        public Transform space;
+        public Labels(Transform parent) { this.parent = space = parent; }
 
         /// <param name="facing">Rotation of the text; it is read looking along its forward axis.</param>
         public void Add(string text, Vector3 localPos, Quaternion facing, float width, float height, Color color, TextAlignmentOptions align = TextAlignmentOptions.Center)
         {
             var g = new GameObject("Label " + text);
-            g.transform.SetParent(parent, false);
+            g.transform.SetParent(space, false);
             g.transform.localPosition = localPos; g.transform.localRotation = facing;
             var t = g.AddComponent<TextMeshPro>();
             t.rectTransform.sizeDelta = new Vector2(width, height);

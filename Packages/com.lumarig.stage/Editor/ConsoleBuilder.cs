@@ -17,11 +17,11 @@ namespace LumaRig.EditorTools
         static readonly Color Amber = new Color(1, 0.55f, 0.12f), Cyan = new Color(0.15f, 0.7f, 1), Violet = new Color(0.65f, 0.35f, 1), Green = new Color(0.2f, 1, 0.45f), Red = new Color(1, 0.08f, 0.06f), White = new Color(0.9f, 0.93f, 1);
 
         // action numbers shared with LumaConsole.shader
-        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform" };
+        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform", "Dimmer", "Brighter", "Colour" };
 
         class Job
         {
-            public LumaConsole console; public LumaPanel panel; public Transform root; public Vector3 origin = Front; public MeshKit m = new MeshKit(); public Labels labels; public int keys;
+            public LumaConsole console; public LumaPanel panel; public LumaBooth booth; public Transform root; public Vector3 origin = Front; public MeshKit m = new MeshKit(); public Labels labels; public int keys;
             public Quaternion tilt = Quaternion.Euler(-Slope, 0, 0);
             /// <summary>Point on the desk: across, up the slope, above the surface.</summary>
             public Vector3 At(float u, float v, float h) { return origin + tilt * new Vector3(u, h, v); }
@@ -31,6 +31,7 @@ namespace LumaRig.EditorTools
         public static void Build(LumaConsole console)
         {
             for (int i = console.transform.childCount - 1; i >= 0; i--) Undo.DestroyObjectImmediate(console.transform.GetChild(i).gameObject);
+            console.Grow();
             var root = new GameObject("Desk");
             root.transform.SetParent(console.transform, false);
             var j = new Job { console = console, root = root.transform };
@@ -39,16 +40,21 @@ namespace LumaRig.EditorTools
             // desks with other cues or colours look different, so they need a model of their own
             uint mark = 2166136261;
             foreach (char ch in string.Join("|", console.cueNames) + "|" + string.Join("|", System.Array.ConvertAll(console.palette, x => x.ToString()))) mark = unchecked((mark ^ ch) * 16777619);
-            string variant = " " + mark.ToString("x8");
+            string variant = (console.large ? " Big" : "") + " " + mark.ToString("x8");
 
-            Body(j);
-            Faders(j);
+            console.nameFields = new UnityEngine.UI.InputField[console.large ? 16 : 8]; console.nameTexts = new UnityEngine.UI.Text[console.nameFields.Length];
+            if (console.large) Wing(j);
+            int first = console.large ? 8 : 0;
+            Body(j, HalfWidth, !console.large, true);
+            Groups(j, -1.545f, first);
+            Masters(j);
             Programmer(j);
-            Monitors(j);
+            Monitors(j, first);
+            Branding(j, HalfWidth, !console.large, true);
 
             var view = new GameObject("Desk Model");
             view.transform.SetParent(root.transform, false);
-            view.AddComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh("Console Desk" + variant, () => j.m.ToMesh("Console Desk" + variant, new Bounds(new Vector3(0, 1, 0), new Vector3(4, 2.6f, 2))), true);
+            view.AddComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh("Console Desk" + variant, () => j.m.ToMesh("Console Desk" + variant, console.large ? new Bounds(new Vector3(-0.85f, 1, -0.2f), new Vector3(5.7f, 2.6f, 2.6f)) : new Bounds(new Vector3(0, 1, 0), new Vector3(4, 2.6f, 2))), true);
             var r = view.AddComponent<MeshRenderer>();
             r.sharedMaterial = LumaAssets.Console;
             j.labels.Bake("Console Labels" + variant);
@@ -70,43 +76,77 @@ namespace LumaRig.EditorTools
             g.GetComponent<BoxCollider>().size = size;
         }
 
+        // ---------------- fader wing of the big desk ----------------
+        /// <summary>Groups 1-8 to the left of the desk, turned toward the operator. It is built like a desk of its own, then moved into place.</summary>
+        static void Wing(Job main)
+        {
+            const float half = 0.79f; var turn = Quaternion.Euler(0, -24, 0);
+            Vector3 corner = main.At(-HalfWidth, 0, 0); // the two fronts meet here
+            var holder = new GameObject("Wing"); holder.transform.SetParent(main.root, false);
+            var j = new Job { console = main.console, root = holder.transform, m = main.m, labels = main.labels, keys = main.keys };
+            Vector3 place = corner - turn * j.At(half, 0, 0);
+            holder.transform.localPosition = place; holder.transform.localRotation = turn;
+            j.labels.space = holder.transform; int from = j.m.verts.Count;
+            Body(j, half, true, false);
+            Groups(j, -0.623f, 0);
+            Monitor(j, new Vector3(0.16f, 1.68f, 0.52f), Quaternion.Euler(9, 0, 0), 3, "GROUPS 1-8", 0, 1);
+            Branding(j, half, true, false);
+            j.m.Move(from, place, turn);
+            Solid(j, new Vector3(0, 0.45f, 0.1f), new Vector3(half * 2, 0.9f, 0.75f), Quaternion.identity);
+            Solid(j, j.At(0, Depth / 2, -0.07f), new Vector3(half * 2, 0.1f, Depth), j.tilt);
+            Solid(j, new Vector3(0.16f, 1.62f, 0.56f), new Vector3(1.1f, 0.75f, 0.12f), Quaternion.identity);
+            main.labels.space = main.root; main.keys = j.keys;
+
+            // the wedge between the two, closed at the top and at the back
+            var m = main.m; m.tag = Vector4.zero;
+            System.Func<float, float, Vector3> a = (v, h) => main.At(-HalfWidth, v, h), b = (v, h) => place + turn * j.At(half, v, h);
+            m.finish = new F(0.022f, 0.023f, 0.027f, 0, 0.55f); m.Flat(new[] { a(0, -0.001f), b(Depth, 0), a(Depth, 0) }, new[] { 0, 1, 2 }, Vector3.up);
+            m.finish = new F(0.05f, 0.052f, 0.058f, 0, 0.4f); m.Flat(new[] { a(0, -0.12f), b(Depth, -0.12f), a(Depth, -0.12f) }, new[] { 0, 2, 1 }, Vector3.down);
+            Vector3 p = new Vector3(-HalfWidth, 1.1f, 0.52f), q = place + turn * new Vector3(half, 1.1f, 0.52f); // back panel
+            m.RoundBox((p + q) / 2, new Vector3(Vector3.Distance(p, q) + 0.1f, 0.338f, 0.156f), 0.028f, Quaternion.FromToRotation(Vector3.right, p - q));
+            Strip(m, 0.2f, new[] { a(0.02f, 0.0015f), (a(Depth, 0.0015f) + b(Depth, 0.0015f)) / 2 + Vector3.back * 0.06f }, Vector3.up, 0.012f);
+            m.tag = Vector4.zero;
+        }
+
         // ---------------- shell ----------------
-        static void Body(Job j)
+        /// <param name="left">Close the left end. Left open where the wing joins.</param>
+        static void Body(Job j, float half, bool left, bool right)
         {
             var m = j.m; m.tag = Vector4.zero;
             F shell = new F(0.05f, 0.052f, 0.058f, 0, 0.4f), deck = new F(0.022f, 0.023f, 0.027f, 0, 0.55f), edge = new F(0.5f, 0.52f, 0.56f, 1, 0.28f);
             // deck, front lip with a soft armrest, rear riser
-            m.finish = deck; m.RoundBox(j.At(0, Depth / 2, -0.03f), new Vector3(HalfWidth * 2, 0.06f, Depth), 0.008f, j.tilt);
-            m.finish = shell; m.RoundBox(j.At(0, Depth / 2, -0.085f), new Vector3(HalfWidth * 2 + 0.06f, 0.07f, Depth - 0.03f), 0.02f, j.tilt);
+            m.finish = deck; m.RoundBox(j.At(0, Depth / 2, -0.03f), new Vector3(half * 2, 0.06f, Depth), 0.008f, j.tilt);
+            m.finish = shell; m.RoundBox(j.At(0, Depth / 2, -0.085f), new Vector3(half * 2 + 0.06f, 0.07f, Depth - 0.03f), 0.02f, j.tilt);
             m.finish = new F(0.018f, 0.018f, 0.02f, 0, 0.75f);
-            m.Loft(j.At(-HalfWidth, -0.035f, -0.025f), Vector3.right, 24, new Ring(0, 0.001f), new Ring(0, 0.03f), new Ring(0.012f, 0.045f), new Ring(HalfWidth * 2 - 0.012f, 0.045f), new Ring(HalfWidth * 2, 0.03f), new Ring(HalfWidth * 2, 0.001f));
+            m.Loft(j.At(-half, -0.035f, -0.025f), Vector3.right, 24, new Ring(0, 0.001f), new Ring(0, 0.03f), new Ring(0.012f, 0.045f), new Ring(half * 2 - 0.012f, 0.045f), new Ring(half * 2, 0.03f), new Ring(half * 2, 0.001f));
             // swept side cheeks
             foreach (int s in new[] { -1, 1 })
             {
+                if (s < 0 ? !left : !right) continue;
                 m.tag = Vector4.zero; m.finish = shell;
-                m.Plate(new Vector3(s * (HalfWidth + 0.045f), 0, 0), Vector3.forward, Vector3.up, 0.075f, 0.018f, new Vector2(-0.57f, 0.87f), new Vector2(-0.44f, 0.76f), new Vector2(0.62f, 0.9f), new Vector2(0.7f, 1.3f), new Vector2(0.66f, 1.42f), new Vector2(0.46f, 1.32f), new Vector2(-0.52f, 0.98f), new Vector2(-0.58f, 0.94f));
-                m.finish = edge; m.Plate(new Vector3(s * (HalfWidth + 0.085f), 0, 0), Vector3.forward, Vector3.up, 0.008f, 0.003f, new Vector2(-0.44f, 0.86f), new Vector2(0.5f, 0.98f), new Vector2(0.58f, 1.26f), new Vector2(0.5f, 1.25f), new Vector2(-0.45f, 0.92f));
-                Strip(m, s, new[] { new Vector3(s * (HalfWidth + 0.09f), 0.885f, -0.42f), new Vector3(s * (HalfWidth + 0.09f), 1.0f, 0.5f), new Vector3(s * (HalfWidth + 0.09f), 1.24f, 0.57f) }, Vector3.right * s);
+                m.Plate(new Vector3(s * (half + 0.045f), 0, 0), Vector3.forward, Vector3.up, 0.075f, 0.018f, new Vector2(-0.57f, 0.87f), new Vector2(-0.44f, 0.76f), new Vector2(0.62f, 0.9f), new Vector2(0.7f, 1.3f), new Vector2(0.66f, 1.42f), new Vector2(0.46f, 1.32f), new Vector2(-0.52f, 0.98f), new Vector2(-0.58f, 0.94f));
+                m.finish = edge; m.Plate(new Vector3(s * (half + 0.085f), 0, 0), Vector3.forward, Vector3.up, 0.008f, 0.003f, new Vector2(-0.44f, 0.86f), new Vector2(0.5f, 0.98f), new Vector2(0.58f, 1.26f), new Vector2(0.5f, 1.25f), new Vector2(-0.45f, 0.92f));
+                Strip(m, s, new[] { new Vector3(s * (half + 0.09f), 0.885f, -0.42f), new Vector3(s * (half + 0.09f), 1.0f, 0.5f), new Vector3(s * (half + 0.09f), 1.24f, 0.57f) }, Vector3.right * s);
             }
             m.tag = Vector4.zero;
             // two sculpted legs and a crossbeam
             foreach (int s in new[] { -1, 1 })
             {
-                m.finish = shell; m.Plate(new Vector3(s * 1.2f, 0, 0), Vector3.forward, Vector3.up, 0.16f, 0.02f, new Vector2(-0.3f, 0.04f), new Vector2(0.45f, 0.04f), new Vector2(0.38f, 0.9f), new Vector2(-0.12f, 0.8f));
-                m.finish = edge; m.RoundBox(new Vector3(s * 1.2f, 0.02f, 0.07f), new Vector3(0.34f, 0.04f, 0.95f), 0.012f);
-                Strip(m, 0.5f, new[] { new Vector3(s * 1.2f, 0.08f, -0.302f), new Vector3(s * 1.2f, 0.78f, -0.128f) }, new Vector3(0, 0.24f, -0.97f), 0.1f);
+                m.finish = shell; m.Plate(new Vector3(s * (half - 0.45f), 0, 0), Vector3.forward, Vector3.up, 0.16f, 0.02f, new Vector2(-0.3f, 0.04f), new Vector2(0.45f, 0.04f), new Vector2(0.38f, 0.9f), new Vector2(-0.12f, 0.8f));
+                m.finish = edge; m.RoundBox(new Vector3(s * (half - 0.45f), 0.02f, 0.07f), new Vector3(0.34f, 0.04f, 0.95f), 0.012f);
+                Strip(m, 0.5f, new[] { new Vector3(s * (half - 0.45f), 0.08f, -0.302f), new Vector3(s * (half - 0.45f), 0.78f, -0.128f) }, new Vector3(0, 0.24f, -0.97f), 0.1f);
                 m.tag = Vector4.zero;
             }
-            m.finish = shell; m.RoundBox(new Vector3(0, 0.5f, 0.22f), new Vector3(2.4f, 0.5f, 0.06f), 0.02f);
-            m.finish = edge; for (int i = -5; i <= 5; i++) m.RoundBox(new Vector3(i * 0.2f, 0.5f, 0.186f), new Vector3(0.12f, 0.4f, 0.014f), 0.004f);
+            m.finish = shell; m.RoundBox(new Vector3(0, 0.5f, 0.22f), new Vector3((half - 0.45f) * 2, 0.5f, 0.06f), 0.02f);
+            m.finish = edge; int slats = Mathf.RoundToInt((half - 0.2f) / 0.2f) - 2; for (int i = -slats; i <= slats; i++) m.RoundBox(new Vector3(i * 0.2f, 0.5f, 0.186f), new Vector3(0.12f, 0.4f, 0.014f), 0.004f);
             // light under the armrest
-            Strip(m, 0, new[] { j.At(-HalfWidth, -0.052f, -0.075f), j.At(HalfWidth, -0.052f, -0.075f) }, new Vector3(0, -0.35f, -0.94f));
+            Strip(m, 0, new[] { j.At(-half, -0.052f, -0.075f), j.At(half, -0.052f, -0.075f) }, new Vector3(0, -0.35f, -0.94f));
             m.tag = Vector4.zero;
             // seams that divide the deck into fields
             m.finish = new F(0.09f, 0.095f, 0.11f, 1, 0.35f);
-            foreach (float u in new[] { -0.12f, 0.93f }) m.Box(j.At(u, Depth / 2, 0.001f), new Vector3(0.006f, 0.004f, Depth * 0.93f), j.tilt);
+            if (half == HalfWidth) foreach (float u in new[] { -0.12f, 0.93f }) m.Box(j.At(u, Depth / 2, 0.001f), new Vector3(0.006f, 0.004f, Depth * 0.93f), j.tilt);
             // back panel with sockets
-            m.finish = shell; m.RoundBox(new Vector3(0, 1.1f, 0.52f), new Vector3(HalfWidth * 2, 0.34f, 0.16f), 0.03f);
+            m.finish = shell; m.RoundBox(new Vector3(0, 1.1f, 0.52f), new Vector3(half * 2, 0.34f, 0.16f), 0.03f);
         }
 
         /// <summary>Glowing line along a path.</summary>
@@ -125,12 +165,12 @@ namespace LumaRig.EditorTools
         }
 
         /// <summary>Glass with live graphics. u and v are its half axes.</summary>
-        static void Screen(MeshKit m, int mode, Vector3 c, Vector3 u, Vector3 v)
+        static void Screen(MeshKit m, int mode, Vector3 c, Vector3 u, Vector3 v, int first = 0)
         {
             Vector3 n = Vector3.Cross(v, u).normalized; float w = u.magnitude, h = v.magnitude;
             m.tag = Vector4.zero; m.finish = new F(0.012f, 0.012f, 0.014f, 0, 0.25f);
             m.Plate(c - n * 0.006f, u.normalized, v.normalized, 0.012f, 0.003f, new Vector2(-w - 0.014f, -h - 0.014f), new Vector2(w + 0.014f, -h - 0.014f), new Vector2(w + 0.014f, h + 0.014f), new Vector2(-w - 0.014f, h + 0.014f));
-            m.tag = new Vector4(4, mode, w / h, 0); m.local = p => new Vector2(Vector3.Dot(p - c, u) / (w * w) * 0.5f + 0.5f, Vector3.Dot(p - c, v) / (h * h) * 0.5f + 0.5f);
+            m.tag = new Vector4(4, mode, w / h, first); m.local = p => new Vector2(Vector3.Dot(p - c, u) / (w * w) * 0.5f + 0.5f, Vector3.Dot(p - c, v) / (h * h) * 0.5f + 0.5f);
             Vector3 o = c + n * 0.0012f;
             m.Quad(o - u - v, o - u + v, o + u + v, o + u - v);
             m.local = null; m.tag = Vector4.zero;
@@ -154,7 +194,7 @@ namespace LumaRig.EditorTools
             g.transform.localPosition = j.At(u, v, 0.03f); g.transform.localRotation = j.tilt;
             var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(w + 0.008f, 0.06f, h + 0.008f); box.isTrigger = true;
             var b = g.AddUdonSharpComponent<LumaButton>();
-            b.console = j.console; b.panel = j.panel; b.action = Actions[action]; b.value = value; b.keyId = id;
+            b.console = j.console; b.panel = j.panel; b.booth = j.booth; b.action = Actions[action]; b.value = value; b.keyId = id;
             UdonSharpEditorUtility.CopyProxyToUdon(b);
             Reach(b, label.Length > 0 ? label : "Colour");
         }
@@ -200,20 +240,25 @@ namespace LumaRig.EditorTools
             Reach(f, "Hold and move: " + label);
         }
 
-        static void Faders(Job j)
+        /// <summary>Eight groups, starting with this one.</summary>
+        static void Groups(Job j, float left, int first)
         {
-            const float left = -1.545f, step = 0.178f;
+            const float step = 0.178f;
             Heading(j, left - 0.06f, 0.9f, "GROUPS (click a name to change it)", 0.6f);
             Vector3 mid = j.At(left + step * 3.5f, 0.8f, 0.006f), up = j.tilt * Vector3.forward;
-            Screen(j.m, 4, mid, Vector3.right * step * 4, up * 0.075f);
+            Screen(j.m, 4, mid, Vector3.right * step * 4, up * 0.075f, first);
             for (int i = 0; i < 8; i++)
             {
                 float u = left + step * i;
-                Fader(j, u, i, "Group " + (i + 1), Amber);
-                Key(j, u, 0.635f, 0.158f, 0.115f, "Select", 1, i, Amber);
-                Key(j, u, 0.5f, 0.158f, 0.115f, "On", 2, i, Green);
+                Fader(j, u, first + i < 8 ? i : 100 + first + i, "Group " + (first + i + 1), Amber);
+                Key(j, u, 0.635f, 0.158f, 0.115f, "Select", 1, first + i, Amber);
+                Key(j, u, 0.5f, 0.158f, 0.115f, "On", 2, first + i, Green);
             }
-            NameFields(j, left, step, 0.79f);
+            NameFields(j, left, step, 0.79f, first);
+        }
+
+        static void Masters(Job j)
+        {
             float[] at = { 1.045f, 1.225f, 1.405f, 1.565f };
             string[] names = { "Master", "Haze", "Speed", "Strobe" }; Color[] tones = { White, Cyan, Violet, Red };
             for (int i = 0; i < 4; i++) { Fader(j, at[i], 8 + i, names[i], tones[i]); Heading(j, at[i] - 0.06f, 0.455f, names[i].ToUpper(), 0.13f); }
@@ -222,7 +267,7 @@ namespace LumaRig.EditorTools
         /// <summary>A row of keys that share the width between u0 and u1.</summary>
         static void Row(Job j, float u0, float u1, float v, float h, string heading, int action, string[] names, float first, Color color, Color[] colors = null)
         {
-            Heading(j, u0, v + h / 2 + 0.019f, heading);
+            Heading(j, u0, v + h / 2 + 0.019f, heading, heading.Length > 12 ? 0.6f : 0.3f);
             float w = (u1 - u0) / names.Length;
             for (int i = 0; i < names.Length; i++) Key(j, u0 + w * (i + 0.5f), v, w - 0.012f, h, names[i], action, first + i, colors == null ? color : colors[i]);
         }
@@ -231,7 +276,7 @@ namespace LumaRig.EditorTools
         {
             const float a = -0.095f, b = 0.905f;
             var c = j.console;
-            Row(j, a, b, 0.1f, 0.115f, "CUES", 6, c.cueNames, 0, Amber);
+            Row(j, a, b, 0.1f, 0.115f, "CUES (press again to turn off)", 6, c.cueNames, 0, Amber);
 
             var tones = new List<Color> { new Color(0.45f, 0.47f, 0.5f) }; tones.AddRange(c.palette);
             // own colour, the palette, and the video screen
@@ -261,27 +306,29 @@ namespace LumaRig.EditorTools
         }
 
         // ---------------- monitor wall ----------------
-        static void Monitors(Job j)
+        static void Monitors(Job j, int first)
+        {
+            // the outer screens turn toward the operator
+            for (int i = 0; i < 3; i++)
+                Monitor(j, new Vector3((i - 1) * 1.075f, 1.68f, i == 1 ? 0.6f : 0.49f), Quaternion.Euler(9, (i - 1) * 13, 0), i == 0 ? 3 : i, i == 0 ? (first > 0 ? "GROUPS 9-16" : "GROUPS") : i == 1 ? "STAGE" : "SOUND", i == 0 ? first : first + 8, i);
+        }
+
+        /// <param name="first">First group on the screen. For the stage view: how many groups there are.</param>
+        static void Monitor(Job j, Vector3 c, Quaternion q, int mode, string title, int first, float phase)
         {
             var m = j.m;
             F shell = new F(0.05f, 0.052f, 0.058f, 0, 0.4f), edge = new F(0.5f, 0.52f, 0.56f, 1, 0.28f);
-            int[] mode = { 3, 1, 2 }; string[] titles = { "GROUPS", "STAGE", "SOUND" };
-            for (int i = 0; i < 3; i++)
-            {
-                // the outer screens turn toward the operator
-                var q = Quaternion.Euler(9, (i - 1) * 13, 0); Vector3 c = new Vector3((i - 1) * 1.075f, 1.68f, i == 1 ? 0.6f : 0.49f);
-                m.tag = Vector4.zero; m.finish = shell; m.RoundBox(c + q * new Vector3(0, 0, 0.045f), new Vector3(1.085f, 0.72f, 0.06f), 0.02f, q);
-                m.finish = edge; m.RoundBox(c + q * new Vector3(0, -0.352f, 0.02f), new Vector3(1.06f, 0.014f, 0.05f), 0.004f, q);
-                m.finish = F.Dark; for (int k = -6; k <= 6; k++) m.Box(c + q * new Vector3(k * 0.06f, 0, 0.085f), new Vector3(0.006f, 0.45f, 0.03f), q);
-                Screen(m, mode[i], c + q * new Vector3(0, -0.012f, 0.006f), q * Vector3.right * 0.505f, q * Vector3.up * 0.3f);
-                if (i == 0) NameHeads(j, c + q * new Vector3(0, -0.012f, 0.0035f), q, 1.01f, 0.6f);
-                Strip(m, i, new[] { c + q * new Vector3(-0.53f, 0.338f, 0.0135f), c + q * new Vector3(0.53f, 0.338f, 0.0135f) }, q * Vector3.back, 0.012f);
-                m.tag = Vector4.zero;
-                j.labels.Add(titles[i], c + q * new Vector3(-0.405f, 0.313f, 0.012f), q, 0.2f, 0.024f, new Color(0.75f, 0.82f, 0.95f), TMPro.TextAlignmentOptions.Left);
-                // hinge arm
-                m.finish = F.Dark; m.RoundBox(new Vector3(c.x, 1.36f, i == 1 ? 0.69f : 0.6f), new Vector3(0.16f, 0.32f, 0.05f), 0.012f);
-            }
-            Branding(j);
+            m.tag = Vector4.zero; m.finish = shell; m.RoundBox(c + q * new Vector3(0, 0, 0.045f), new Vector3(1.085f, 0.72f, 0.06f), 0.02f, q);
+            m.finish = edge; m.RoundBox(c + q * new Vector3(0, -0.352f, 0.02f), new Vector3(1.06f, 0.014f, 0.05f), 0.004f, q);
+            m.finish = F.Dark; for (int k = -6; k <= 6; k++) m.Box(c + q * new Vector3(k * 0.06f, 0, 0.085f), new Vector3(0.006f, 0.45f, 0.03f), q);
+            Screen(m, mode, c + q * new Vector3(0, -0.012f, 0.006f), q * Vector3.right * 0.505f, q * Vector3.up * 0.3f, first);
+            if (mode == 3) NameHeads(j, c + q * new Vector3(0, -0.012f, 0.0035f), q, 1.01f, 0.6f, first);
+            if (mode == 1) StatusLine(j, c + q * new Vector3(0, -0.012f, 0.0035f), q, 1.01f, 0.6f);
+            Strip(m, phase, new[] { c + q * new Vector3(-0.53f, 0.338f, 0.0135f), c + q * new Vector3(0.53f, 0.338f, 0.0135f) }, q * Vector3.back, 0.012f);
+            m.tag = Vector4.zero;
+            j.labels.Add(title, c + q * new Vector3(-0.405f, 0.313f, 0.012f), q, 0.2f, 0.024f, new Color(0.75f, 0.82f, 0.95f), TMPro.TextAlignmentOptions.Left);
+            // hinge arm
+            m.finish = F.Dark; m.RoundBox(new Vector3(c.x, 1.36f, c.z + (c.z > 0.55f ? 0.09f : 0.11f)), new Vector3(0.16f, 0.32f, 0.05f), 0.012f);
         }
     }
 }

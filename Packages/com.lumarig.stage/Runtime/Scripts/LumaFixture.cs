@@ -50,7 +50,7 @@ public class LumaFixture : UdonSharpBehaviour
     [Range(0, 4)] public float accentIntensity = 1;
 
     [Header("Show control")]
-    [Range(-1, 7), Tooltip("Console group 0-7: 0 is the first one on the desk. -1 = the console only controls the master level.")] public int group = 0;
+    [Range(-1, 15), Tooltip("Console group 0-15: 0 is the first one on the desk, 8-15 need the big desk. -1 = the console only controls the master level.")] public int group = 0;
 
     [HideInInspector] public Renderer[] renderers;
     [HideInInspector] public bool isLaser;

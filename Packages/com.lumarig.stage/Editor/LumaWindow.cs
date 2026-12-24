@@ -113,11 +113,16 @@ namespace LumaRig.EditorTools
             Show(picked.id, picked.id + " Light");
             EditorGUILayout.LabelField(picked.name, EditorStyles.boldLabel);
             EditorGUILayout.LabelField(picked.hint + ". " + picked.emitters.Count + (picked.emitters.Count == 1 ? " beam, " : " beams, ") + picked.angle.ToString("0.#") + "\u00b0 wide, reaches " + picked.length.ToString("0") + " m.", EditorStyles.wordWrappedMiniLabel);
-            group = EditorGUILayout.IntSlider("Group on the desk", group + 1, 1, 8) - 1;
+            group = EditorGUILayout.Popup("Group on the desk", group, GroupNames());
             if (truss != null) count = EditorGUILayout.IntSlider("How many", count, 1, 40);
             else onFloor = EditorGUILayout.Toggle("Stand on floor, light up", onFloor);
             if (GUILayout.Button(truss != null ? "Hang " + count + " on " + truss.name : "Place in front of the Scene view", GUILayout.Height(28))) Add(picked, truss);
             if (truss == null) EditorGUILayout.LabelField("Select a truss first to hang a whole row at once.", EditorStyles.miniLabel);
+            if (picked.blacklight)
+            {
+                EditorGUILayout.LabelField("Blacklights light up objects with a neon paint material.", EditorStyles.miniLabel);
+                if (GUILayout.Button("Give the selected objects neon paint", EditorStyles.miniButton)) foreach (var g in Selection.gameObjects) Paint(g);
+            }
             Spreads();
             EditorGUILayout.BeginHorizontal();
             search = EditorGUILayout.TextField(search, EditorStyles.toolbarSearchField);
@@ -125,6 +130,32 @@ namespace LumaRig.EditorTools
             category = names[EditorGUILayout.Popup(Mathf.Max(0, names.IndexOf(category)), names.ToArray(), GUILayout.Width(140))];
             tile = GUILayout.HorizontalSlider(tile, 80, 220, GUILayout.Width(60));
             EditorGUILayout.EndHorizontal();
+        }
+
+        /// <summary>A neon material with the colour and picture the object had.</summary>
+        static void Paint(GameObject g)
+        {
+            var r = g.GetComponent<MeshRenderer>();
+            if (r == null || r.sharedMaterial == null || r.sharedMaterial.shader.name == "LumaRig/Neon Paint" || g.GetComponentInParent<LumaFixture>() != null) return;
+            var old = r.sharedMaterial; var m = new Material(Shader.Find("LumaRig/Neon Paint")) { enableInstancing = true };
+            if (old.HasProperty("_Color")) m.color = old.color;
+            if (old.HasProperty("_MainTex")) { m.mainTexture = old.mainTexture; m.mainTextureScale = old.mainTextureScale; m.mainTextureOffset = old.mainTextureOffset; }
+            LumaAssets.Folder(LumaAssets.Root + "/Materials");
+            AssetDatabase.CreateAsset(m, AssetDatabase.GenerateUniqueAssetPath(LumaAssets.Root + "/Materials/Neon " + old.name.Replace("/", " ") + ".mat"));
+            Undo.RecordObject(r, "Neon paint"); r.sharedMaterial = m;
+        }
+
+        /// <summary>The sixteen groups with the names they have on the desk in this scene.</summary>
+        static string[] GroupNames()
+        {
+            var desk = FindObjectOfType<LumaConsole>(); var list = new string[16];
+            for (int i = 0; i < 16; i++)
+            {
+                list[i] = (i + 1).ToString();
+                if (desk != null && i < desk.groupNames.Length && !string.IsNullOrEmpty(desk.groupNames[i])) list[i] += "  " + desk.groupNames[i].Replace("/", "-");
+                else if (i > 7 && (desk == null || !desk.large)) list[i] += "  (big desk)";
+            }
+            return list;
         }
 
         void FixtureGrid()
@@ -152,6 +183,12 @@ namespace LumaRig.EditorTools
         void Spreads()
         {
             var row = Selection.gameObjects.Select(g => g.GetComponent<LumaFixture>()).Where(f => f != null).OrderBy(f => f.transform.GetSiblingIndex()).ToList();
+            EditorGUILayout.BeginHorizontal();
+            GUI.enabled = row.Count > 0;
+            if (GUILayout.Button("Move selected lights here", EditorStyles.miniButton)) foreach (var f in row) { Undo.RecordObject(f, "Change group"); f.group = group; LumaSpawner.Save(f); }
+            GUI.enabled = true;
+            if (GUILayout.Button("Select this group", EditorStyles.miniButton)) Selection.objects = FindObjectsOfType<LumaFixture>().Where(f => f.group == group).Select(f => (Object)f.gameObject).ToArray();
+            EditorGUILayout.EndHorizontal();
             if (row.Count < 2) return;
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField("Spread " + row.Count + " selected fixtures", EditorStyles.boldLabel);
@@ -251,7 +288,15 @@ namespace LumaRig.EditorTools
             Step(waiting == 0, "Light blocking", waiting > 0 ? waiting + " fixtures do not know their surroundings yet, so their light passes through walls." : "Light stops at walls, floors and props. Fixtures you add or move are measured on their own; press the button after moving walls.", waiting > 0 ? "Measure now" : null, () => LightBlocking.Measure(true));
             if (waiting == 0 && GUILayout.Button("Measure walls again")) LightBlocking.Measure(true);
             LightBlocking.Auto = EditorGUILayout.ToggleLeft("Measure added and moved fixtures automatically", LightBlocking.Auto);
-            Step(FindObjectOfType<LumaConsole>() != null, "Console", "Synced lighting desk. Optional: fixtures also run without it.", "Add", () => Selection.activeGameObject = LumaSpawner.Console(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity).gameObject);
+            if (DemoBuilder.ArenaIsOld) Step(false, "Arena demo", "Brings it up to date: nine lasers, sixteen groups with the big desk, and number plates that match the groups. Only what is missing is added, and your own objects stay.", "Update this arena", DemoBuilder.UpdateArena);
+            var desk = FindObjectOfType<LumaConsole>();
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField((desk != null ? "\u2713  " : "\u25CB  ") + "Lighting desk", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(desk == null ? "Synced. Optional: fixtures also run without it." : "Switching the size keeps names, cues and settings.", EditorStyles.wordWrappedMiniLabel);
+            int size = GUILayout.Toolbar(desk == null ? -1 : desk.large ? 1 : 0, new[] { "Small, 8 groups (3.3 m)", "Big, 16 groups (4.9 m)" });
+            EditorGUILayout.EndVertical();
+            if (size >= 0 && desk == null) Selection.activeGameObject = LumaSpawner.Console(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity, null, size == 1).gameObject;
+            else if (size >= 0 && desk.large != (size == 1)) { Undo.RecordObject(desk, "Desk size"); desk.large = size == 1; ConsoleBuilder.Build(desk); }
             if (FindObjectOfType<LumaConsole>() != null)
             {
                 bool marked = FindObjectOfType<LumaStageArea>() != null;
@@ -271,7 +316,9 @@ namespace LumaRig.EditorTools
             if (GUILayout.Button("Add LED video wall")) Selection.activeGameObject = VideoSetup.AddWall(null, ViewPoint() + Vector3.up * 2.5f, Quaternion.identity, 8, 4.5f);
             string bloom = BloomSetup.Problem();
             Step(bloom == null, "Bloom", bloom ?? "The camera and the bloom volume find each other.", "Set up", BloomSetup.Fix);
-            Step(GameObject.Find("AudioLink") != null, "AudioLink", "Optional. Install it with the Creator Companion and add its prefab. Until then fixtures pulse at 120 BPM.", null, null);
+            var sound = AudioLevel.Find();
+            if (sound == null) Step(GameObject.Find("AudioLink") != null, "AudioLink", "Optional. Install it with the Creator Companion and add its prefab. Until then fixtures pulse at 120 BPM.", null, null);
+            else Step(AudioLevel.Good(sound), "Automatic sound level", AudioLevel.Good(sound) ? "Quiet and loud videos drive the lights equally. Nobody has to touch AudioLink's gain." : "AudioLink gives up on quiet videos, so the lights stay dark until someone turns its gain up. This lets it follow down to about 1% volume.", "Level the sound", () => AudioLevel.Set(sound));
             EditorGUILayout.Space(8);
             if (GUILayout.Button("Rebuild fixture models")) LumaSpawner.UpgradeScene();
             EditorGUILayout.Space(8);

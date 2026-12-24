@@ -59,7 +59,7 @@ namespace LumaRig.EditorTools
         public readonly List<int> tris = new List<int>();
 
         public Vector3 pivot;
-        public float part;      // 0 fixed, 1 pans, 2 pans and tilts, 3 tilts the opposite way, 4-8 mirrors and own pivots: see LRPart
+        public float part;      // 0 fixed, 1 pans, 2 pans and tilts, 3 tilts the opposite way, 4-9 mirrors, own pivots and drums: see LRPart
         public Finish finish = Finish.Coat;
         float lensIndex, lensType;
         Vector2 lensPos;
@@ -90,6 +90,16 @@ namespace LumaRig.EditorTools
         {
             verts.Add(p); normals.Add(Vector3.up); uv0.Add(a); uv1.Add(b); uv2.Add(c); uv3.Add(d);
             return verts.Count - 1;
+        }
+
+        /// <summary>Moves everything added since the mesh had this many points.</summary>
+        public void Move(int from, Vector3 offset, Quaternion turn)
+        {
+            for (int i = from; i < verts.Count; i++)
+            {
+                verts[i] = offset + turn * verts[i]; normals[i] = turn * normals[i];
+                Vector3 t = turn * new Vector3(uv3[i].x, uv3[i].y, uv3[i].z); uv3[i] = new Vector4(t.x, t.y, t.z, uv3[i].w); // travel of keys and faders
+            }
         }
 
         public void Tri(int a, int b, int c) { tris.Add(a); tris.Add(b); tris.Add(c); }

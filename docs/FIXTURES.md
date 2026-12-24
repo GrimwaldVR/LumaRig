@@ -20,7 +20,7 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Bee-Eye%20Head.jpg" height="150" alt="Bee-Eye Head: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Bee-Eye%20Head%20Light.jpg" height="150" alt="Bee-Eye Head: its light in a room"><br><b>Bee-Eye Head</b><br>19 separate pixel beams from one head<br><sub>19 beams, 5° wide, reaches 22 m</sub></td>
 </tr>
 <tr>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Mini%20Head.jpg" height="150" alt="Mini Head: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Mini%20Head%20Light.jpg" height="150" alt="Mini Head: its light in a room"><br><b>Mini Head</b><br>Small club mover<br><sub>1 beam, 8° wide, reaches 14 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Mini%20Head.jpg" height="150" alt="Mini Head: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Mini%20Head%20Light.jpg" height="150" alt="Mini Head: its light in a room"><br><b>Mini Head</b><br>Small and quick, jumps from spot to spot<br><sub>1 beam, 8° wide, reaches 14 m</sub></td>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Hybrid%20Head.jpg" height="150" alt="Hybrid Head: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Hybrid%20Head%20Light.jpg" height="150" alt="Hybrid Head: its light in a room"><br><b>Hybrid Head</b><br>Mid-size spot with a flower gobo<br><sub>1 beam, 22° wide, reaches 28 m</sub></td>
 </tr>
 <tr>
@@ -49,12 +49,12 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 
 <table>
 <tr>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Can.jpg" height="150" alt="PAR Can: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Can%20Light.jpg" height="150" alt="PAR Can: its light in a room"><br><b>PAR Can</b><br>Classic long-nose can<br><sub>1 beam, 24° wide, reaches 14 m</sub></td>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Flat%20LED%20PAR.jpg" height="150" alt="Flat LED PAR: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Flat%20LED%20PAR%20Light.jpg" height="150" alt="Flat LED PAR: its light in a room"><br><b>Flat LED PAR</b><br>Slim seven-lens PAR<br><sub>1 beam, 30° wide, reaches 12 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Can.jpg" height="150" alt="PAR Can: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Can%20Light.jpg" height="150" alt="PAR Can: its light in a room"><br><b>PAR Can</b><br>Long can, soft round pool of light<br><sub>1 beam, 24° wide, reaches 14 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Flat%20LED%20PAR.jpg" height="150" alt="Flat LED PAR: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Flat%20LED%20PAR%20Light.jpg" height="150" alt="Flat LED PAR: its light in a room"><br><b>Flat LED PAR</b><br>Slim LED version, a little wider<br><sub>1 beam, 30° wide, reaches 12 m</sub></td>
 </tr>
 <tr>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Fresnel.jpg" height="150" alt="Fresnel: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Fresnel%20Light.jpg" height="150" alt="Fresnel: its light in a room"><br><b>Fresnel</b><br>Soft theatre light with barn doors<br><sub>1 beam, 42° wide, reaches 12 m</sub></td>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Profile%20Spot.jpg" height="150" alt="Profile Spot: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Profile%20Spot%20Light.jpg" height="150" alt="Profile Spot: its light in a room"><br><b>Profile Spot</b><br>Hard-edged key light<br><sub>1 beam, 19° wide, reaches 18 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Fresnel.jpg" height="150" alt="Fresnel: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Fresnel%20Light.jpg" height="150" alt="Fresnel: its light in a room"><br><b>Fresnel</b><br>Wide pool without a visible edge, with barn doors<br><sub>1 beam, 42° wide, reaches 12 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Profile%20Spot.jpg" height="150" alt="Profile Spot: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Profile%20Spot%20Light.jpg" height="150" alt="Profile Spot: its light in a room"><br><b>Profile Spot</b><br>Sharp round edge, for faces and signs<br><sub>1 beam, 19° wide, reaches 18 m</sub></td>
 </tr>
 <tr>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Follow%20Spot.jpg" height="150" alt="Follow Spot: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Follow%20Spot%20Light.jpg" height="150" alt="Follow Spot: its light in a room"><br><b>Follow Spot</b><br>Tracks a player or an object<br><sub>1 beam, 7° wide, reaches 40 m</sub></td>
@@ -62,7 +62,7 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 </tr>
 <tr>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Bar.jpg" height="150" alt="PAR Bar: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Bar%20Light.jpg" height="150" alt="PAR Bar: its light in a room"><br><b>PAR Bar</b><br>Four PARs on one bar<br><sub>4 beams, 26° wide, reaches 12 m</sub></td>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Can%20Polished.jpg" height="150" alt="PAR Can Polished: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Can%20Polished%20Light.jpg" height="150" alt="PAR Can Polished: its light in a room"><br><b>PAR Can Polished</b><br>The chrome classic<br><sub>1 beam, 24° wide, reaches 14 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Can%20Polished.jpg" height="150" alt="PAR Can Polished: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/PAR%20Can%20Polished%20Light.jpg" height="150" alt="PAR Can Polished: its light in a room"><br><b>PAR Can Polished</b><br>The long can in chrome, a housing that shows<br><sub>1 beam, 24° wide, reaches 14 m</sub></td>
 </tr>
 <tr>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Short%20PAR.jpg" height="150" alt="Short PAR: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Short%20PAR%20Light.jpg" height="150" alt="Short PAR: its light in a room"><br><b>Short PAR</b><br>Compact can for low ceilings<br><sub>1 beam, 32° wide, reaches 10 m</sub></td>
@@ -82,15 +82,15 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 
 <table>
 <tr>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/LED%20Flood.jpg" height="150" alt="LED Flood: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/LED%20Flood%20Light.jpg" height="150" alt="LED Flood: its light in a room"><br><b>LED Flood</b><br>Square flood for walls and crowds<br><sub>1 beam, 80° wide, reaches 14 m</sub></td>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/City%20Flood.jpg" height="150" alt="City Flood: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/City%20Flood%20Light.jpg" height="150" alt="City Flood: its light in a room"><br><b>City Flood</b><br>Large outdoor double panel<br><sub>2 beams, 60° wide, reaches 30 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/LED%20Flood.jpg" height="150" alt="LED Flood: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/LED%20Flood%20Light.jpg" height="150" alt="LED Flood: its light in a room"><br><b>LED Flood</b><br>Wide and close, for walls and crowds<br><sub>1 beam, 80° wide, reaches 14 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/City%20Flood.jpg" height="150" alt="City Flood: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/City%20Flood%20Light.jpg" height="150" alt="City Flood: its light in a room"><br><b>City Flood</b><br>Narrower but far stronger, for buildings<br><sub>2 beams, 60° wide, reaches 30 m</sub></td>
 </tr>
 <tr>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Cyc%20Light.jpg" height="150" alt="Cyc Light: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Cyc%20Light%20Light.jpg" height="150" alt="Cyc Light: its light in a room"><br><b>Cyc Light</b><br>Even wash for backdrops<br><sub>1 beam, 95° wide, reaches 9 m</sub></td>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Wall%20Washer%20Bar.jpg" height="150" alt="Wall Washer Bar: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Wall%20Washer%20Bar%20Light.jpg" height="150" alt="Wall Washer Bar: its light in a room"><br><b>Wall Washer Bar</b><br>One metre of soft uplight<br><sub>12 beams, 50° wide, reaches 7 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Cyc%20Light.jpg" height="150" alt="Cyc Light: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Cyc%20Light%20Light.jpg" height="150" alt="Cyc Light: its light in a room"><br><b>Cyc Light</b><br>Hangs above a backdrop and lights it evenly<br><sub>1 beam, 95° wide, reaches 9 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Wall%20Washer%20Bar.jpg" height="150" alt="Wall Washer Bar: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Wall%20Washer%20Bar%20Light.jpg" height="150" alt="Wall Washer Bar: its light in a room"><br><b>Wall Washer Bar</b><br>Stands at a wall and paints it from below<br><sub>12 beams, 50° wide, reaches 7 m</sub></td>
 </tr>
 <tr>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Blacklight%20Bar.jpg" height="150" alt="Blacklight Bar: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Blacklight%20Bar%20Light.jpg" height="150" alt="Blacklight Bar: its light in a room"><br><b>Blacklight Bar</b><br>Deep violet wash<br><sub>6 beams, 65° wide, reaches 7 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Blacklight%20Bar.jpg" height="150" alt="Blacklight Bar: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Blacklight%20Bar%20Light.jpg" height="150" alt="Blacklight Bar: its light in a room"><br><b>Blacklight Bar</b><br>Hardly visible itself, makes neon paint glow<br><sub>6 beams, 65° wide, reaches 7 m</sub></td>
 <td valign="top" width="50%"></td>
 </tr>
 </table>

@@ -11,6 +11,8 @@ using VRC.SDKBase;
 [AddComponentMenu("LumaRig/Console")]
 public class LumaConsole : UdonSharpBehaviour
 {
+    [HideInInspector, Tooltip("Big desk: a fader wing for sixteen groups. Switch it in Tools > LumaRig > Setup.")] public bool large = false;
+
     [Header("Who may use it")]
     [Tooltip("Only the instance owner and the names below.")] public bool restricted = false;
     [Tooltip("VRChat display names.")] public string[] operators = new string[0];
@@ -22,16 +24,16 @@ public class LumaConsole : UdonSharpBehaviour
     [UdonSynced] public bool blackout = false;
     [UdonSynced, Range(0, 60), Tooltip("Seconds between automatic cues. 0 = manual.")] public float autoCueSeconds = 0;
 
-    [Header("Groups 0-7")]
-    [UdonSynced] public float[] groupLevel = new float[] { 1, 1, 1, 1, 1, 1, 1, 1 };
-    [UdonSynced] public float[] groupSpeed = new float[] { 1, 1, 1, 1, 1, 1, 1, 1 };
-    [UdonSynced, Tooltip("-1 keeps each fixture's own motion.")] public int[] groupMotion = new int[] { -1, -1, -1, -1, -1, -1, -1, -1 };
-    [UdonSynced, Tooltip("0 keeps each fixture's own effect.")] public int[] groupPixels = new int[8];
-    [UdonSynced, Tooltip("Palette entry, -1 to keep each fixture's own colour, or 101 for the video screen.")] public int[] groupColor = new int[] { -1, -1, -1, -1, -1, -1, -1, -1 };
+    [Header("Groups 0-15. The small desk shows 0-7, the big desk all of them")]
+    [UdonSynced] public float[] groupLevel = new float[] { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    [UdonSynced] public float[] groupSpeed = new float[] { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    [UdonSynced, Tooltip("-1 keeps each fixture's own motion.")] public int[] groupMotion = new int[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+    [UdonSynced, Tooltip("0 keeps each fixture's own effect.")] public int[] groupPixels = new int[16];
+    [UdonSynced, Tooltip("Palette entry, -1 to keep each fixture's own colour, or 101 for the video screen.")] public int[] groupColor = new int[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 
-    [UdonSynced, Tooltip("Colours picked on the colour sheet. Used by groups whose colour is 100.")] public Color[] groupCustom = new Color[8];
-    [UdonSynced, Tooltip("Names shown on the desk. Operators can change them in VRChat.")] public string[] groupNames = new string[] { "", "", "", "", "", "", "", "" };
-    [UdonSynced, Tooltip("Groups switched off with their On key. The fader keeps its place.")] public bool[] groupOff = new bool[8];
+    [UdonSynced, Tooltip("Colours picked on the colour sheet. Used by groups whose colour is 100.")] public Color[] groupCustom = new Color[16];
+    [UdonSynced, Tooltip("Names shown on the desk. Operators can change them in VRChat.")] public string[] groupNames = new string[] { "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "" };
+    [UdonSynced, Tooltip("Groups switched off with their On key. The fader keeps its place.")] public bool[] groupOff = new bool[16];
 
     public Color[] palette = new Color[]
     {
@@ -65,7 +67,9 @@ public class LumaConsole : UdonSharpBehaviour
     [HideInInspector] public InputField[] nameFields;
     [HideInInspector] public Text[] nameTexts;
     [HideInInspector] public Text personText;
+    [HideInInspector] public Text statusText;
 
+    private const int Groups = 16;
     private const int Custom = 100, Video = 101, Follow = 9; // colour numbers of a picked colour and of the video screen, motion number of following
     private int selected = -1; // group being edited, -1 = all. Local to whoever is operating.
     [UdonSynced] private int lastCue = -1;
@@ -89,31 +93,58 @@ public class LumaConsole : UdonSharpBehaviour
     private void Setup()
     {
         if (ready) return;
-        groupState = new Vector4[8];
-        groupTint = new Vector4[8];
-        groupDesk = new Vector4[8];
-        targets = new Vector4[8];
-        idTargets = VRCShader.PropertyToID("_UdonLRTargets");
+        groupState = new Vector4[Groups];
+        groupTint = new Vector4[Groups];
+        groupDesk = new Vector4[Groups];
+        targets = new Vector4[Groups];
         // VRChat only lets Udon write globals whose names start with _Udon.
         idMaster = VRCShader.PropertyToID("_UdonLRMaster");
-        idGroup = VRCShader.PropertyToID("_UdonLRGroup");
-        idTint = VRCShader.PropertyToID("_UdonLRGroupColor");
+        // The size of a global array stays for the whole session, also in the next world. Versions before 0.8.2 used eight entries,
+        // so the arrays of sixteen have names of their own.
+        idTargets = VRCShader.PropertyToID("_UdonLRGroupAim");
+        idGroup = VRCShader.PropertyToID("_UdonLRGroups");
+        idTint = VRCShader.PropertyToID("_UdonLRGroupTint");
         idTarget = VRCShader.PropertyToID("_UdonLRTarget");
         idLocal = VRCShader.PropertyToID("_UdonLRLocal");
         idClock = VRCShader.PropertyToID("_UdonLRClock");
         idConsole = VRCShader.PropertyToID("_UdonLRConsole");
-        idDesk = VRCShader.PropertyToID("_UdonLRDesk");
+        idDesk = VRCShader.PropertyToID("_UdonLRGroupDesk");
         idPress = VRCShader.PropertyToID("_UdonLRPress");
         ready = true;
     }
 
     public override void OnDeserialization() { Setup(); Push(); }
 
+    /// <summary>Consoles saved with eight groups get the other eight.</summary>
+    public void Grow()
+    {
+        int n = groupLevel.Length;
+        if (n >= Groups && groupNames.Length >= Groups) return;
+        float[] level = new float[Groups], rate = new float[Groups];
+        int[] motion = new int[Groups], pixels = new int[Groups], colour = new int[Groups];
+        Color[] custom = new Color[Groups];
+        string[] names = new string[Groups];
+        bool[] off = new bool[Groups];
+        for (int i = 0; i < Groups; i++)
+        {
+            level[i] = i < n ? groupLevel[i] : 1;
+            rate[i] = i < groupSpeed.Length ? groupSpeed[i] : 1;
+            motion[i] = i < groupMotion.Length ? groupMotion[i] : -1;
+            pixels[i] = i < groupPixels.Length ? groupPixels[i] : 0;
+            colour[i] = i < groupColor.Length ? groupColor[i] : -1;
+            custom[i] = i < groupCustom.Length ? groupCustom[i] : Color.black;
+            names[i] = i < groupNames.Length ? groupNames[i] : "";
+            off[i] = i < groupOff.Length && groupOff[i];
+        }
+        groupLevel = level; groupSpeed = rate; groupMotion = motion; groupPixels = pixels; groupColor = colour; groupCustom = custom; groupNames = names; groupOff = off;
+    }
+
     private void Push()
     {
+        Grow();
         VRCShader.SetGlobalVector(idMaster, new Vector4(1, blackout ? 0 : master, haze, strobe));
         if (panel == null) VRCShader.SetGlobalVector(idLocal, new Vector4(reduceStrobe ? 1 : 0, lowQuality ? 1 : 0, 0, 0));
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < Groups; i++)
         {
             groupState[i] = new Vector4(groupOff[i] ? 0 : groupLevel[i], groupMotion[i] + 1, groupSpeed[i], groupPixels[i]);
             groupDesk[i] = new Vector4(groupColor[i], groupMotion[i], groupPixels[i], groupSpeed[i]);
@@ -219,7 +250,7 @@ public class LumaConsole : UdonSharpBehaviour
         if (!followers) // w = -1 tells the shaders that the follower lights are off
         {
             mainTarget = new Vector4(0, 0, 0, -1);
-            for (int i = 0; i < 8; i++) targets[i] = mainTarget;
+            for (int i = 0; i < Groups; i++) targets[i] = mainTarget;
             VRCShader.SetGlobalVector(idTarget, mainTarget);
             VRCShader.SetGlobalVectorArray(idTargets, targets);
             return;
@@ -228,7 +259,7 @@ public class LumaConsole : UdonSharpBehaviour
         if (Utilities.IsValid(lead)) mainTarget = Glide(mainTarget, Chest(lead), amount);
         else if (followTarget != null) mainTarget = Glide(mainTarget, followTarget.position, amount);
         else mainTarget = Vector4.zero;
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < Groups; i++)
         {
             VRCPlayerApi person = StagePerson(i);
             if (Utilities.IsValid(person)) targets[i] = Glide(targets[i], Chest(person), amount);
@@ -283,8 +314,18 @@ public class LumaConsole : UdonSharpBehaviour
                 personText.text = "On stage: " + names;
             }
         }
+        if (statusText != null)
+        {
+            // everything that overrides the fixtures' own look, in plain words
+            string status = "";
+            if (blackout) status = "BLACKOUT";
+            if (lastCue >= 0 && lastCue < cueNames.Length) status += (status.Length > 0 ? "   " : "") + "CUE: " + cueNames[lastCue].ToUpper();
+            if (autoCueSeconds > 0) status += (status.Length > 0 ? "   " : "") + "AUTO CUE";
+            if (strobe > 0) status += (status.Length > 0 ? "   " : "") + "STROBE";
+            statusText.text = status;
+        }
         if (nameFields == null || nameTexts == null) return;
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < Groups; i++)
         {
             if (i < nameFields.Length && nameFields[i] != null && !nameFields[i].isFocused && nameFields[i].text != groupNames[i]) nameFields[i].text = groupNames[i];
             if (i >= nameTexts.Length || nameTexts[i] == null) continue;
@@ -322,7 +363,7 @@ public class LumaConsole : UdonSharpBehaviour
     {
         Setup();
         if (!MayOperate()) return;
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < Groups; i++)
         {
             if (selected >= 0 && selected != i) continue;
             groupColor[i] = Custom; groupCustom[i] = color;
@@ -358,7 +399,7 @@ public class LumaConsole : UdonSharpBehaviour
         if (cueNames.Length == 0) return;
         cue = cue % cueNames.Length;
         lastCue = cue;
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < Groups; i++)
         {
             groupColor[i] = i % 2 == 0 ? cueColorA[cue] : cueColorB[cue];
             if (groupMotion[i] != Follow) groupMotion[i] = cueMotion[cue]; // a cue never takes a light off the performer
@@ -367,6 +408,20 @@ public class LumaConsole : UdonSharpBehaviour
         }
         strobe = cueStrobe[cue];
         blackout = false;
+    }
+
+    /// <summary>The cue that is on, or -1.</summary>
+    public int ActiveCue() { return lastCue; }
+
+    // Fixtures get their own look back. Faders stay, and lights on a performer stay on them.
+    private void DropCue()
+    {
+        for (int i = 0; i < Groups; i++)
+        {
+            groupColor[i] = -1; groupSpeed[i] = 1; groupPixels[i] = 0;
+            if (groupMotion[i] != Follow) groupMotion[i] = -1;
+        }
+        strobe = 0; lastCue = -1; autoCueSeconds = 0;
     }
 
     /// <summary>Every button ends up here. Also callable from your own Udon scripts.</summary>
@@ -387,11 +442,12 @@ public class LumaConsole : UdonSharpBehaviour
         else if (action == "Blackout") blackout = !blackout;
         else if (action == "Strobe") strobe = strobe > 0 ? 0 : value;
         else if (action == "Cue") LoadCue(v);
+        else if (action == "CueOff") DropCue();
         else if (action == "AutoCue") { autoCueSeconds = autoCueSeconds > 0 ? 0 : value; nextCue = 0; }
         else if (action == "Toggle") groupOff[v] = !groupOff[v];
         else if (action == "Clear")
         {
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < Groups; i++)
             {
                 if (selected >= 0 && selected != i) continue;
                 groupLevel[i] = 1; groupSpeed[i] = 1; groupMotion[i] = -1; groupPixels[i] = 0; groupColor[i] = -1; groupOff[i] = false;
@@ -401,7 +457,7 @@ public class LumaConsole : UdonSharpBehaviour
         else if (action == "Follow") followers = !followers;
         else
         {
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < Groups; i++)
             {
                 if (selected >= 0 && selected != i) continue;
                 if (action == "Level") groupLevel[i] = Mathf.Clamp(groupLevel[i] + value, 0, 2);
@@ -421,9 +477,10 @@ public class LumaConsole : UdonSharpBehaviour
         VRCShader.SetGlobalVector(idPress, new Vector4(key, Time.timeSinceLevelLoad, 0, 0));
     }
 
-    /// <summary>Fader position 0-1. 0-7 groups, 8 master, 9 haze, 10 speed of the selected group, 11 strobe.</summary>
+    /// <summary>Fader position 0-1. 0-7 groups, 8 master, 9 haze, 10 speed of the selected group, 11 strobe, 108-115 groups 8-15.</summary>
     public float GetFader(int index)
     {
+        if (index >= 100) return Mathf.Clamp01(groupLevel[index - 100]);
         if (index < 8) return Mathf.Clamp01(groupLevel[index]);
         if (index == 8) return Mathf.Clamp01(master);
         if (index == 9) return Mathf.Clamp01(haze / 2);
@@ -435,10 +492,10 @@ public class LumaConsole : UdonSharpBehaviour
     public void SetFader(int index, float value, bool released)
     {
         if (!MayOperate()) return;
-        if (index < 8) { groupLevel[index] = value; if (value > 0) groupOff[index] = false; }
+        if (index < 8 || index >= 100) { int g = index % 100; groupLevel[g] = value; if (value > 0) groupOff[g] = false; }
         else if (index == 8) { master = value; blackout = false; }
         else if (index == 9) haze = value * 2;
-        else if (index == 10) { for (int i = 0; i < 8; i++) if (selected < 0 || selected == i) groupSpeed[i] = value * 3; }
+        else if (index == 10) { for (int i = 0; i < Groups; i++) if (selected < 0 || selected == i) groupSpeed[i] = value * 3; }
         else strobe = value < 0.03f ? 0 : value * 20;
         SendSoon(released);
     }

@@ -7,15 +7,24 @@ namespace LumaRig.EditorTools
     public static partial class Housings
     {
         // ---------------- scanners ----------------
-        /// <summary>Mirror on its small motor. The mirror turns half as far as the beam, as a real one does.</summary>
-        static void Mirror(FixtureDef d, Vector3 at, float w, float l, float mirrorPart, float beamPart, float radius)
+        /// <summary>
+        /// Mirror below its small motor. The mirror turns half as far as the beam, as a real one does.
+        /// The motor stays above the space the mirror turns in, and the glass sits in front of the shaft, so they never meet.
+        /// </summary>
+        /// <param name="roof">Height of the hood above the middle of the mirror.</param>
+        static void Mirror(FixtureDef d, Vector3 at, float w, float l, float roof, float mirrorPart, float beamPart, float radius)
         {
             var m = d.body;
+            const float front = 0.011f; // from the shaft to the glass
             var q = Quaternion.Euler(-45, 0, 0);
+            float low = l / 2 + 0.003f;
+            d.Move(0, Vector3.zero);
+            m.finish = F.Dark; m.Tube(at + Up * roof, at + Up * low, w * 0.24f, w * 0.22f, 18);
+            m.finish = F.Steel; m.Tube(at + Up * low, at, 0.004f, 0.004f, 10, false);
             d.Move(mirrorPart, at);
-            m.finish = F.Dark; m.RoundBox(at + q * V(0, 0.008f, 0), V(w * 1.04f, 0.007f, l * 1.03f), 0.002f, q);
-            m.RoundBox(at + q * V(0, 0.02f, 0), V(w * 0.35f, 0.02f, l * 0.3f), 0.004f, q);
-            m.finish = F.Bright.WithSpill(1.1f); m.RoundBox(at + q * V(0, 0.0025f, 0), V(w, 0.004f, l), 0.0015f, q);
+            m.finish = F.Dark; m.RoundBox(at + q * V(0, 0.004f - front, 0), V(w * 1.04f, 0.005f, l * 1.03f), 0.002f, q);
+            m.Tube(at - X * w * 0.16f, at + X * w * 0.16f, 0.0065f, 0.0065f, 12); // hinge
+            m.finish = F.Bright.WithSpill(1.1f); m.RoundBox(at + q * V(0, 0.0005f - front, 0), V(w, 0.004f, l), 0.0015f, q);
             d.Move(beamPart, at);
             d.Emit(at + Down * 0.012f, radius, null, null);
             m.finish = F.Coat;
@@ -74,10 +83,7 @@ namespace LumaRig.EditorTools
                 m.finish = F.Coat; m.Plate(V(s * 0.114f, y, 0), Z, Up, 0.009f, 0.003f, new Vector2(0.03f, -0.075f), new Vector2(0.1f, -0.06f), new Vector2(0.265f, 0.045f), new Vector2(0.268f, 0.102f), new Vector2(0.03f, 0.102f));
                 m.Screw(V(s * 0.1185f, y + 0.07f, 0.09f), X * s); m.Screw(V(s * 0.1185f, y + 0.08f, 0.24f), X * s);
             }
-            m.finish = F.Dark; m.Tube(V(0, y + 0.094f, 0.17f), V(0, y + 0.05f, 0.17f), 0.024f, 0.022f, 18);
-            m.finish = F.Steel; m.Tube(V(0, y + 0.05f, 0.17f), V(0, y + 0.018f, 0.17f), 0.006f, 0.006f, 10, false);
-            m.Cable(0.0035f, V(0.02f, y + 0.09f, 0.19f), V(0.04f, y + 0.05f, 0.2f), V(0.02f, y + 0.02f, 0.185f));
-            Mirror(d, V(0, y, 0.17f), 0.11f, 0.15f, 4, 2, 0.045f);
+            Mirror(d, V(0, y, 0.17f), 0.108f, 0.13f, 0.093f, 7, 5, 0.045f); // turns about itself, not about the clamp
             FaceFront(d);
             d.drop = 0.27f;
         }
@@ -117,7 +123,7 @@ namespace LumaRig.EditorTools
             }
             // rolling drum: eight long mirrors between two rims
             var axis = V(0, y - 0.05f, 0);
-            d.Move(2, axis);
+            d.Move(9, axis);
             for (int i = 0; i < 8; i++)
             {
                 var q = Quaternion.Euler(i * 45, 0, 0);
@@ -125,7 +131,7 @@ namespace LumaRig.EditorTools
             }
             m.finish = F.Dark; foreach (int s in new[] { -1, 1 }) m.Loft(axis + X * (s * w * 0.33f), X * s, 26, R(-0.002f, 0.0001f), R(-0.002f, 0.083f), R(0.006f, 0.083f), R(0.008f, 0.078f), R(0.008f, 0.0001f));
             m.finish = F.Coat;
-            d.Emit(axis + Down * 0.08f, 0.055f, null, null);
+            d.Move(2, axis); d.Emit(axis + Down * 0.08f, 0.055f, null, null);
             d.drop = 0.5f;
         }
 
@@ -133,7 +139,7 @@ namespace LumaRig.EditorTools
         {
             var m = d.body;
             Clamp(d, -0.25f, 0.25f);
-            const float y = -0.08f;
+            const float y = -0.08f, c = y - 0.115f; // c: height of lenses and mirrors
             m.RoundBox(V(0, y, 0), V(1.16f, 0.1f, 0.12f), 0.014f);
             m.finish = F.Trim; foreach (int s in new[] { -1, 1 }) m.RoundBox(V(s * 0.582f, y, 0), V(0.014f, 0.108f, 0.128f), 0.005f);
             m.finish = F.Seam; foreach (int s in new[] { -1, 1 }) m.Box(V(0, y + 0.012f, s * 0.06f), V(1.12f, 0.004f, 0.0014f));
@@ -142,17 +148,16 @@ namespace LumaRig.EditorTools
             for (int i = 0; i < 3; i++)
             {
                 float x = (i - 1) * 0.43f; d.Move(0, Vector3.zero);
-                m.finish = F.Coat; m.Loft(V(x, y - 0.1f, -0.14f), Z, 24, R(0, 0.0001f), R(0, 0.04f), R(0.01f, 0.048f), R(0.09f, 0.05f), R(0.11f, 0.044f), R(0.13f, 0.044f));
-                m.finish = F.Dark; for (int k = 0; k < 4; k++) m.Loft(V(x, y - 0.1f, -0.12f + k * 0.014f), Z, 22, R(0, 0.048f), R(0, 0.058f), R(0.005f, 0.058f), R(0.005f, 0.048f));
-                m.RoundBox(V(x, y - 0.055f, -0.07f), V(0.03f, 0.03f, 0.08f), 0.005f);
-                SideLens(d, V(x, y - 0.1f, -0.006f), Z, 0.033f);
-                m.RoundBox(V(x, y - 0.052f, 0.07f), V(0.13f, 0.01f, 0.15f), 0.004f);
-                foreach (int s in new[] { -1, 1 }) m.Plate(V(x + s * 0.062f, y - 0.05f, 0), Z, Up, 0.006f, 0.002f, new Vector2(-0.005f, -0.075f), new Vector2(0.03f, -0.07f), new Vector2(0.14f, -0.015f), new Vector2(0.144f, 0), new Vector2(-0.005f, 0));
-                m.finish = F.Dark; m.Tube(V(x, y - 0.056f, 0.075f), V(x, y - 0.078f, 0.075f), 0.016f, 0.015f, 14);
-                Mirror(d, V(x, y - 0.1f, 0.075f), 0.075f, 0.1f, i == 1 ? 8 : 7, i == 1 ? 6 : 5, 0.032f);
+                m.finish = F.Coat; m.Loft(V(x, c, -0.14f), Z, 24, R(0, 0.0001f), R(0, 0.04f), R(0.01f, 0.048f), R(0.09f, 0.05f), R(0.11f, 0.044f), R(0.13f, 0.044f));
+                m.finish = F.Dark; for (int k = 0; k < 4; k++) m.Loft(V(x, c, -0.12f + k * 0.014f), Z, 22, R(0, 0.048f), R(0, 0.058f), R(0.005f, 0.058f), R(0.005f, 0.048f));
+                m.RoundBox(V(x, y - 0.06f, -0.07f), V(0.03f, 0.04f, 0.08f), 0.005f);
+                SideLens(d, V(x, c, -0.006f), Z, 0.033f);
+                m.RoundBox(V(x, y - 0.052f, 0.07f), V(0.142f, 0.01f, 0.15f), 0.004f);
+                foreach (int s in new[] { -1, 1 }) m.Plate(V(x + s * 0.068f, y - 0.05f, 0), Z, Up, 0.006f, 0.002f, new Vector2(-0.005f, -0.09f), new Vector2(0.03f, -0.085f), new Vector2(0.14f, -0.015f), new Vector2(0.144f, 0), new Vector2(-0.005f, 0));
+                Mirror(d, V(x, c, 0.075f), 0.07f, 0.09f, 0.0585f, i == 1 ? 8 : 7, i == 1 ? 6 : 5, 0.032f);
             }
             FaceFront(d);
-            d.drop = 0.24f;
+            d.drop = 0.255f;
         }
 
         // ---------------- strobes ----------------

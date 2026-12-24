@@ -36,6 +36,20 @@ namespace LumaRig.EditorTools
         public float drop = 0.35f; // how far the housing hangs, used to stand it on a floor
 
         // ----- building blocks -----
+        /// <summary>Makes objects painted with LumaRig/Neon Paint glow.</summary>
+        public bool blacklight;
+
+        /// <summary>What sets this light apart, in numbers.</summary>
+        public string Facts
+        {
+            get
+            {
+                string wide = angle.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "\u00b0";
+                if (kind == LightKind.MirrorBall || kind == LightKind.Dots) return "Dots on every surface up to " + length.ToString("0") + " m";
+                if (kind == LightKind.Laser) return laser == LumaLaserPattern.Parallel ? beams + " parallel beams" : laser == LumaLaserPattern.Sheet || laser == LumaLaserPattern.TunnelSheet || laser == LumaLaserPattern.WaveSheet ? "Closed sheet, " + wide + " wide" : beams + " beams, " + wide + " spread";
+                return (emitters.Count > 1 ? emitters.Count + " beams, " : "") + wide + " wide, " + (softness <= 0.15f ? "sharp edge" : softness < 0.5f ? "clean edge" : "soft edge") + ", reaches " + length.ToString("0") + " m";
+            }
+        }
         public void Move(float part, Vector3 pivot) { body.part = part; body.pivot = pivot; }
 
         /// <summary>Adds a light source and its lens to the current part.</summary>
@@ -233,7 +247,7 @@ namespace LumaRig.EditorTools
                 H.Head(d, 0.165f, 0.25f, HeadStyle.Wash); d.angle = 38; d.length = 18; d.softness = 0.95f; d.intensity = 3; d.motion = LumaMotion.Sweep; });
             add("Moving Heads", "Bee-Eye Head", "19 separate pixel beams from one head", d => {
                 H.Head(d, 0.175f, 0.25f, HeadStyle.Pixel); d.angle = 5; d.length = 22; d.intensity = 0.45f; d.pixels = LumaPixelEffect.Wave; d.motion = LumaMotion.Ballyhoo; });
-            add("Moving Heads", "Mini Head", "Small club mover", d => {
+            add("Moving Heads", "Mini Head", "Small and quick, jumps from spot to spot", d => {
                 H.Head(d, 0.058f, 0.22f, HeadStyle.Beam); d.angle = 8; d.length = 14; d.motion = LumaMotion.Snap; d.speed = 0.5f; });
             add("Moving Heads", "Hybrid Head", "Mid-size spot with a flower gobo", d => {
                 H.Head(d, 0.12f, 0.48f, HeadStyle.Spot); d.angle = 22; d.length = 28; d.pattern = LumaPattern.Flower; d.spin = 0.12f; d.softness = 0.15f; d.intensity = 2.4f; d.motion = LumaMotion.Ballyhoo; });
@@ -249,25 +263,25 @@ namespace LumaRig.EditorTools
                 H.ScannerBar(d); d.angle = 8; d.length = 18; d.softness = 0.15f; d.pattern = LumaPattern.Flower; d.spin = 0.15f; d.intensity = 1.3f; d.motion = LumaMotion.FigureEight; d.speed = 0.2f; d.panSize = 50; d.tilt = 25; d.tiltSize = 25; });
 
             // ---------------- spotlights ----------------
-            add("Spotlights", "PAR Can", "Classic long-nose can", d => { H.ParCan(d, 0.1f, 0.36f); d.angle = 24; d.length = 14; d.softness = 0.7f; d.intensity = 2.4f; });
-            add("Spotlights", "Flat LED PAR", "Slim seven-lens PAR", d => { H.FlatPar(d, 0.125f); d.angle = 30; d.length = 12; d.softness = 0.8f; d.intensity = 2.4f; });
-            add("Spotlights", "Fresnel", "Soft theatre light with barn doors", d => { H.Fresnel(d); d.angle = 42; d.length = 12; d.softness = 1; d.intensity = 3; d.audio = 0; d.color = new Color(1, 0.82f, 0.6f); });
-            add("Spotlights", "Profile Spot", "Hard-edged key light", d => { H.Profile(d); d.angle = 19; d.length = 18; d.softness = 0.05f; d.intensity = 2; d.audio = 0; d.color = new Color(1, 0.9f, 0.76f); });
+            add("Spotlights", "PAR Can", "Long can, soft round pool of light", d => { H.ParCan(d, 0.1f, 0.36f); d.angle = 24; d.length = 14; d.softness = 0.7f; d.intensity = 2.4f; });
+            add("Spotlights", "Flat LED PAR", "Slim LED version, a little wider", d => { H.FlatPar(d, 0.125f); d.angle = 30; d.length = 12; d.softness = 0.8f; d.intensity = 2.4f; });
+            add("Spotlights", "Fresnel", "Wide pool without a visible edge, with barn doors", d => { H.Fresnel(d); d.angle = 42; d.length = 12; d.softness = 1; d.intensity = 3; d.audio = 0; d.color = new Color(1, 0.82f, 0.6f); });
+            add("Spotlights", "Profile Spot", "Sharp round edge, for faces and signs", d => { H.Profile(d); d.angle = 19; d.length = 18; d.softness = 0.05f; d.intensity = 2; d.audio = 0; d.color = new Color(1, 0.9f, 0.76f); });
             add("Spotlights", "Follow Spot", "Tracks a player or an object", d => { H.FollowSpot(d); d.angle = 7; d.length = 40; d.softness = 0.08f; d.intensity = 1.6f; d.audio = 0; d.motion = LumaMotion.FollowTarget; });
             add("Spotlights", "Pin Spot", "Tiny beam for mirror balls and tables", d => { H.PinSpot(d); d.angle = 4; d.length = 12; d.softness = 0.3f; d.intensity = 0.8f; d.audio = 0; });
             add("Spotlights", "PAR Bar", "Four PARs on one bar", d => {
                 H.ParBar(d); d.angle = 26; d.length = 12; d.softness = 0.8f; d.intensity = 1.6f; d.pixels = LumaPixelEffect.Chase; });
-            add("Spotlights", "PAR Can Polished", "The chrome classic", d => { H.ParCan(d, 0.1f, 0.36f); d.polish = 1; d.housing = new Color(0.8f, 0.8f, 0.82f); d.angle = 24; d.length = 14; d.softness = 0.7f; d.intensity = 2.4f; });
+            add("Spotlights", "PAR Can Polished", "The long can in chrome, a housing that shows", d => { H.ParCan(d, 0.1f, 0.36f); d.polish = 1; d.housing = new Color(0.8f, 0.8f, 0.82f); d.angle = 24; d.length = 14; d.softness = 0.7f; d.intensity = 2.4f; });
             add("Spotlights", "Short PAR", "Compact can for low ceilings", d => { H.ParCan(d, 0.085f, 0.2f); d.angle = 32; d.length = 10; d.softness = 0.8f; d.intensity = 2; });
             add("Spotlights", "Battery Uplight", "Wireless box for walls and tables", d => { H.Uplight(d); d.angle = 34; d.length = 7; d.softness = 1; d.haze = 0.5f; d.intensity = 2; d.audio = 0; });
 
             // ---------------- floods and washes ----------------
-            add("Floods", "LED Flood", "Square flood for walls and crowds", d => { H.Flood(d, 0.36f, 0.27f, 0.075f); d.angle = 80; d.length = 14; d.softness = 1; d.haze = 0.5f; d.intensity = 5; });
-            add("Floods", "City Flood", "Large outdoor double panel", d => {
+            add("Floods", "LED Flood", "Wide and close, for walls and crowds", d => { H.Flood(d, 0.36f, 0.27f, 0.075f); d.angle = 80; d.length = 14; d.softness = 1; d.haze = 0.5f; d.intensity = 5; });
+            add("Floods", "City Flood", "Narrower but far stronger, for buildings", d => {
                 H.CityFlood(d); d.angle = 60; d.length = 30; d.softness = 1; d.haze = 0.8f; d.intensity = 7; });
-            add("Floods", "Cyc Light", "Even wash for backdrops", d => { H.CycLight(d); d.angle = 95; d.length = 9; d.softness = 1; d.haze = 0.25f; d.intensity = 5; d.audio = 0; d.tilt = 35; });
-            add("Floods", "Wall Washer Bar", "One metre of soft uplight", d => { H.Bar(d, 1, 12, 0.03f, 0.09f); d.angle = 50; d.length = 7; d.softness = 1; d.haze = 0.5f; d.intensity = 0.5f; d.audio = 0; });
-            add("Floods", "Blacklight Bar", "Deep violet wash", d => { H.Bar(d, 1, 6, 0.036f, 0.09f); d.angle = 65; d.length = 7; d.softness = 1; d.haze = 0.3f; d.intensity = 1.1f; d.audio = 0; d.color = new Color(0.3f, 0.05f, 1); });
+            add("Floods", "Cyc Light", "Hangs above a backdrop and lights it evenly", d => { H.CycLight(d); d.angle = 95; d.length = 9; d.softness = 1; d.haze = 0.25f; d.intensity = 5; d.audio = 0; d.tilt = 35; });
+            add("Floods", "Wall Washer Bar", "Stands at a wall and paints it from below", d => { H.Bar(d, 1, 12, 0.03f, 0.09f); d.angle = 50; d.length = 7; d.softness = 1; d.haze = 0.5f; d.intensity = 0.5f; d.audio = 0; });
+            add("Floods", "Blacklight Bar", "Hardly visible itself, makes neon paint glow", d => { H.Bar(d, 1, 6, 0.036f, 0.09f); d.angle = 65; d.length = 7; d.softness = 1; d.haze = 0.08f; d.intensity = 1.1f; d.audio = 0; d.color = new Color(0.3f, 0.05f, 1); d.blacklight = true; });
 
             // ---------------- bars and pixels ----------------
             add("Bars and Pixels", "Pixel Beam Bar", "Ten needles, each a pixel", d => { H.Bar(d, 1, 10, 0.036f, 0.12f, true); d.angle = 3; d.length = 18; d.softness = 0.3f; d.intensity = 0.6f; d.pixels = LumaPixelEffect.CentreOut; });

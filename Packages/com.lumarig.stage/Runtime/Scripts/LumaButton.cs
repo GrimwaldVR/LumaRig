@@ -8,16 +8,19 @@ public class LumaButton : UdonSharpBehaviour
 {
     public LumaConsole console;
     [Tooltip("Set for buttons of the personal settings panel.")] public LumaPanel panel;
-    [Tooltip("Master, Haze, Blackout, Strobe, Cue, AutoCue, Follow, Perform, Select, Toggle, Clear, Level, Speed, Color, Motion, Pixels, ReduceStrobe, LowQuality. Panel only: Quality, Mirrors, HazeDetail, Reset")]
+    [Tooltip("Set for the keys next to a single light.")] public LumaBooth booth;
+    [Tooltip("Master, Haze, Blackout, Strobe, Cue, AutoCue, Follow, Perform, Select, Toggle, Clear, Level, Speed, Color, Motion, Pixels, ReduceStrobe, LowQuality. Panel only: Quality, Mirrors, HazeDetail, Reset. Booth only: Dimmer, Brighter, Colour")]
     public string action = "Blackout";
     public float value = 0;
     [HideInInspector] public int keyId = -1;
 
     public override void Interact()
     {
+        if (booth != null) { booth.Press(action, keyId); return; }
         if (panel != null) { panel.Flash(keyId); panel.Press(action, value); return; }
         if (console == null) return;
         console.Flash(keyId);
-        console.Press(action, value);
+        if (action == "Cue" && console.ActiveCue() == Mathf.RoundToInt(value)) console.Press("CueOff", 0); // a second press turns it off
+        else console.Press(action, value);
     }
 }

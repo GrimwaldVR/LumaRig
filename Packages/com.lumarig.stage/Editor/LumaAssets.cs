@@ -9,7 +9,7 @@ namespace LumaRig.EditorTools
     public static class LumaAssets
     {
         public const string Root = "Assets/LumaRig";
-        const string Version = "0.8.1", VersionFile = Root + "/Meshes/version.txt";
+        const string Version = "0.8.2", VersionFile = Root + "/Meshes/version.txt";
 
         /// <summary>True when the generated meshes were made by an older LumaRig.</summary>
         public static bool Outdated { get { return AssetDatabase.IsValidFolder(Root + "/Meshes") && (!File.Exists(VersionFile) || File.ReadAllText(VersionFile) != Version); } }
@@ -39,6 +39,9 @@ namespace LumaRig.EditorTools
         public static Material Beam { get { return Material("LumaRig/Beam", "Luma Beam"); } }
         /// <summary>Second material of every beam: its light on objects.</summary>
         public static Material BeamSurface { get { return Material("LumaRig/Beam Surface", "Luma Beam Surface"); } }
+        /// <summary>Takes the place of BeamSurface on blacklights: hardly any light, but neon paint glows in it.</summary>
+        public static Material Blacklight { get { return Material("LumaRig/Blacklight Surface", "Luma Blacklight Surface"); } }
+        public static Material Neon(string name, Color color) { return Material("LumaRig/Neon Paint", "Luma Neon " + name, m => m.color = color); }
         public static Material Laser { get { return Material("LumaRig/Laser", "Luma Laser"); } }
         public static Material Dots { get { return Material("LumaRig/Dots", "Luma Dots"); } }
         public static Material Body { get { return Material("LumaRig/Fixture Body", "Luma Body"); } }

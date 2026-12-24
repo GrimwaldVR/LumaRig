@@ -59,5 +59,29 @@ namespace LumaRig.EditorTools
             Undo.RegisterCreatedObjectUndo(root, "Settings panel");
             UdonSharpEditorUtility.CopyProxyToUdon(panel);
         }
+
+        /// <summary>Keys on the name plates of a row of single lights: dimmer, brighter, colour. One mesh for the row.</summary>
+        /// <param name="plates">Middle of the keys on every plate, in the space of the row.</param>
+        /// <param name="firstKey">Numbers from 1000 up, so they never match a key elsewhere.</param>
+        public static void BuildBooths(Transform row, string name, System.Collections.Generic.IList<LumaFixture> lights, System.Collections.Generic.IList<Vector3> plates, Quaternion facing, Labels labels, int firstKey)
+        {
+            // the plate looks along -Z of facing; keys are built on a surface that looks up
+            var j = new Job { root = row, labels = labels, keys = firstKey, tilt = facing * Quaternion.Euler(-90, 0, 0) };
+            j.m.tag = Vector4.zero; var before = labels.space; labels.space = row;
+            for (int i = 0; i < lights.Count; i++)
+            {
+                j.origin = plates[i];
+                var g = new GameObject("Try " + lights[i].name); g.transform.SetParent(row, false); g.transform.localPosition = plates[i];
+                j.booth = g.AddUdonSharpComponent<LumaBooth>(); j.booth.fixture = lights[i];
+                UdonSharpEditorUtility.CopyProxyToUdon(j.booth);
+                for (int k = 0; k < 3; k++) Key(j, (k - 1) * 0.466f, 0, 0.44f, 0.12f, Actions[19 + k], 19 + k, 0, k == 0 ? Amber : k == 1 ? White : Violet);
+            }
+            labels.space = before;
+            var view = new GameObject("Keys");
+            view.transform.SetParent(row, false);
+            view.layer = 1; // does not block light, like the plates
+            view.AddComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh(name, () => j.m.ToMesh(name, null), true);
+            view.AddComponent<MeshRenderer>().sharedMaterial = LumaAssets.Console;
+        }
     }
 }

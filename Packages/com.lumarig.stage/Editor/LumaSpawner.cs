@@ -39,7 +39,7 @@ namespace LumaRig.EditorTools
 
         static void LightMaterials(Renderer light, FixtureDef d)
         {
-            if (d.kind == LightKind.Beam || d.kind == LightKind.MirrorBall) light.sharedMaterials = new[] { LumaAssets.BeamSurface, LumaAssets.Beam };
+            if (d.kind == LightKind.Beam || d.kind == LightKind.MirrorBall) light.sharedMaterials = new[] { d.blacklight ? LumaAssets.Blacklight : LumaAssets.BeamSurface, LumaAssets.Beam };
         }
 
         /// <summary>
@@ -262,14 +262,15 @@ namespace LumaRig.EditorTools
         }
 
         // ---------------- console ----------------
-        public static LumaConsole Console(Transform parent, Vector3 pos, Quaternion rot, string[] names = null)
+        public static LumaConsole Console(Transform parent, Vector3 pos, Quaternion rot, string[] names = null, bool large = false)
         {
             var go = new GameObject("LumaRig Console");
             Undo.RegisterCreatedObjectUndo(go, "Add console");
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.localPosition = pos; go.transform.localRotation = rot;
             var c = go.AddUdonSharpComponent<LumaConsole>();
-            if (names != null) for (int i = 0; i < names.Length && i < 8; i++) c.groupNames[i] = names[i];
+            c.large = large;
+            if (names != null) for (int i = 0; i < names.Length && i < 16; i++) c.groupNames[i] = names[i];
             UdonSharpEditorUtility.CopyProxyToUdon(c);
             ConsoleBuilder.Build(c);
             ConnectAreas();

@@ -35,6 +35,18 @@ namespace LumaRig.EditorTools
             GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             return g;
         }
+        /// <summary>Invisible walls around an open floor, so nobody walks off it.</summary>
+        static void Fence(Transform root, Vector3 middle, float width, float length)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                bool side = i < 2; float s = i % 2 == 0 ? -1 : 1;
+                var g = new GameObject("Fence", typeof(BoxCollider));
+                g.transform.SetParent(root, false);
+                g.transform.localPosition = middle + new Vector3(side ? s * (width / 2 + 0.3f) : 0, 10, side ? 0 : s * (length / 2 + 0.3f));
+                g.GetComponent<BoxCollider>().size = side ? new Vector3(1, 21, length + 2) : new Vector3(width + 2, 21, 1);
+            }
+        }
         static Material Floor { get { return LumaAssets.Plain("Floor", new Color(0.2f, 0.2f, 0.21f), 0.72f); } }
         static Material Wall { get { return LumaAssets.Plain("Wall", new Color(0.24f, 0.24f, 0.26f), 0.2f); } }
         static Material Deck { get { return LumaAssets.Plain("Deck", new Color(0.11f, 0.11f, 0.12f), 0.45f); } }
@@ -71,6 +83,7 @@ namespace LumaRig.EditorTools
 
             // building
             Block(root, "Floor", new Vector3(0, -0.05f, -4), new Vector3(44, 0.1f, 44), Floor);
+            Fence(root, new Vector3(0, 0, -4), 44, 44);
             Block(root, "Back wall", new Vector3(0, 6, 12.2f), new Vector3(44, 12, 0.3f), Wall);
             Block(root, "Stage", new Vector3(0, top / 2, 5), new Vector3(17, top, 10), Deck);
             Block(root, "Stage edge light", new Vector3(0, top - 0.06f, -0.015f), new Vector3(17, 0.03f, 0.03f), Glow);
@@ -166,6 +179,7 @@ namespace LumaRig.EditorTools
             const float width = bay * 8 + 2;
             float length = rows.Count * aisle;
             Block(root, "Floor", new Vector3(0, -0.05f, length / 2 - aisle / 2), new Vector3(width + 8, 0.1f, length + 6), Floor);
+            Fence(root, new Vector3(0, 0, length / 2 - aisle / 2), width + 8, length + 6);
             var labels = new Labels(root);
 
             for (int r = 0; r < rows.Count; r++)
@@ -183,6 +197,7 @@ namespace LumaRig.EditorTools
                 for (int i = 0; i < 2; i++) Truss(line, LumaTrussShape.Tower, LumaTrussProfile.Triangle, new Vector3((i == 0 ? -1 : 1) * (w / 2 + 0.2f), 0, 0.7f), 4, height + 0.15f, 4);
                 labels.Add(line.name.TrimEnd(' ', '2').ToUpper(), new Vector3(0, 4.45f, z + 2.5f), Quaternion.identity, 9, 0.7f, new Color(0.8f, 0.9f, 1));
 
+                var lights = new List<LumaFixture>(); var plates = new List<Vector3>(); var face = Quaternion.Euler(35, 0, 0);
                 for (int i = 0; i < row.Count; i++)
                 {
                     var d = row[i];
@@ -197,32 +212,86 @@ namespace LumaRig.EditorTools
                     else if (d.motion == LumaMotion.Still || d.motion == LumaMotion.FollowTarget) { f.tilt = -24; f.motion = LumaMotion.Still; }
                     f.panSize = Mathf.Min(f.panSize, 30); f.tiltSize = Mathf.Min(f.tiltSize, 16);
                     if (f.motion == LumaMotion.Snap) f.speed = 0.4f;
-                    if (Colors.ContainsKey(d.category) && d.color.r > 0.98f && d.color.g > 0.98f) f.color = Colors[d.category][i % Colors[d.category].Length];
+                    // one colour per row: what differs is the shape of the light. Visitors change the colour with a key.
+                    Color shared;
+                    if (Colors.TryGetValue(d.category, out shared) && !d.blacklight) f.color = shared;
+                    AtWork(line, d, f, x);
                     LumaSpawner.Save(f);
 
                     // the housing should be seen as well as its light
                     foreach (var part in f.renderers) if (part.name.StartsWith("Body")) part.sharedMaterial = LumaAssets.BodyShowcase;
-                    Block(line, "Backlight", new Vector3(x, 2.45f, 2.5f), new Vector3(bay - 0.35f, 2.6f, 0.03f), Backlight);
+                    Block(line, "Backlight", new Vector3(x, 2.45f, 2.5f), new Vector3(bay - 0.35f, 2.6f, 0.03f), d.blacklight ? Deck : d.category == "Spotlights" || d.category == "Floods" || d.id == "Water Projector" || d.id == "Moonflower" ? Canvas : Backlight);
 
                     // name plate
-                    var plate = Block(line, "Plate", new Vector3(x, 0.95f, -0.62f), new Vector3(1.5f, 0.44f, 0.03f), Deck);
+                    var plate = Block(line, "Plate", new Vector3(x, 0.95f, -0.62f), new Vector3(1.5f, 0.72f, 0.03f), Deck);
                     plate.transform.localRotation = Quaternion.Euler(35, 0, 0);
                     plate.layer = 1; // TransparentFX: does not block light
                     Block(line, "Plate post", new Vector3(x, 0.45f, -0.58f), new Vector3(0.06f, 0.9f, 0.06f), LumaAssets.Dark).layer = 1;
-                    var face = Quaternion.Euler(35, 0, 0);
-                    labels.Add(d.name, new Vector3(x, 0.95f, z - 0.62f) + face * new Vector3(0, 0.08f, -0.018f), face, 1.38f, 0.17f, Color.white);
-                    labels.Add(d.hint, new Vector3(x, 0.95f, z - 0.62f) + face * new Vector3(0, -0.095f, -0.018f), face, 1.38f, 0.13f, new Color(0.6f, 0.72f, 0.85f));
+                    labels.Add(d.name, new Vector3(x, 0.95f, z - 0.62f) + face * new Vector3(0, 0.255f, -0.018f), face, 1.38f, 0.15f, Color.white);
+                    labels.Add(d.hint, new Vector3(x, 0.95f, z - 0.62f) + face * new Vector3(0, 0.115f, -0.018f), face, 1.38f, 0.11f, new Color(0.88f, 0.91f, 0.96f));
+                    labels.Add(d.Facts, new Vector3(x, 0.95f, z - 0.62f) + face * new Vector3(0, -0.01f, -0.018f), face, 1.38f, 0.075f, new Color(0.35f, 0.8f, 1));
+                    lights.Add(f); plates.Add(new Vector3(x, 0.95f, -0.62f) + face * new Vector3(0, -0.225f, -0.016f));
                 }
+                ConsoleBuilder.BuildBooths(line, "Showcase Keys " + (r + 1), lights, plates, face, labels, 1000 + r * 24);
             }
             labels.Bake("Showcase Labels");
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(-14.5f, 0, -3), Quaternion.identity);
             LightBlocking.Measure(true);
             Selection.activeGameObject = root.gameObject;
         }
-        static readonly Dictionary<string, Color[]> Colors = new Dictionary<string, Color[]>
+        static readonly Dictionary<string, Color> Colors = new Dictionary<string, Color> { { "Moving Heads", Cyan }, { "Spotlights", new Color(1, 0.8f, 0.55f) }, { "Floods", Orange }, { "Bars and Pixels", Pink }, { "Effects and Spinners", Violet } };
+        static Material Canvas { get { return LumaAssets.Plain("Canvas", new Color(0.5f, 0.5f, 0.52f), 0.05f, new Color(0.05f, 0.05f, 0.055f)); } }
+
+        /// <summary>Shows a light doing what it is made for: at a wall, on a figure, over neon paint.</summary>
+        static void AtWork(Transform line, FixtureDef d, LumaFixture f, float x)
         {
-            { "Moving Heads", new[] { Cyan, Pink, Violet, Orange, Blue } }, { "Spotlights", new[] { Warm, Blue, Pink, Cyan } }, { "Floods", new[] { Blue, Pink, Cyan } },
-            { "Bars and Pixels", new[] { Orange, Cyan, Pink, Violet } }, { "Effects and Spinners", new[] { Cyan, Pink, Violet, Orange } }
-        };
+            var t = f.transform;
+            switch (d.id)
+            {
+                case "PAR Can": case "Flat LED PAR": case "Fresnel": case "Profile Spot": case "PAR Bar": case "PAR Can Polished": case "Short PAR":
+                case "LED Flood": case "City Flood": case "Cyc Light": case "Moonflower": case "Water Projector":
+                    // onto the wall, where width and edge show side by side
+                    f.tilt = -45; f.angle = Mathf.Min(d.angle, 80); f.pan = 0; f.haze *= 0.5f;
+                    break;
+                case "Wall Washer Bar": case "Battery Uplight":
+                    t.localPosition = new Vector3(x, 0.01f, 1.95f); t.localRotation = Quaternion.Euler(0, 0, 180); f.tilt = -14; f.haze *= 0.5f;
+                    break;
+                case "Follow Spot":
+                    f.tilt = -29; f.angle = 14;
+                    var person = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    person.name = "Figure"; person.transform.SetParent(line, false);
+                    person.transform.localPosition = new Vector3(x, 0.88f, 1.9f); person.transform.localScale = new Vector3(0.45f, 0.88f, 0.45f);
+                    person.GetComponent<MeshRenderer>().sharedMaterial = Canvas;
+                    break;
+                case "Pin Spot":
+                    f.tilt = -26;
+                    Block(line, "Pedestal", new Vector3(x, 0.5f, 1.9f), new Vector3(0.36f, 1, 0.36f), Canvas);
+                    break;
+                case "Blacklight Bar":
+                    f.tilt = -45;
+                    NeonArt(line, new Vector3(x, 1.4f, 2.47f));
+                    break;
+            }
+        }
+
+        /// <summary>Shapes in neon paint on the wall, dull until a blacklight hits them.</summary>
+        static void NeonArt(Transform line, Vector3 at)
+        {
+            System.Action<string, Color, Vector2, System.Action<MeshKit>> paint = (name, color, place, draw) =>
+            {
+                var g = new GameObject("Neon " + name); g.transform.SetParent(line, false); g.transform.localPosition = at + (Vector3)place;
+                g.AddComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh("Neon " + name, () => { var m = new MeshKit(); draw(m); return m.ToMesh("Neon " + name, null); });
+                g.AddComponent<MeshRenderer>().sharedMaterial = LumaAssets.Neon(name, color);
+            };
+            paint("Ring", new Color(1, 0.08f, 0.6f), new Vector2(-0.6f, 0.45f), m => { var p = new Vector3[40]; for (int i = 0; i < 40; i++) { float a = i * Mathf.PI / 20; p[i] = new Vector3(Mathf.Cos(a) * 0.34f, Mathf.Sin(a) * 0.34f, 0); } m.Sweep(p, 0.026f, 10, true); });
+            paint("Star", new Color(0.95f, 1, 0.05f), new Vector2(0.55f, 0.4f), m =>
+            {
+                var p = new Vector3[11]; var t = new int[30]; p[10] = Vector3.zero;
+                for (int i = 0; i < 10; i++) { float a = Mathf.PI / 2 + i * Mathf.PI / 5, l = i % 2 == 0 ? 0.4f : 0.16f; p[i] = new Vector3(Mathf.Cos(a) * l, Mathf.Sin(a) * l, 0); t[i * 3] = 10; t[i * 3 + 1] = i; t[i * 3 + 2] = (i + 1) % 10; }
+                m.Flat(p, t, Vector3.back);
+            });
+            paint("Wave", new Color(0.1f, 1, 0.25f), new Vector2(0, -0.4f), m => { var p = new Vector3[60]; for (int i = 0; i < 60; i++) p[i] = new Vector3(-1.05f + i * 2.1f / 59, Mathf.Sin(i * 0.42f) * 0.14f, 0); m.Sweep(p, 0.024f, 10, false); });
+            paint("Line", new Color(1, 0.4f, 0.02f), new Vector2(0, -0.72f), m => m.Tube(new Vector3(-1.05f, 0, 0), new Vector3(1.05f, 0, 0), 0.022f, 0.022f, 10));
+        }
     }
 }

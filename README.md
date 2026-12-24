@@ -25,8 +25,9 @@
 
 - **62 fixtures:** moving heads, spots, floods, pixel bars, blinders, strobes, scanners, lasers, mirror balls and more.
 - **Beams that belong to the world:** they stop at walls and floors from every side, and light up avatars in their own colour.
+- **Blacklight and neon paint:** paint walls, props or clothes, and they glow only where the blacklight hits them.
 - **Truss builder:** straight runs, towers, arches, circles and stage roofs. Pick a shape, set the size, and hang a whole row of lights at once. Every light and truss has a picture in the window.
-- **Lighting desk:** eight groups, faders, cues, a colour sheet and live screens, synced for everyone. Keys are sized for VR hands.
+- **Lighting desk:** two sizes, for eight or sixteen groups, with faders, cues, a colour sheet and live screens, synced for everyone. Keys are sized for VR hands.
 - **Performer tracking:** mark your stage, and follow spots track whoever is on it.
 - **Colours from the video:** lights follow whatever plays on the screen, each one the spot nearest to it.
 - **AudioLink:** every light can follow a band, with delays that send the beat across a truss. Works without AudioLink too, at a stand-in 120 BPM.
@@ -36,6 +37,8 @@
 |---|---|
 | ![VRChat lighting desk with faders, cues and live screens](docs/images/console.jpg) | ![On stage](docs/images/stage-close.jpg) |
 | ![Side of the desk](docs/images/console-side.jpg) | ![Settings panel](docs/images/panel.jpg) |
+
+![Big VRChat lighting desk with a fader wing and sixteen groups](docs/images/console-big.jpg)
 
 ### Venues to learn from
 
