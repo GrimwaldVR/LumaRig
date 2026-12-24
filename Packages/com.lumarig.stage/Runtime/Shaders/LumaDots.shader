@@ -74,7 +74,7 @@ Shader "LumaRig/Dots"
                 if (i.rainbow > 0.5) c = LRHue(LRHash2(cell + 1.3)) * dot(c, 0.33) * 2;
                 dot1 *= fade;
                 if (dot1 < 0.002) discard;
-                float3 n = LRSurfaceNormal(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
+                float3 n = LRSurfaceNormal(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz, 12);
                 n *= dot(n, rd) > 0 ? -1 : 1;
                 c *= dot1 * _Bright * LRLitSurface(l + i.src.xyz, i.block) * smoothstep(-0.15, 0.1, dot(n, -l) / dist); // only surfaces that face the ball
                 return float4(c * 0.25, 1 + min(dot(c, 0.33) * 3, 10));

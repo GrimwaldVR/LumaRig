@@ -115,11 +115,13 @@ The whole desk is one mesh and one material, and its labels are a second one. Ke
 
 **Setup > Settings panel** adds a board where every visitor sets the lights for themselves: brightness of all lights, beams, surface light, lasers, mirror balls, fixtures and bloom, plus quality, less strobe, haze detail and lights in mirrors. Nobody else sees the change, and VRChat remembers it for the next visit. The values on the LumaPanel component are what new visitors start with. Use one panel per world.
 
-Quality sets how many haze samples a beam may take: Low 3, Medium 4, High 6, Ultra 20 (patterned beams take 1.6 times as many). Low to High also save on beams that are hardly visible, which matters most when you stand between the lights. Low drops the haze detail. **Ultra is extremely heavy** and meant for recording videos on your own.
+Quality sets how small the beams are drawn before they are laid over the picture (Low a quarter of the width, Medium a third, High two fifths, Ultra half) and how many haze samples they take. Low drops the haze detail. **Ultra is extremely heavy** and meant for recording videos on your own.
 
 **Setup > Bloom** says what is missing for bloom to show in VRChat and sets it up.
 
 ## Performance
+
+**LumaRig Fast Haze (keep)** comes into the scene with your first fixture; Setup adds it to older scenes. It draws all beams together at a smaller size and lays them over the picture once, with clean edges around people and props. Without it, someone who stands between the lights looks through dozens of full-size layers. It works in play mode and in VRChat, in mirrors and cameras too. The Scene view keeps drawing beams one by one.
 
 Fixtures and trusses switch to models with about half the triangles at a distance. Blinders, tubes and panels throw one combined cone instead of one per lamp, and plain beams take fewer samples where it does not show. For a dark venue, use the depth light from Setup and turn off the shadows of your sun light: a shadow-casting sun draws every fixture once more.
 
@@ -135,7 +137,7 @@ Open `Editor/FixtureLibrary.cs` and copy an entry. Housings live in `Editor/Hous
 
 - One instanced draw call per fixture type for housings and one for light, if they share a material.
 - Movement, colour, audio and strobe run in the shaders. A fixture runs no Udon after Start.
-- Each beam pixel solves the cone exactly, takes a few haze samples up to the scene depth (up to 6 on High), then lights the surface it hits. The light on surfaces only costs something where a beam really meets one. Change **Haze samples** on the `Luma Beam` material to trade quality for speed.
+- Each beam pixel solves the cone exactly, takes a few haze samples up to the scene depth, then lights the surface it hits. The light on surfaces only costs something where a beam really meets one. Change **Haze samples** on the `Luma Beam` material to trade quality for speed.
 - The cost is overdraw: many wide floods facing the player are the expensive case.
 
 ## Limits

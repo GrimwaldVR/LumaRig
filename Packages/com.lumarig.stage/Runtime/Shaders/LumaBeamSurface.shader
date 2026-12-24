@@ -9,11 +9,11 @@ Shader "LumaRig/Beam Surface"
     }
     SubShader
     {
-        Tags { "Queue"="Transparent+80" "RenderType"="Transparent" "IgnoreProjector"="True" "DisableBatching"="True" }
+        Tags { "Queue"="Transparent+102" "RenderType"="Transparent" "IgnoreProjector"="True" "DisableBatching"="True" }
         Pass
         {
             Blend DstColor One, Zero One // picture * light + picture
-            ZWrite Off ZTest GEqual Cull Front // only where something stands in front of the far side of the beam
+            ZWrite Off ZTest Always Cull Front
 
             CGPROGRAM
             #pragma vertex vert
@@ -28,8 +28,8 @@ Shader "LumaRig/Beam Surface"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 eye = _WorldSpaceCameraPos, rd = normalize(i.world - eye);
-                float scene = LRSceneDistance(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
-                if (scene > 9000) discard;
+                float scene = LRSceneDistance(LRAt(i), mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
+                if (scene > length(i.world - eye) + 0.05) discard; // nothing stands in the beam here
                 return float4(min(SurfaceLight(i, rd, eye + rd * scene) * _Strength, 16), 0);
             }
             ENDCG

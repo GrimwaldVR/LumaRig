@@ -129,7 +129,7 @@ Shader "LumaRig/Laser"
                 float spot = exp(-off * off) * _Hit * step(0.05, dot(l, dir)) * saturate(1 - i.uv.y / i.fx.y) * LRLitSurface(hit, i.block);
                 [branch] if (spot > 0.002)
                 {
-                    float3 hn = LRSurfaceNormal(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
+                    float3 hn = LRSurfaceNormal(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz, 12);
                     spot *= smoothstep(-0.15, 0.1, dot(hn, dir) * (dot(hn, rd) > 0 ? 1 : -1));
                 } // only the side of the surface that the laser strikes
                 float hot = core * core * 0.35; // white-hot centre

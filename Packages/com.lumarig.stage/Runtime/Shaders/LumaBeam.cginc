@@ -4,6 +4,12 @@
 #include "LumaCore.cginc"
 
 float _Steps, _Volume, _Surface, _Flare;
+LR_GRAB(_LRNormals)
+#if defined(LR_SURFACE)
+    #define LR_FIELD float2(1, 0)
+#else
+    #define LR_FIELD float2(0, 0)
+#endif
 
 struct appdata
 {
@@ -26,6 +32,7 @@ struct v2f
     nointerpolation float4 fx : TEXCOORD6;    // gobo, spin, haze response, flare quad strength
     float2 quad : TEXCOORD7;
     nointerpolation float4 block : TEXCOORD8;
+    float4 edge : SV_ClipDistance0;
     UNITY_VERTEX_OUTPUT_STEREO
 };
 
@@ -82,11 +89,12 @@ v2f vert(appdata v)
     }
 
     o.pos = mul(UNITY_MATRIX_VP, float4(world, 1));
+    o.screen = ComputeScreenPos(o.pos);
+    o.pos = LRShrink(o.pos, LR_FIELD, o.edge);
     #if defined(LR_SURFACE)
     if (v.uv0.y > 0.5) flare = 0; // glows are drawn with the haze
     #endif
     if (level < 0.0005 || LRHidden() || (v.uv0.y > 0.5 && flare < 0.001)) o.pos = float4(0, 0, 0, 0); // dark: costs no pixels
-    o.screen = ComputeScreenPos(o.pos);
     o.world = world;
     o.src = float4(src, r0);
     o.axis = float4(axis, k);
@@ -105,6 +113,9 @@ float Falloff(float h, float r, float len)
     return rsqrt(r) / r * fade * fade * (3 - 2 * fade) * 0.35;
 }
 
+// The point of the screen a pixel of a beam stands for.
+float2 LRAt(v2f i) { float2 uv = i.screen.xy / i.screen.w; return LRShrunk() ? LRSnap(uv) : uv; }
+
 // Light of the beam on whatever stands in it: rgb, without the colour of the surface itself.
 // hit: the point the depth picture shows.
 float3 SurfaceLight(v2f i, float3 rd, float3 hit)
@@ -116,7 +127,9 @@ float3 SurfaceLight(v2f i, float3 rd, float3 hit)
     float2 q = float2(dot(l, sx), dot(l, sy)) / max(r, 1e-3);
     float edge = saturate((1 - length(q)) / lerp(0.04, 0.95, saturate(i.color.w)));
     [branch] if (edge <= 0) return 0;
-    float3 n = LRSurfaceNormal(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
+    float3 n;
+    [branch] if (LRShrunk()) n = LR_LOAD(_LRNormals, int2(i.pos.xy + (float2(0, 1) - LR_FIELD) * LRSmall())).xyz * 2 - 1;
+    else n = LRSurfaceNormal(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz, 12);
     n *= dot(n, rd) > 0 ? -1 : 1;
     float wrap = saturate((dot(n, -normalize(l)) + 0.3) / 1.3); // light reaches a little around the side, as it does on skin and cloth
     float ndl = wrap * (0.5 + 0.5 * wrap) * LRLitSurface(hit, i.block);

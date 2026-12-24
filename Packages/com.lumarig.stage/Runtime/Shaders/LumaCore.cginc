@@ -315,11 +315,8 @@ float LRSceneDistance(float2 uv, float3 viewPos)
     return s > 0 ? s * length(float3(d, 1)) : 1e4;
 }
 
-// Which way the surface behind a pixel faces, in world space. The depth picture only knows flat triangles, so on an avatar every
-// triangle would show. This compares points a few centimetres apart instead: the result runs smoothly across the edges.
-// It works on 1 / depth, because that is linear over a flat surface: floors and walls come out exact at any angle.
 float4 _CameraDepthTexture_TexelSize;
-#define LR_NORMAL_RADIUS 0.045 // metres
+// 1 / depth at a point of the screen; d is the direction of that point as (x, y) per metre of depth. Linear across flat surfaces.
 float LRInvDepth(float2 uv, float2 d)
 {
     float z = UNITY_SAMPLE_DEPTH(SAMPLE_DEPTH_TEXTURE_LOD(_CameraDepthTexture, float4(uv, 0, 0)));
@@ -329,32 +326,132 @@ float LRInvDepth(float2 uv, float2 d)
     float4 p = UNITY_MATRIX_P[2];
     return max((z - (p.x * d.x + p.y * d.y - p.z)) / p.w, 1e-4);
 }
-float2 LRSlope(float2 uv, float2 d, float2 px, float2 toD, float w0)
+// How far the screen moves when d moves by one.
+float2 LRScreenPerDirection()
 {
-    float2 o = px * _CameraDepthTexture_TexelSize.xy, dd = o * toD;
-    float a = LRInvDepth(uv + o, d + dd) - w0, b = w0 - LRInvDepth(uv - o, d - dd);
-    // at an outline one of the two points lies on something else: the flatter side counts
-    float2 e = float2(a, b) / (w0 * w0 * LR_NORMAL_RADIUS);
-    e *= e; e = 1 / (1 + e * e);
-    return float2((a * e.x + b * e.y) / (e.x + e.y), 0);
-}
-float3 LRSurfaceNormal(float2 uv, float3 viewPos)
-{
-    float2 d = viewPos.xy / -viewPos.z;
-    float2 toUV = 0.5 * float2(UNITY_MATRIX_P._m00, UNITY_MATRIX_P._m11 * _ProjectionParams.x);
+    float2 k = 0.5 * float2(UNITY_MATRIX_P._m00, UNITY_MATRIX_P._m11 * _ProjectionParams.x);
     #if defined(UNITY_SINGLE_PASS_STEREO)
-        toUV *= unity_StereoScaleOffset[unity_StereoEyeIndex].xy;
+        k *= unity_StereoScaleOffset[unity_StereoEyeIndex].xy;
     #endif
-    float2 toD = 1 / toUV;
-    float w0 = LRInvDepth(uv, d);
-    float2 size = clamp(abs(toUV) * LR_NORMAL_RADIUS * w0, _CameraDepthTexture_TexelSize.xy, 0.12) * _CameraDepthTexture_TexelSize.zw;
-    float2 g = 0;
-    [unroll] for (int ring = 0; ring < 2; ring++)
+    return k;
+}
+// Middle of the pixel a point falls in. Points on the border between two pixels always pick the same one.
+float2 LRSnap(float2 uv) { return (floor(uv * _CameraDepthTexture_TexelSize.zw + 0.25) + 0.5) * _CameraDepthTexture_TexelSize.xy; }
+
+// Which way the surface behind a pixel faces, in world space. The depth picture only knows flat triangles, so on an avatar every
+// triangle would show. This lays a plane through many points within a few centimetres instead, and leaves out points that
+// belong to something in front or behind.
+#define LR_NORMAL_RADIUS 0.06 // metres
+float3 LRSurfaceNormal(float2 uv, float3 viewPos, int count)
+{
+    float2 toUV = LRScreenPerDirection(), px = _CameraDepthTexture_TexelSize.xy;
+    float2 at = LRSnap(uv), d0 = viewPos.xy / -viewPos.z + (at - uv) / toUV;
+    float w0 = LRInvDepth(at, d0);
+    // slope right here: of the two neighbours on each axis, the one closer in depth is on the same surface
+    float2 sx = float2(px.x, 0), sy = float2(0, px.y);
+    float a = LRInvDepth(at + sx, d0 + sx / toUV) - w0, b = w0 - LRInvDepth(at - sx, d0 - sx / toUV);
+    float c = LRInvDepth(at + sy, d0 + sy / toUV) - w0, e = w0 - LRInvDepth(at - sy, d0 - sy / toUV);
+    float2 slope = float2(abs(a) < abs(b) ? a : b, abs(c) < abs(e) ? c : e) * toUV / px;
+    float2 size = clamp(abs(toUV) * LR_NORMAL_RADIUS * w0, px * 2.5, 0.2);
+    float2 g = slope; float middle = 0;
+    // twice: the first plane tells much better than a single triangle which points belong to the surface
+    [loop] for (int turn = 0; turn < 2; turn++)
     {
-        float2 px = max(round(size * (ring == 0 ? 1.0 : 0.5)), 1);
-        float2 step1 = px * _CameraDepthTexture_TexelSize.xy * toD;
-        g += float2(LRSlope(uv, d, float2(px.x, 0), toD, w0).x / step1.x, LRSlope(uv, d, float2(0, px.y), toD, w0).x / step1.y) * 0.5;
+        float limit = (turn == 0 ? 0.3 : 0.4) * LR_NORMAL_RADIUS * w0 * w0;
+        float total = 1e-3, m = 0; float2 md = 0, mdm = 0; float3 mdd = 0; // weighted sums; positions in units of size
+        [loop] for (int i = 0; i < count; i++)
+        {
+            float r = (i + 0.5) / count;
+            float2 dir; sincos(i * 2.39996, dir.y, dir.x);
+            float2 o = LRSnap(at + dir * sqrt(r) * size) - at, q = o / size;
+            float w = LRInvDepth(at + o, d0 + o / toUV) - w0, off = (w - middle - dot(g, o / toUV)) / limit;
+            off *= off;
+            float k = (1 - r * r) / (1 + off * off);
+            total += k; m += k * w; md += k * q; mdm += k * q * w; mdd += k * float3(q.x * q.x, q.y * q.y, q.x * q.y);
+        }
+        m /= total; md /= total; mdm = mdm / total - md * m; mdd = mdd / total - float3(md * md, md.x * md.y);
+        mdd.xy += 0.004;
+        mdm += 0.004 * slope * size / toUV; // with too few points to go by, the slope found right here counts
+        g = float2(mdd.y * mdm.x - mdd.z * mdm.y, mdd.x * mdm.y - mdd.z * mdm.x) / (mdd.x * mdd.y - mdd.z * mdd.z) / size * toUV;
+        middle = m - dot(md, g * size / toUV);
     }
-    return normalize(mul(float3(g, -(w0 - dot(g, d))), (float3x3)UNITY_MATRIX_V));
+    return normalize(mul(float3(g, -(w0 - dot(g, d0))), (float3x3)UNITY_MATRIX_V));
+}
+
+// ---------- the small picture ----------
+// Standing on stage, dozens of beams lie over the whole view, and drawing all of them at full size is what costs the time.
+// So Haze Start keeps a copy of the picture and clears one corner of it, all beams are drawn small into that corner, and
+// Haze End puts the picture back with the enlarged beams over it. Three fields, each LRSmall() pixels: haze, light on surfaces
+// (starts at 1/16 and is multiplied by every beam) and the direction surfaces face. This works in every camera, mirror and headset.
+float _UdonLRHaze; // 1 while a LumaHaze object is in the world. Without one, beams are drawn at full size.
+#if defined(UNITY_STEREO_INSTANCING_ENABLED) || defined(UNITY_STEREO_MULTIVIEW_ENABLED)
+    #define LR_GRAB(t) Texture2DArray<float4> t;
+    #define LR_LOAD(t, p) t.Load(int4(p, unity_StereoEyeIndex, 0))
+#else
+    #define LR_GRAB(t) Texture2D<float4> t;
+    #define LR_LOAD(t, p) t.Load(int3(p, 0))
+#endif
+#if defined(UNITY_UV_STARTS_AT_TOP) && !defined(LR_ROWS_UP)
+    #define LR_ROWS -1.0 // pixel rows count down from the top
+#else
+    #define LR_ROWS 1.0
+#endif
+bool LRShrunk()
+{
+    #if defined(LR_FULL_SIZE)
+        return false;
+    #else
+        return _UdonLRHaze > 0.5;
+    #endif
+}
+LR_GRAB(_LRScreen)
+float2 LREye() // pixels of one eye, asked from the copy of the picture: it always has the size of the camera that is drawing
+{
+    float2 size;
+    #if defined(UNITY_STEREO_INSTANCING_ENABLED) || defined(UNITY_STEREO_MULTIVIEW_ENABLED)
+        float layers; _LRScreen.GetDimensions(size.x, size.y, layers);
+    #else
+        _LRScreen.GetDimensions(size.x, size.y);
+    #endif
+    #if defined(UNITY_SINGLE_PASS_STEREO)
+        size.x *= 0.5;
+    #endif
+    return size;
+}
+float2 LREyeStart()
+{
+    #if defined(UNITY_SINGLE_PASS_STEREO)
+        return float2(LREye().x * unity_StereoEyeIndex, 0);
+    #else
+        return 0;
+    #endif
+}
+float2 LRSmall() { int q = LRQuality(); return floor(LREye() * (q == 0 ? 0.25 : q == 1 ? 0.3334 : q == 2 ? 0.4 : 0.5)); }
+// Moves a corner of a beam into field (0,0), (1,0) or (0,1). edge keeps it inside.
+float4 LRShrink(float4 pos, float2 field, out float4 edge)
+{
+    edge = 1;
+    if (!LRShrunk()) return pos;
+    edge = float4(pos.w + pos.x, pos.w - pos.x, pos.w + pos.y, pos.w - pos.y);
+    float2 s = LRSmall() / LREye(), o = float2(1, LR_ROWS);
+    pos.xy = pos.xy * s + pos.w * o * (s * (1 + 2 * field) - 1);
+    return pos;
+}
+// Screen position, as in ComputeScreenPos, of a pixel of one eye. Fractions are fine.
+float2 LRPixelToScreen(float2 p)
+{
+    float2 uv = p / LREye();
+    uv.y = (uv.y - 0.5) * LR_ROWS * _ProjectionParams.x + 0.5;
+    #if defined(UNITY_SINGLE_PASS_STEREO)
+        uv = uv * unity_StereoScaleOffset[unity_StereoEyeIndex].xy + unity_StereoScaleOffset[unity_StereoEyeIndex].zw;
+    #endif
+    return uv;
+}
+// (x, y) per metre of depth for a pixel of one eye.
+float2 LRPixelToDirection(float2 p)
+{
+    float2 ndc = p / LREye() * 2 - 1;
+    ndc.y *= LR_ROWS;
+    return (ndc + float2(UNITY_MATRIX_P._m02, UNITY_MATRIX_P._m12)) / float2(UNITY_MATRIX_P._m00, UNITY_MATRIX_P._m11);
 }
 #endif

@@ -21,7 +21,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com). Versions befo
 - The numbers up at the lights of the demo venues are now the groups on the desk, and the signs name their groups.
 - The showcase shows what sets lights apart: one colour per row, every light at its real job (on a wall, a figure, neon paint), and width, edge and reach on its plate.
 - The Blacklight Bar gives hardly any light of its own. Before, it was a violet flood.
-- Standing between the lights is much faster. Beams that are hardly visible take fewer haze samples, and the light on surfaces is only worked out where a beam meets one.
+- Standing between the lights is much faster. All beams are drawn together at a smaller size and laid over the picture once, with clean edges around people and props. New scenes get the **LumaRig Fast Haze** object by themselves, **Rebuild fixture models** adds it to older ones.
+- Haze is thinner right in front of your eyes, so you see more when you stand on stage.
 - Low, Medium and High quality are lighter than before. Ultra keeps full quality for recordings; its key is red and warns that it is extremely heavy.
 - The Arena has one group per kind of light and place, sixteen in all. Before, follow spots shared faders with blinders and movers.
 

@@ -16,12 +16,13 @@ Shader "LumaRig/Blacklight Surface"
 
         CGINCLUDE
         #define LR_SURFACE
+        #define LR_FULL_SIZE
         #include "LumaBeam.cginc"
         float _Strength, _Paint;
         float3 Light(v2f i)
         {
             float3 eye = _WorldSpaceCameraPos, rd = normalize(i.world - eye);
-            float scene = LRSceneDistance(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
+            float scene = LRSceneDistance(LRAt(i), mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
             if (scene > 9000) discard;
             return SurfaceLight(i, rd, eye + rd * scene);
         }

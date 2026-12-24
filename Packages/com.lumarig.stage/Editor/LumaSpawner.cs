@@ -34,6 +34,7 @@ namespace LumaRig.EditorTools
             f.housingColor = d.housing; f.housingPolish = d.polish; f.accentColor = d.accent;
             AddFar(f, d);
             Save(f);
+            HazeSetup.Ensure();
             return f;
         }
 
@@ -119,6 +120,7 @@ namespace LumaRig.EditorTools
             ConnectAreas();
             foreach (var p in Object.FindObjectsOfType<LumaPanel>()) ConsoleBuilder.Build(p);
             ConsoleBuilder.RefreshCredits();
+            if (count > 0) HazeSetup.Ensure();
             BloomSetup.Connect();
             LightBlocking.Measure(true);
             int removed = LumaAssets.RemoveUnused();

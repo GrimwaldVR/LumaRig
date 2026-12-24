@@ -11,7 +11,7 @@ Shader "LumaRig/Beam"
     }
     SubShader
     {
-        Tags { "Queue"="Transparent+100" "RenderType"="Transparent" "IgnoreProjector"="True" "DisableBatching"="True" }
+        Tags { "Queue"="Transparent+103" "RenderType"="Transparent" "IgnoreProjector"="True" "DisableBatching"="True" }
         Pass
         {
             Blend One One, Zero One
@@ -29,7 +29,7 @@ Shader "LumaRig/Beam"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float2 uv = i.screen.xy / i.screen.w;
                 float3 eye = _WorldSpaceCameraPos, rd = normalize(i.world - eye);
-                float scene = LRSceneDistance(uv, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
+                float scene = LRSceneDistance(LRAt(i), mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
                 float3 hit = eye + rd * scene;
 
                 if (i.fx.w >= 0)
@@ -78,7 +78,7 @@ Shader "LumaRig/Beam"
                     int steps = (int)(_Steps * (gobo == 0 ? 1.0 : 1.6)); // patterned beams need finer sampling
                     int quality = LRQuality();
                     // Low, Medium and High are for playing; Ultra is for recording and takes no shortcuts.
-                    float budget = steps * (quality == 0 ? 0.3 : quality == 1 ? 0.4 : quality == 2 ? 0.55 : 2) * (_VRChatMirrorMode > 0.5 ? 0.5 : 1);
+                    float budget = steps * (quality == 0 ? 0.25 : quality == 1 ? 0.35 : quality == 2 ? 0.5 : 2) * (_VRChatMirrorMode > 0.5 ? 0.5 : 1);
                     // A ray that crosses a plain beam sideways sees one smooth hump and needs far fewer samples than one that runs
                     // along it. Beams that are thin on screen need fewer as well.
                     // Wide floods keep all of theirs: they are brightest right at the lens, where too few samples show as grain.
@@ -88,10 +88,12 @@ Shader "LumaRig/Beam"
                         budget *= lerp(0.5, 1, max(saturate(((tEnd - t0) / wide - 2.5) / 6), saturate(k * 2.5 - 0.3))) * lerp(0.7, 1, saturate(wide / mid * 25));
                     }
                     if (quality < 3) budget *= saturate(sqrt(guess / 0.08));
-                    steps = max((int)(budget + 0.5), quality < 3 ? 2 : 4);
+                    steps = max((int)(budget + 0.5), quality < 3 ? (LRShrunk() ? 1 : 2) : 4);
                     float fog = saturate(guess * 100 - 0.5);
                     float dt = (tEnd - t0) / steps;
                     float jitter = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715))));
+                    // nine pixels share the work: Haze End takes the average of every 3 x 3
+                    if (LRShrunk()) { uint2 c3 = (uint2)i.pos.xy % 3u; jitter = ((c3.x * 3u + (c3.y + c3.x) % 3u * 4u) % 9u + 0.5) / 9; }
                     [loop] for (int j = 0; j < steps; j++)
                     {
                         float t = t0 + (j + jitter) * dt;
@@ -100,7 +102,7 @@ Shader "LumaRig/Beam"
                         float h = dot(l, a), r = r0 + k * h;
                         float2 q = float2(dot(l, sx), dot(l, sy)) / r;
                         float d = pow(saturate(1 - dot(q, q)), 0.7 + 1.6 * i.color.w); // dense core, thin rim
-                        haze += d * Falloff(h, r, len) * (fog > 0 ? lerp(1, LRFog(p), fog) : 1) * LRGobo(q, gobo, i.fx.y) * LRLitAir(p, i.block) * saturate(t * 0.4 + 0.1); // thins out at the eye, so standing in a beam is no whiteout
+                        haze += d * Falloff(h, r, len) * (fog > 0 ? lerp(1, LRFog(p), fog) : 1) * LRGobo(q, gobo, i.fx.y) * LRLitAir(p, i.block) * saturate(t * 0.2 + 0.05); // thins out at the eye, so standing in a beam is no whiteout
                     }
                     haze *= dt * amount;
                 }
