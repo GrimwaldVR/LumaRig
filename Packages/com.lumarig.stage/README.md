@@ -74,6 +74,10 @@ The **Blacklight Bar** gives hardly any light of its own, but everything painted
 Set **Housing Color** and **Housing Polish** per fixture: black, white, chrome, anything. **Accent Color** is the background glow of the Honeycomb blinders; it stays on between flashes.
 All housings share one material, `Luma Body`. Raise its **Fill light** if housings are hard to see in a very dark world, and add a reflection probe for the best metal.
 
+## Room
+
+**Setup > Room** builds a plain dark room around your rig, at the size you set. Give its walls any material you like; building it again with another size keeps them. A plain Unity cube does not work as a room: it is see-through from the inside.
+
 ## Light and walls
 
 Light stops at walls, floors and props, also when you look from behind or from below. The editor measures the surroundings of every fixture and stores them in `Assets/LumaRig/Light Blocking` (18 KB per fixture). Nothing is calculated in VRChat.

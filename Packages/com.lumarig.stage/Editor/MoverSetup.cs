@@ -6,8 +6,43 @@ using UnityEngine;
 namespace LumaRig.EditorTools
 {
     /// <summary>Hangs a truss on cables, so it can move up and down with its lights.</summary>
+    [InitializeOnLoad]
     public static class MoverSetup
     {
+        static MoverSetup() { EditorApplication.update += Watch; }
+
+        // ---------------- keeps the cables right ----------------
+        static double next;
+        static float last;
+        /// <summary>Hangs a truss again after it was moved or resized, may go higher, or got another ceiling above it.</summary>
+        static void Watch()
+        {
+            if (EditorApplication.timeSinceStartup < next) return;
+            next = EditorApplication.timeSinceStartup + 0.7;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || LumaAssets.Outdated) return;
+            float sum = 0; var wrong = new List<LumaMover>();
+            foreach (var m in Object.FindObjectsOfType<LumaMover>())
+            {
+                var t = m.GetComponent<LumaTruss>(); if (t == null) continue;
+                float roof = Ceiling(t);
+                if (Hangs(m, t, roof)) continue;
+                wrong.Add(m); sum += roof + t.transform.lossyScale.x * 5 + t.width * 3 + t.depth * 7 + m.transform.position.y + wrong.Count * 100;
+            }
+            bool settled = wrong.Count > 0 && sum == last; // wait until nothing is being dragged
+            last = sum;
+            if (!settled) return;
+            foreach (var m in wrong) { var t = m.GetComponent<LumaTruss>(); Hang(m, t, Ceiling(t)); }
+            StageMap.Refresh(); // draws how far they travel
+        }
+
+        static bool Hangs(LumaMover m, LumaTruss t, float roof)
+        {
+            var points = Points(t);
+            if (m.up > roof - Headroom(m, t) + 0.01f || Mathf.Abs(m.roof - (roof - Winch)) > 0.03f || m.winches == null || m.cables == null || m.cables.Length != points.Count || (m.winches.lossyScale - Vector3.one).sqrMagnitude > 0.0001f) return false;
+            for (int i = 0; i < points.Count; i++) if (m.cables[i] == null || (m.cables[i].position - t.transform.TransformPoint(points[i])).sqrMagnitude > 0.0001f) return false;
+            return true;
+        }
+
         const string Holder = "Cables";
 
         /// <summary>Only trusses that hang. The others stand on legs.</summary>
@@ -35,13 +70,27 @@ namespace LumaRig.EditorTools
             LightBlocking.Measure(false); StageMap.Refresh();
         }
 
-        /// <summary>Metres up to the ceiling, or a bit above the highest point when there is none.</summary>
+        const float Winch = 0.27f; // height of a winch
+        /// <summary>How much higher than its middle the edge gets when it leans, in metres.</summary>
+        static float Lift(LumaMover m, LumaTruss t)
+        {
+            Vector3 size = t.transform.lossyScale;
+            float half = t.shape == LumaTrussShape.Straight ? t.width * size.x : t.shape == LumaTrussShape.Rectangle ? new Vector2(t.width * size.x, t.depth * size.z).magnitude : t.width * Mathf.Max(size.x, size.z);
+            return half / 2 * Mathf.Sin((m != null ? m.lean : 16) * Mathf.Deg2Rad) * 1.3f; // lean and tilt together
+        }
+        /// <summary>The least the middle of a truss keeps to the ceiling, so no edge runs into a winch.</summary>
+        static float Headroom(LumaMover m, LumaTruss t) { return Winch + 0.45f + Lift(m, t); }
+
+        /// <summary>Metres up to the ceiling. Without one the winches hang in the air, well above the highest point of the truss.</summary>
         static float Ceiling(LumaTruss t)
         {
             Physics.SyncTransforms();
-            RaycastHit hit; var mover = t.GetComponent<LumaMover>(); float least = (mover != null ? mover.up : 1) + 1;
-            Vector3 from = t.transform.position + Vector3.up * least;
-            return least + (Physics.Raycast(from, Vector3.up, out hit, 40) ? hit.distance : 2);
+            float best = float.MaxValue; Vector3 from = t.transform.position + Vector3.up * 0.3f;
+            foreach (var hit in Physics.RaycastAll(from, Vector3.up, 60))
+                if (!hit.collider.isTrigger && hit.distance < best && hit.collider.GetComponentInParent<LumaTruss>() == null && hit.collider.GetComponentInParent<LumaFixture>() == null) best = hit.distance;
+            if (best < float.MaxValue) return best + 0.3f;
+            var mover = t.GetComponent<LumaMover>();
+            return (mover != null ? mover.up : 1) + Headroom(mover, t) + 1.2f;
         }
 
         static List<Vector3> Points(LumaTruss t)
@@ -72,19 +121,29 @@ namespace LumaRig.EditorTools
         static void Hang(LumaMover mover, LumaTruss t, float roof)
         {
             var old = t.transform.Find(Holder); if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+            // Cables and winches are measured in metres, so the holder undoes the scale of the truss.
+            Vector3 size = t.transform.lossyScale;
             var holder = new GameObject(Holder); holder.transform.SetParent(t.transform, false);
+            holder.transform.localScale = new Vector3(1 / Mathf.Max(Mathf.Abs(size.x), 0.001f), 1 / Mathf.Max(Mathf.Abs(size.y), 0.001f), 1 / Mathf.Max(Mathf.Abs(size.z), 0.001f));
             var winches = new GameObject("Winches"); winches.transform.SetParent(holder.transform, false);
             var cables = new List<Transform>();
             foreach (var p in Points(t))
             {
-                var c = Part(holder.transform, "Cable", LumaAssets.Mesh("Truss Cable", CableMesh), LumaAssets.Truss); c.localPosition = p; c.localScale = new Vector3(1, roof - 0.27f, 1);
+                Vector3 at = t.transform.TransformPoint(p);
+                var c = Part(holder.transform, "Cable", LumaAssets.Mesh("Truss Cable", CableMesh), LumaAssets.Truss);
+                c.position = at; c.rotation = Quaternion.identity; c.localScale = new Vector3(1, roof - Winch, 1);
                 cables.Add(c);
-                var w = Part(winches.transform, "Winch", LumaAssets.Mesh("Truss Winch", WinchMesh), LumaAssets.Dark); w.localPosition = p + Vector3.up * (roof - 0.27f);
+                var w = Part(winches.transform, "Winch", LumaAssets.Mesh("Truss Winch", WinchMesh), LumaAssets.Dark); w.position = at + Vector3.up * (roof - Winch);
             }
             Undo.RecordObject(mover, "Moving truss");
-            mover.cables = cables.ToArray(); mover.winches = winches.transform; mover.roof = roof - 0.27f;
+            if (mover.up > roof - Headroom(mover, t))
+            {
+                mover.up = Mathf.Max(0, roof - Headroom(mover, t));
+                Debug.Log("[LumaRig] '" + t.name + "' can go up " + mover.up.ToString("0.0") + " m, then it is below the ceiling.", t);
+            }
+            mover.cables = cables.ToArray(); mover.winches = winches.transform; mover.roof = roof - Winch;
             Undo.RegisterCreatedObjectUndo(holder, "Moving truss");
-            Save(mover);
+            Describe(mover);
         }
 
         static Transform Part(Transform parent, string name, Mesh mesh, Material material)
@@ -108,7 +167,7 @@ namespace LumaRig.EditorTools
         {
             var t = m.GetComponent<LumaTruss>(); if (t == null) return;
             Undo.RecordObject(m, "Moving truss");
-            m.half = t.width / 2; m.round = t.shape != LumaTrussShape.Straight; m.group = -1;
+            m.half = t.width / 2 * Mathf.Abs(t.transform.lossyScale.x); m.round = t.shape != LumaTrussShape.Straight; m.group = -1;
             var f = t.GetComponentInChildren<LumaFixture>(); if (f != null) m.group = f.group;
             Save(m);
         }

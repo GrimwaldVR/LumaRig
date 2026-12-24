@@ -25,6 +25,7 @@ This release also contains everything from 0.8.3, which had no release of its ow
 - Its screen shows every truss live, with the colour of its lights and a dashed outline where it is going.
 - Everyone sees the same movement, also people who join in the middle of it.
 - The three pods of the Arena demo move.
+- Setup can build a plain dark room around your rig, at the size you set.
 
 ### Changed
 - Light on moving trusses still stops at walls and floors: those lights are measured at several heights.

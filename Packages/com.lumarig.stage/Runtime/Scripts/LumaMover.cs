@@ -34,7 +34,7 @@ public class LumaMover : UdonSharpBehaviour
     private Transform me;
     private Vector3 homeWorld;
     private bool taken; // a truss console moves it
-    private Vector3 homeSpot, winchSpot;
+    private Vector3 winchSpot;
     private Quaternion homeTurn, winchTurn;
     private Vector3[] tops;
     private Vector3 now;       // height 0-1, lean to the audience, lean to the side
@@ -48,7 +48,7 @@ public class LumaMover : UdonSharpBehaviour
     {
         if (ready) return;
         me = transform;
-        homeSpot = me.localPosition; homeTurn = me.localRotation; homeWorld = me.position;
+        homeTurn = me.localRotation; homeWorld = me.position;
         int count = 0;
         if (cables != null) count = cables.Length;
         tops = new Vector3[count];
@@ -136,7 +136,7 @@ public class LumaMover : UdonSharpBehaviour
         Setup();
         shown = pose;
         me.localRotation = homeTurn * Quaternion.Euler(pose.y * lean, 0, pose.z * lean);
-        me.localPosition = homeSpot + Vector3.up * (pose.x * (down + up) - down);
+        me.position = homeWorld + Vector3.up * (pose.x * (down + up) - down); // metres, whatever the scale of the truss
         for (int i = 0; i < tops.Length; i++)
         {
             Transform cable = cables[i];

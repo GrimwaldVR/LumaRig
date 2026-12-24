@@ -81,6 +81,39 @@ namespace LumaRig.EditorTools
             if (ceiling) Box(root, "Ceiling", 0, height + 0.1f, mid, width, 0.2f, length, Deck);
         }
 
+        const string RoomName = "LumaRig Room";
+        public static GameObject FindRoom() { return GameObject.Find(RoomName); }
+
+        /// <summary>A plain dark room around the rig: six thin boxes that are solid and seen from the inside. Builds the one in the scene again, when there is one.</summary>
+        public static void AddRoom(float width, float depth, float height, bool floor)
+        {
+            var old = FindRoom(); Vector3 place = Vector3.zero; var paint = new Dictionary<string, Material>();
+            if (old != null)
+            {
+                place = old.transform.position; // the room keeps its place, and the materials you gave it
+                foreach (var r in old.GetComponentsInChildren<MeshRenderer>()) paint[r.gameObject.name] = r.sharedMaterial;
+                Undo.DestroyObjectImmediate(old);
+            }
+            else
+            {
+                // around everything that hangs in the scene
+                int n = 0;
+                foreach (var t in Object.FindObjectsOfType<LumaTruss>()) { place += t.transform.position; n++; }
+                if (n == 0) foreach (var f in Object.FindObjectsOfType<LumaFixture>()) { place += f.transform.position; n++; }
+                if (n > 0) place /= n;
+                place.y = 0;
+            }
+            var go = new GameObject(RoomName); go.transform.position = place;
+            Undo.RegisterCreatedObjectUndo(go, "Add room");
+            Room(go.transform, width, height, -depth / 2, depth / 2);
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>()) { Material m; if (paint.TryGetValue(r.gameObject.name, out m) && m != null) r.sharedMaterial = m; }
+            if (!floor) Undo.DestroyObjectImmediate(go.transform.Find("Floor").gameObject);
+            Physics.SyncTransforms();
+            if (Object.FindObjectOfType<LumaFixture>() != null) LightBlocking.Measure(true);
+            Selection.activeGameObject = go;
+            EditorSceneManager.MarkSceneDirty(go.scene);
+        }
+
         /// <summary>Signs with an explanation each, in a row in front of the visitor, and the numbers of the groups up at the lights.</summary>
         class Tour
         {

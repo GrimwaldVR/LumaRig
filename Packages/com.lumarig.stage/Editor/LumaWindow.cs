@@ -278,6 +278,20 @@ namespace LumaRig.EditorTools
             if (build != null) { DemoBuilder.Build(build, newScene); GUIUtility.ExitGUI(); }
         }
 
+        float roomWidth = 20, roomDepth = 20, roomHeight = 8; bool roomFloor = true;
+        void RoomStep()
+        {
+            bool there = DemoBuilder.FindRoom() != null;
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField((there ? "\u2713  " : "\u25CB  ") + "Room", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(there ? "Building it again changes its size. It keeps its place and the materials you gave it." : "Optional. Walls, floor and ceiling that light stops at and trusses hang from. A plain cube does not work as a room: it is see-through from the inside.", EditorStyles.wordWrappedMiniLabel);
+            roomWidth = EditorGUILayout.Slider("Width (m)", roomWidth, 4, 100); roomDepth = EditorGUILayout.Slider("Depth (m)", roomDepth, 4, 100); roomHeight = EditorGUILayout.Slider("Height (m)", roomHeight, 2.5f, 40);
+            roomFloor = EditorGUILayout.ToggleLeft("With a floor (switch off when you have one)", roomFloor);
+            bool press = GUILayout.Button(there ? "Build it again with this size" : "Add a room");
+            EditorGUILayout.EndVertical();
+            if (press) { DemoBuilder.AddRoom(roomWidth, roomDepth, roomHeight, roomFloor); GUIUtility.ExitGUI(); }
+        }
+
         void Setup()
         {
             if (LumaAssets.Outdated) Step(false, "New models available", "Rebuilds the models, updates this scene and deletes old models nobody uses. Settings are kept.", "Update models", () => LumaSpawner.UpgradeScene());
@@ -291,6 +305,7 @@ namespace LumaRig.EditorTools
             LightBlocking.Auto = EditorGUILayout.ToggleLeft("Measure added and moved fixtures automatically", LightBlocking.Auto);
             if (DemoBuilder.ArenaIsOld) Step(false, "Arena demo", "Brings it up to date: nine lasers, sixteen groups with the big desk, and number plates that match the groups. Only what is missing is added, and your own objects stay.", "Update this arena", DemoBuilder.UpdateArena);
             else if (DemoBuilder.ArenaPodsStill) Step(false, "Moving pods", "The three round trusses above the band hang on cables and move with their lights. A truss console next to the lighting desk controls them. Everything else stays as it is.", "Make the pods move", DemoBuilder.MovePods);
+            RoomStep();
             var desk = FindObjectOfType<LumaConsole>();
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField((desk != null ? "\u2713  " : "\u25CB  ") + "Lighting desk", EditorStyles.boldLabel);
@@ -363,6 +378,9 @@ namespace LumaRig.EditorTools
                 EditorApplication.delayCall += () => { foreach (LumaTruss t in list) if (t != null) LumaSpawner.Rebuild(t, true); };
             }
             if (GUILayout.Button("Hang fixtures...")) { EditorApplication.ExecuteMenuItem("Tools/LumaRig"); }
+            bool scaled = false;
+            foreach (LumaTruss t in targets) scaled |= (t.transform.lossyScale - Vector3.one).sqrMagnitude > 0.0001f;
+            if (scaled) EditorGUILayout.HelpBox("This truss is resized with the Scale tool. That works, but its tubes and the lights on it shrink or grow too. For a real-looking truss keep the scale at 1 and set Width above.", MessageType.Info);
             bool fits = false, moves = false;
             foreach (LumaTruss t in targets) { fits |= MoverSetup.Fits(t); moves |= t.GetComponent<LumaMover>() != null; }
             if (fits && !moves && GUILayout.Button("Hang on cables, so it can move"))

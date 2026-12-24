@@ -47,6 +47,8 @@ It is separate from the [lighting desk](DESK.md), so one person can run the ligh
 
 1. Select a truss and press **Hang on cables, so it can move**. It works with straight trusses, rectangles, circles and half circles. The others stand on legs.
 2. On its **Moving Truss** component, set how far it may go **Down** and **Up**, and how far it may **Lean**. Blue boxes in the Scene view show both ends.
+   The winches sit at the ceiling above the truss, and the truss stops below it. Without a ceiling they hang in the air, a bit above the highest point. The cables adjust by themselves when you change the truss, its way or the ceiling. The ceiling needs a collider.
+   Set the size with **Width** rather than the Scale tool, so the tubes keep their real thickness.
 3. Press **Tools > LumaRig > Setup > Truss console > Add**. One console moves up to eight trusses, counted from left to right.
 4. Did you add or remove a truss later? Press **Connect** in Setup.
 
