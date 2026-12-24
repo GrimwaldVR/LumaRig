@@ -84,6 +84,8 @@ Light stops at walls, floors and props, also when you look from behind or from b
 
 ## The desk
 
+Every key is explained, with a numbered picture, in the [desk guide](https://github.com/GrimwaldVR/LumaRig/blob/main/docs/DESK.md). To try the big desk, visit [LumaRig - Arena Demo Stage](https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230) in VRChat.
+
 A console with live screens, in two sizes. The small one is 3.3 m wide and has eight groups. The big one is 4.9 m wide and adds a fader wing, for sixteen groups. Pick the size under **Setup > Lighting desk**; switching keeps names, cues and settings. Stand on the side with the armrest.
 
 - **Faders:** hold and move. In VR your hand moves the cap, on desktop your view does. Eight or sixteen groups, master, haze, speed and strobe.
@@ -93,6 +95,7 @@ A console with live screens, in two sizes. The small one is 3.3 m wide and has e
 - **Colour sheet:** hold and move to pick any colour for the selected groups.
 - **Names:** click a name above the faders to type a new one. Everyone sees it.
 - **Follow:** switches the follower lights on or off. The field beside it shows who they are on.
+- **Stage screen** (the middle one): a live plan of your own rig. Every light is a dot where it hangs, with its real colour and level, and a short pointer that moves with it. Lights that are off stay visible in grey. Pick a group and its lights get an orange ring, whole beams and a circle where they land, while the others step back. Trusses, stage, video wall and the people the lights follow are drawn too. The bottom line shows the group, master, haze and strobe. Press the screen to swap to a softer view with full, glowing beams and back; only you see the change. It runs in play mode and in VRChat; the Scene view shows an example.
 - **Cues** set every group at once. The key of the active cue pulses and its name stands on the stage screen. Press the key again to turn the cue off: lights get their own look back, faders stay. Blackout, strobe and auto cue show up the same way. **Auto cue** steps through them. Edit them on the LumaConsole component.
 - **Less strobe** only affects the player who presses it. Please keep Less strobe reachable: flashing light can trigger seizures.
 

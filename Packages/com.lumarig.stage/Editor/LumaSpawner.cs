@@ -123,6 +123,7 @@ namespace LumaRig.EditorTools
             if (count > 0) HazeSetup.Ensure();
             BloomSetup.Connect();
             LightBlocking.Measure(true);
+            StageMap.Refresh();
             int removed = LumaAssets.RemoveUnused();
             UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
             Debug.Log("[LumaRig] Updated " + count + " fixtures and removed " + removed + " unused models.");

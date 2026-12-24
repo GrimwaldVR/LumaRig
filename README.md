@@ -10,8 +10,10 @@
 <p align="center">Volumetric stage lights, moving heads, lasers, trusses and a synced lighting desk for VRChat clubs, concerts and theatres. A Unity package with AudioLink support. No DMX setup, no extra software.</p>
 
 <p align="center">
+  <a href="https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230"><b>Try it in VRChat</b></a> ·
   <a href="https://grimwaldvr.github.io/LumaRig/">Add to Creator Companion</a> ·
   <a href="docs/FIXTURES.md">All 62 lights and trusses, with pictures</a> ·
+  <a href="docs/DESK.md">The lighting desk</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="Packages/com.lumarig.stage/README.md">Manual</a>
@@ -19,7 +21,13 @@
 
 ![LumaRig festival stage for VRChat with volumetric moving heads, lasers and blinders](docs/images/stage.jpg)
 
-> **Early version.** LumaRig works in VRChat, but some parts still need testing. See [what works today](#what-works-today).
+> **Early version.** LumaRig works in VRChat, a few parts still need testing. See [what works today](#what-works-today).
+
+## Try it in VRChat
+
+Visit **[LumaRig - Arena Demo Stage](https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230)**: three truss arches, lasers, blinders, follow spots, a video wall and the big lighting desk, ready to play with. Walk up to the desk and press something, everybody sees it. PC only.
+
+If it runs slowly, set the quality on the settings panel beside the desk to Medium or Low. The world has flashing lights; the same panel has a **Less strobe** key.
 
 ## What it does
 
@@ -27,7 +35,8 @@
 - **Beams that belong to the world:** they stop at walls and floors from every side, and light up avatars in their own colour.
 - **Blacklight and neon paint:** paint walls, props or clothes, and they glow only where the blacklight hits them.
 - **Truss builder:** straight runs, towers, arches, circles and stage roofs. Pick a shape, set the size, and hang a whole row of lights at once. Every light and truss has a picture in the window.
-- **Lighting desk:** two sizes, for eight or sixteen groups, with faders, cues, a colour sheet and live screens, synced for everyone. Keys are sized for VR hands.
+- **Lighting desk:** two sizes, for eight or sixteen groups, with faders, cues, a colour sheet and live screens, synced for everyone. Its stage screen shows your own rig, live. [Everything it can do](docs/DESK.md).
+- **Made for standing on stage:** all beams are drawn together at a smaller size, so being in the middle of the light costs far less than drawing them one by one.
 - **Performer tracking:** mark your stage, and follow spots track whoever is on it.
 - **Colours from the video:** lights follow whatever plays on the screen, each one the spot nearest to it.
 - **AudioLink:** every light can follow a band, with delays that send the beat across a truss. Works without AudioLink too, at a stand-in 120 BPM.
@@ -38,7 +47,20 @@
 | ![VRChat lighting desk with faders, cues and live screens](docs/images/console.jpg) | ![On stage](docs/images/stage-close.jpg) |
 | ![Side of the desk](docs/images/console-side.jpg) | ![Settings panel](docs/images/panel.jpg) |
 
+### The lighting desk
+
 ![Big VRChat lighting desk with a fader wing and sixteen groups](docs/images/console-big.jpg)
+
+- **8 or 16 groups** with names you can type in VRChat
+- **7 cues**, auto cue, blackout and strobe
+- **Any colour** from the sheet, eight colour keys, or the colours of the video
+- **8 motions and 6 pixel effects**, with a speed fader
+- **Follower lights** that track the people on stage, and a solo button for performers
+- **A live plan of your stage**, which turns into a view with glowing beams when you press it
+
+![The two views of the stage screen: plan and show](docs/images/desk-stage-views.jpg)
+
+The [desk guide](docs/DESK.md) explains every key, with a numbered picture.
 
 ### Venues to learn from
 
@@ -68,18 +90,18 @@ The [manual](Packages/com.lumarig.stage/README.md) covers everything after that.
 | Feature | State |
 |---|---|
 | Fixtures, movement, patterns, colours | Works in VRChat |
-| Beams stop at walls and floors | Works in Unity, still to be confirmed in VRChat |
-| Truss builder, demo stage, light showcase | Works |
-| Bloom setup | New, needs testing |
-| Coloured light on avatars | New in 0.7.2, needs testing |
-| Colours from the video screen | New in 0.8.0, needs testing |
-| Fixture pictures, demo venues | New in 0.8.0, needs testing |
-| Lighting desk: keys, cues, groups | Works, sync with several players needs testing |
-| Desk faders and colour sheet in VR | Needs testing |
-| Group names typed in VRChat | Needs testing |
-| Performer tracking and solo button | Needs testing |
-| Settings panel, remembered between visits | Needs testing |
-| Frame rate in a full instance | Not measured yet |
+| Beams stop at walls and floors | Works in VRChat |
+| Coloured light on avatars | Works in VRChat |
+| Colours from the video screen | Works in VRChat |
+| Bloom setup | Works in VRChat |
+| Lighting desk: keys, cues, groups, names, faders, colour sheet | Works in VRChat, also in VR |
+| Desk in sync between players | Works in VRChat |
+| Live stage screen on the desk | Works in VRChat, new in 0.8.2 |
+| Follow spots that track people on stage, solo button | Works in VRChat |
+| Neon paint and blacklight | Works in VRChat, new in 0.8.2 |
+| Truss builder, demo venues, light showcase | Works |
+| Frame rate on stage | Good since 0.8.2, not yet measured in a full instance |
+| Settings panel remembers your choices | Needs testing |
 
 ### Not supported
 

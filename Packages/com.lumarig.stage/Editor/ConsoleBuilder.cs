@@ -14,6 +14,7 @@ namespace LumaRig.EditorTools
     {
         const float Slope = 15, HalfWidth = 1.65f, Depth = 0.98f;
         static readonly Vector3 Front = new Vector3(0, 0.93f, -0.5f); // middle of the front edge
+        static readonly Vector3 Block = new Vector3(0, 0.45f, 0.255f); // middle of the solid part
         static readonly Color Amber = new Color(1, 0.55f, 0.12f), Cyan = new Color(0.15f, 0.7f, 1), Violet = new Color(0.65f, 0.35f, 1), Green = new Color(0.2f, 1, 0.45f), Red = new Color(1, 0.08f, 0.06f), White = new Color(0.9f, 0.93f, 1);
 
         // action numbers shared with LumaConsole.shader
@@ -59,12 +60,12 @@ namespace LumaRig.EditorTools
             r.sharedMaterial = LumaAssets.Console;
             j.labels.Bake("Console Labels" + variant);
 
-            // solid parts, so players cannot walk through
-            Solid(j, new Vector3(0, 0.45f, 0.1f), new Vector3(3.3f, 0.9f, 0.75f), Quaternion.identity);
-            Solid(j, j.At(0, Depth / 2, -0.07f), new Vector3(3.4f, 0.1f, Depth), j.tilt);
-            Solid(j, new Vector3(0, 1.62f, 0.56f), new Vector3(3.2f, 0.75f, 0.12f), Quaternion.identity);
+            // Solid parts, so players cannot walk through. Only the rear half is solid: whoever works the desk can lean in and reach
+            // the top row. A body that touches something solid stops, however far the hands still have to go.
+            Solid(j, Block, new Vector3(3.3f, 0.9f, 0.45f), Quaternion.identity);
             Undo.RegisterCreatedObjectUndo(root, "Console desk");
             UdonSharpEditorUtility.CopyProxyToUdon(console); // it now knows its text fields
+            StageMap.Refresh();
             EditorUtility.SetDirty(console);
         }
 
@@ -92,9 +93,7 @@ namespace LumaRig.EditorTools
             Monitor(j, new Vector3(0.16f, 1.68f, 0.52f), Quaternion.Euler(9, 0, 0), 3, "GROUPS 1-8", 0, 1);
             Branding(j, half, true, false);
             j.m.Move(from, place, turn);
-            Solid(j, new Vector3(0, 0.45f, 0.1f), new Vector3(half * 2, 0.9f, 0.75f), Quaternion.identity);
-            Solid(j, j.At(0, Depth / 2, -0.07f), new Vector3(half * 2, 0.1f, Depth), j.tilt);
-            Solid(j, new Vector3(0.16f, 1.62f, 0.56f), new Vector3(1.1f, 0.75f, 0.12f), Quaternion.identity);
+            Solid(j, Block, new Vector3(half * 2, 0.9f, 0.45f), Quaternion.identity);
             main.labels.space = main.root; main.keys = j.keys;
 
             // the wedge between the two, closed at the top and at the back
@@ -192,8 +191,9 @@ namespace LumaRig.EditorTools
 
             var g = new GameObject(Actions[action] + " " + (label.Length > 0 ? label : value.ToString()), typeof(BoxCollider));
             g.transform.SetParent(j.root, false);
-            g.transform.localPosition = j.At(u, v, 0.03f); g.transform.localRotation = j.tilt;
-            var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(w + 0.008f, 0.06f, h + 0.008f); box.isTrigger = true;
+            // As flat as the key looks. A taller box would catch pointers from further away that aim at the row behind it.
+            g.transform.localPosition = j.At(u, v, 0.013f); g.transform.localRotation = j.tilt;
+            var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(w + 0.01f, 0.026f, h + 0.01f); box.isTrigger = true;
             var b = g.AddUdonSharpComponent<LumaButton>();
             b.console = j.console; b.panel = j.panel; b.booth = j.booth; b.action = Actions[action]; b.value = value; b.keyId = id;
             UdonSharpEditorUtility.CopyProxyToUdon(b);
@@ -243,9 +243,9 @@ namespace LumaRig.EditorTools
 
             var g = new GameObject("Fader " + label, typeof(BoxCollider));
             g.transform.SetParent(j.root, false);
-            g.transform.localPosition = j.At(u, low, 0.03f);
+            g.transform.localPosition = j.At(u, low, 0.022f);
             g.transform.localRotation = Quaternion.LookRotation(j.tilt * Vector3.down, up); // Y runs along the track
-            var box = g.GetComponent<BoxCollider>(); box.center = new Vector3(0, travel / 2, 0); box.size = new Vector3(0.125f, travel + 0.08f, 0.08f); box.isTrigger = true;
+            var box = g.GetComponent<BoxCollider>(); box.center = new Vector3(0, travel / 2, 0); box.size = new Vector3(0.125f, travel + 0.08f, 0.044f); box.isTrigger = true;
             var f = g.AddUdonSharpComponent<LumaFader>();
             f.console = j.console; f.panel = j.panel; f.index = index; f.travel = travel;
             UdonSharpEditorUtility.CopyProxyToUdon(f);
@@ -333,9 +333,17 @@ namespace LumaRig.EditorTools
             m.tag = Vector4.zero; m.finish = shell; m.RoundBox(c + q * new Vector3(0, 0, 0.045f), new Vector3(1.085f, 0.72f, 0.06f), 0.02f, q);
             m.finish = edge; m.RoundBox(c + q * new Vector3(0, -0.352f, 0.02f), new Vector3(1.06f, 0.014f, 0.05f), 0.004f, q);
             m.finish = F.Dark; for (int k = -6; k <= 6; k++) m.Box(c + q * new Vector3(k * 0.06f, 0, 0.085f), new Vector3(0.006f, 0.45f, 0.03f), q);
+            Solid(j, c + q * new Vector3(0, 0, 0.055f), new Vector3(1.085f, 0.72f, 0.05f), q); // behind the glass, so it never catches a pointer meant for the screen
             Screen(m, mode, c + q * new Vector3(0, -0.012f, 0.006f), q * Vector3.right * 0.505f, q * Vector3.up * 0.3f, first);
             if (mode == 3) NameHeads(j, c + q * new Vector3(0, -0.012f, 0.0035f), q, 1.01f, 0.6f, first);
-            if (mode == 1) StatusLine(j, c + q * new Vector3(0, -0.012f, 0.0035f), q, 1.01f, 0.6f);
+            if (mode == 1)
+            {
+                StatusLine(j, c + q * new Vector3(0, -0.012f, 0.0035f), q, 1.01f, 0.6f);
+                var live = new GameObject("Stage View"); live.transform.SetParent(j.root, false); // the lights draw themselves here, see StageMap
+                live.transform.localPosition = c + q * new Vector3(0, -0.012f, 0.0041f); live.transform.localRotation = q;
+                j.console.stageScreen = live.transform;
+                SwapButton(j, c + q * new Vector3(0, -0.012f, 0.003f), q, 1.01f, 0.6f);
+            }
             Strip(m, phase, new[] { c + q * new Vector3(-0.53f, 0.338f, 0.0135f), c + q * new Vector3(0.53f, 0.338f, 0.0135f) }, q * Vector3.back, 0.012f);
             m.tag = Vector4.zero;
             j.labels.Add(title, c + q * new Vector3(-0.405f, 0.313f, 0.012f), q, 0.2f, 0.024f, new Color(0.75f, 0.82f, 0.95f), TMPro.TextAlignmentOptions.Left);

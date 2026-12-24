@@ -68,6 +68,12 @@ public class LumaConsole : UdonSharpBehaviour
     [HideInInspector] public Text[] nameTexts;
     [HideInInspector] public Text personText;
     [HideInInspector] public Text statusText;
+    [HideInInspector] public Text levelsText;
+    // the live stage view, prepared by the editor (see StageMap)
+    [HideInInspector] public Transform stageScreen;
+    [HideInInspector] public Vector4 stageView;
+    [HideInInspector] public float stageFloor, stageSlant;
+    [Tooltip("What the stage screen starts with. Off: a plain plan. On: soft beams like the real show. Pressing the screen swaps the two, for that player only.")] public bool stageShow = false;
 
     private const int Groups = 16;
     private const int Custom = 100, Video = 101, Follow = 9; // colour numbers of a picked colour and of the video screen, motion number of following
@@ -86,9 +92,29 @@ public class LumaConsole : UdonSharpBehaviour
     private Vector4[] groupState, groupTint, groupDesk;
     private int idMaster, idGroup, idTint, idTarget, idLocal, idClock, idConsole, idDesk, idPress, idTargets;
 
-    void Start() { Setup(); Push(); }
-    void OnEnable() { if (ready) Push(); }
-    void OnDisable() { if (ready) VRCShader.SetGlobalVector(idMaster, Vector4.zero); }
+    void Start() { Setup(); Push(); ShowStage(); }
+    void OnEnable() { if (ready) { Push(); ShowStage(); } }
+    void OnDisable()
+    {
+        if (!ready) return;
+        VRCShader.SetGlobalVector(idMaster, Vector4.zero);
+        VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRMapO"), Vector4.zero);
+    }
+
+    /// <summary>Tells every light where the stage screen is, so it can draw itself there.</summary>
+    private void ShowStage()
+    {
+        Vector4 o = Vector4.zero;
+        if (stageScreen != null && stageView.w > 0)
+        {
+            Vector3 p = stageScreen.position, x = stageScreen.right * (0.505f * stageScreen.lossyScale.x), y = stageScreen.up * (0.3f * stageScreen.lossyScale.y);
+            o = new Vector4(p.x, p.y, p.z, stageShow ? 2 : 1);
+            VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRMapX"), new Vector4(x.x, x.y, x.z, stageView.w));
+            VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRMapY"), new Vector4(y.x, y.y, y.z, stageFloor));
+            VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRMapC"), new Vector4(stageView.x, stageView.y, stageView.z, stageSlant));
+        }
+        VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRMapO"), o);
+    }
 
     private void Setup()
     {
@@ -324,6 +350,12 @@ public class LumaConsole : UdonSharpBehaviour
             if (strobe > 0) status += (status.Length > 0 ? "   " : "") + "STROBE";
             statusText.text = status;
         }
+        if (levelsText != null)
+        {
+            string who = "All groups";
+            if (selected >= 0 && selected < Groups) who = groupNames[selected].Length > 0 ? groupNames[selected] : "Group " + (selected + 1);
+            levelsText.text = "Working on: " + who + "     Master " + Mathf.RoundToInt(master * 100) + "%     Haze " + Mathf.RoundToInt(haze * 100) + "%" + (strobe > 0 ? "     Strobe " + strobe.ToString("0.0") + " Hz" : "");
+        }
         if (nameFields == null || nameTexts == null) return;
         for (int i = 0; i < Groups; i++)
         {
@@ -332,6 +364,14 @@ public class LumaConsole : UdonSharpBehaviour
             if (groupNames[i].Length > 0) nameTexts[i].text = groupNames[i];
             else nameTexts[i].text = (i + 1).ToString();
         }
+    }
+
+    /// <summary>Called when the stage screen is pressed. Only this player sees the change.</summary>
+    public void SwapView()
+    {
+        Setup();
+        stageShow = !stageShow;
+        ShowStage();
     }
 
     /// <summary>Called by the name fields when typing ends.</summary>

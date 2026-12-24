@@ -18,6 +18,7 @@ Shader "LumaRig/Console"
         float4 _UdonLRConsole;   // selected group (-1 all), cue, auto cue, someone on stage
         float4 _UdonLRGroupDesk[16]; // colour, motion, pixel effect, speed
         float4 _UdonLRPress;     // last pressed key, time
+        float4 _UdonLRMapO;      // live stage view: w = 1 while it runs
 
         struct appdata
         {
@@ -154,9 +155,10 @@ Shader "LumaRig/Console"
                 float t = LRTime();
                 float2 p = float2(uv.x * aspect, uv.y);
                 float3 c = float3(0.004, 0.006, 0.011), cyan = float3(0.05, 0.5, 0.75);
-                if (mode == 1) // stage view: one beam per group
+                if (mode == 1) // stage view. Without a running world: one beam per group as an example
                 {
                     c += float3(0.01, 0.012, 0.03) * uv.y;
+                    if (_UdonLRMapO.w > 0.5) return c; // the lights of the world draw themselves here, see LumaStageMap
                     float floorLine = 0.16;
                     c += cyan * 0.12 * step(uv.y, floorLine) * Line(frac((uv.x - 0.5) / (0.25 + (floorLine - uv.y) * 2.5) * 4 + 0.5) - 0.5, 0.015, 0.03);
                     c += cyan * 0.5 * Line(uv.y - floorLine, 0.002, px);

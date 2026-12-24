@@ -71,11 +71,29 @@ namespace LumaRig.EditorTools
             for (int i = 0; i < 8; i++) j.console.nameTexts[first + i] = Write(Area(sheet, "Name " + (i + 1), (i - 3.5f) * w / 8, h * 0.44f, w / 8 * 0.86f, h * 0.075f), (first + i + 1).ToString(), 34, Color.white, FontStyle.Bold);
         }
 
-        /// <summary>Along the top of the stage screen: which cue, blackout or strobe is on.</summary>
+        /// <summary>On the stage screen: which cue, blackout or strobe is on at the top, the group in use and the master levels at the bottom.</summary>
         static void StatusLine(Job j, Vector3 centre, Quaternion rot, float w, float h)
         {
             var sheet = Sheet(j, "Status", centre, rot, w, h);
             j.console.statusText = Write(Area(sheet, "On now", w * 0.07f, h * 0.425f, w * 0.8f, h * 0.09f), "", 52, new Color(1, 0.62f, 0.12f), FontStyle.Bold);
+            j.console.levelsText = Write(Area(sheet, "Levels", 0, h * -0.45f, w * 0.96f, h * 0.062f), "", 34, new Color(0.62f, 0.75f, 0.88f));
+        }
+
+        /// <summary>
+        /// Pressing the stage screen swaps its view. A panel button, not an Interact: VRChat paints everything that has an Interact
+        /// blue while you point at it, and that would hide the whole screen.
+        /// </summary>
+        static void SwapButton(Job j, Vector3 centre, Quaternion rot, float w, float h)
+        {
+            var sheet = Sheet(j, "Swap View", centre, rot, w, h);
+            sheet.gameObject.AddComponent<GraphicRaycaster>();
+            sheet.gameObject.AddComponent<VRC.SDK3.Components.VRCUiShape>();
+            var area = Area(sheet, "Press", 0, 0, w, h);
+            var face = area.gameObject.AddComponent<Image>(); face.color = Color.clear;
+            var button = area.gameObject.AddComponent<Button>();
+            button.targetGraphic = face; button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None }; // walking must not move the selection
+            UnityEventTools.AddStringPersistentListener(button.onClick, UdonSharpEditorUtility.GetBackingUdonBehaviour(j.console).SendCustomEvent, "SwapView");
         }
 
         static void PersonField(Job j, float u, float v, float w, float h)
@@ -96,7 +114,7 @@ namespace LumaRig.EditorTools
             var g = new GameObject("Colour Sheet", typeof(BoxCollider));
             g.transform.SetParent(j.root, false);
             g.transform.localPosition = j.At(u - (w - sheet) / 2, v, 0.0072f); g.transform.localRotation = Quaternion.LookRotation(j.tilt * Vector3.down, up);
-            var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(sheet, h, 0.05f); box.isTrigger = true;
+            var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(sheet, h, 0.02f); box.isTrigger = true;
             var pad = g.AddUdonSharpComponent<LumaColorPad>();
             pad.console = j.console; pad.size = new Vector2(sheet, h);
             UdonSharpEditorUtility.CopyProxyToUdon(pad);

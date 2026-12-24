@@ -118,6 +118,7 @@ namespace LumaRig.EditorTools
                 if (AssetDatabase.LoadAssetAtPath<Mesh>(Root + "/Meshes/" + d.id + " Body.asset") == null) continue;
                 var def = d;
                 Mesh(d.id + " Body", def.BodyMesh, true); Mesh(d.id + " Body Far", def.FarMesh, true); Mesh(d.id + " Light", def.LightMesh, true);
+                if (AssetDatabase.LoadAssetAtPath<Mesh>(Root + "/Meshes/" + d.id + " Map.asset") != null) Mesh(d.id + " Map", () => StageMap.Lamps(def), true);
                 if (d.kind == LightKind.MirrorBall) Mesh(d.id + " Dots", def.DotsMesh, true);
             }
             AssetDatabase.SaveAssets();

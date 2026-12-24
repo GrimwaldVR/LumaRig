@@ -123,6 +123,7 @@ namespace LumaRig.EditorTools
                 EditorUtility.ClearProgressBar();
             }
             foreach (var f in work) LumaSpawner.Save(f);
+            StageMap.Refresh(); // the same lights moved on the desk's stage view
             if (!Application.isPlaying) UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
             SceneView.RepaintAll();
         }

@@ -5,10 +5,13 @@ What is coming, in rough order. No dates: this is a free-time project. Have an i
 ## Now: make 0.8 solid
 
 - [ ] Confirm in VRChat: colours from the video screen with VizVid, VideoTXL and ProTV
-- [ ] Confirm in VRChat: light on avatars, bloom, performer tracking, remembered settings
-- [ ] Test the desk in VR: dragging faders, picking colours, typing names
-- [ ] Test sync with several players and late joiners
-- [ ] Measure frame rates in VR and in a full instance
+- [x] Confirm in VRChat: light on avatars, bloom, beams that stop at walls, performer tracking, neon paint
+- [ ] Confirm in VRChat: remembered settings
+- [x] Test the desk in VR: dragging faders, picking colours, typing names
+- [x] Test sync between players
+- [ ] Test sync with late joiners
+- [x] Good frame rate in VR on stage
+- [ ] Measure frame rates in a full instance
 - [ ] Real screenshots and a video from VRChat
 
 ## Next
