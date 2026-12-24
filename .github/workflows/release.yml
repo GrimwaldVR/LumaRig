@@ -1,6 +1,8 @@
 name: Release
-# Push a tag such as v0.7.2 to publish that version.
+# Publishes the version written in package.json: makes the release with its zip, then updates the Creator Companion page.
+# Start it with the button: Actions > Release > Run workflow. Pushing a tag such as v0.8.0, or making a release by hand, works too.
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
@@ -8,8 +10,12 @@ permissions:
   contents: write
   actions: write
 
+concurrency: release
+
 jobs:
   release:
+    # Only the owner of the repository can publish, also when others have write access.
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -20,11 +26,21 @@ jobs:
       - name: Build and publish the zip
         run: |
           version=$(jq -r .version "Packages/$PACKAGE/package.json")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then echo "::error::The tag is $GITHUB_REF_NAME but package.json says $version"; exit 1; fi
+          tag="v$version"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then echo "::error::The tag is $GITHUB_REF_NAME but package.json says $version"; exit 1; fi
           zip="$PWD/$PACKAGE-$version.zip"
           (cd "Packages/$PACKAGE" && zip -qr "$zip" .)
           awk -v v="$version" '/^## /{p=($2==v)} p' CHANGELOG.md | tail -n +2 > notes.md
-          gh release create "$GITHUB_REF_NAME" "$zip" --title "LumaRig $version" --notes-file notes.md
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # People may already have this version, so a zip that is out is never replaced.
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "$(basename "$zip")"; then
+              echo "::notice::$tag is already out. To publish changes, raise the version in package.json first. Only the page is updated now."
+            else
+              gh release upload "$tag" "$zip"
+            fi
+          else
+            gh release create "$tag" "$zip" --target "$GITHUB_SHA" --title "LumaRig $version" --notes-file notes.md
+          fi
 
       # The page may only be published from the default branch, so that runs as its own workflow.
       - name: Update the Creator Companion page

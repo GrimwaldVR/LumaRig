@@ -4,6 +4,7 @@
   "version": "0.8.0",
   "unity": "2022.3",
   "description": "Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds. AudioLink support built in.",
+  "keywords": ["vrchat", "stage lighting", "stage lights", "volumetric", "audiolink", "udon", "laser", "club", "concert"],
   "author": { "name": "Grimwald" },
   "license": "SEE LICENSE IN LICENSE.md",
   "vpmDependencies": { "com.vrchat.worlds": ">=3.8.1" }

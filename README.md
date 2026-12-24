@@ -5,7 +5,9 @@
   </picture>
 </p>
 
-<p align="center"><b>Free stage lighting for VRChat worlds.</b><br>Volumetric lights, lasers, trusses and a synced lighting desk. No DMX setup, no extra software.</p>
+<h1 align="center">LumaRig: free stage lighting for VRChat worlds</h1>
+
+<p align="center">Volumetric stage lights, moving heads, lasers, trusses and a synced lighting desk for VRChat clubs, concerts and theatres. A Unity package with AudioLink support. No DMX setup, no extra software.</p>
 
 <p align="center">
   <a href="https://grimwaldvr.github.io/LumaRig/">Add to Creator Companion</a> ·
@@ -15,7 +17,7 @@
   <a href="Packages/com.lumarig.stage/README.md">Manual</a>
 </p>
 
-![Demo stage](docs/images/stage.jpg)
+![LumaRig festival stage for VRChat with volumetric moving heads, lasers and blinders](docs/images/stage.jpg)
 
 > **Early version.** LumaRig works in VRChat, but some parts still need testing. See [what works today](#what-works-today).
 
@@ -32,7 +34,7 @@
 
 | | |
 |---|---|
-| ![Lighting desk](docs/images/console.jpg) | ![On stage](docs/images/stage-close.jpg) |
+| ![VRChat lighting desk with faders, cues and live screens](docs/images/console.jpg) | ![On stage](docs/images/stage-close.jpg) |
 | ![Side of the desk](docs/images/console-side.jpg) | ![Settings panel](docs/images/panel.jpg) |
 
 ### Venues to learn from
@@ -41,8 +43,8 @@ Five finished venues come with the package. In the four shown here, numbered sig
 
 | | |
 |---|---|
-| ![Club](docs/images/venue-club.jpg) | ![Arena](docs/images/venue-arena.jpg) |
-| ![Warehouse](docs/images/venue-warehouse.jpg) | ![Theatre](docs/images/venue-theatre.jpg) |
+| ![VRChat club with stage lights, lasers and a mirror ball](docs/images/venue-club.jpg) | ![VRChat concert stage with video wall, blinders and follow spots](docs/images/venue-arena.jpg) |
+| ![VRChat techno warehouse with rows of beam lights](docs/images/venue-warehouse.jpg) | ![VRChat theatre with warm and cool front light](docs/images/venue-theatre.jpg) |
 
 <sub>Preview renders made with the package's own models and shaders, not VRChat screenshots.</sub>
 

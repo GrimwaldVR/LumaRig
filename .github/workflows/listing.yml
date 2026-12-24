@@ -29,6 +29,8 @@ jobs:
           done
           python3 .github/scripts/build_listing.py zips site "$GITHUB_REPOSITORY_OWNER" "${GITHUB_REPOSITORY#*/}"
           cp docs/images/logo-dark.svg site/logo.svg
+          cp docs/images/*.jpg site/
+          if [ -d docs/page ]; then cp docs/page/* site/; fi  # for example the file Google Search Console asks for
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

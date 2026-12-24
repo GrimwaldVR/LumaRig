@@ -23,6 +23,6 @@ By contributing you agree that your work is released under LumaRig's [licence](L
 ## Make a release (maintainer)
 
 1. Raise the version in `Packages/com.lumarig.stage/package.json` and add it to `CHANGELOG.md`.
-2. Tag it with the same number and push the tag: `git tag v0.7.2 && git push origin v0.7.2`.
+2. Push it, then press the button on GitHub: **Actions > Release > Run workflow**. It makes the release and updates the Creator Companion page.
 
 GitHub then builds the zip, publishes the release and updates the Creator Companion page.

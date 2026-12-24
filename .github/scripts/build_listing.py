@@ -24,13 +24,35 @@ out.mkdir(parents=True, exist_ok=True)
 (out / "index.json").write_text(json.dumps(listing, indent=2))
 
 add = html.escape(f"vcc://vpm/addRepo?url={base}/index.json")
-(out / "index.html").write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>LumaRig for VRChat</title>
-<style>body{{background:#0c0e16;color:#e8ecf8;font:18px/1.5 system-ui,sans-serif;max-width:40rem;margin:10vh auto;padding:0 1.5rem;text-align:center}}
-img{{max-width:26rem;width:100%}}a{{color:#1fd6ff}}.add{{display:inline-block;background:#7a35f2;color:#fff;padding:.8rem 2rem;border-radius:.6rem;font-weight:700;text-decoration:none;margin:1.5rem}}
-code{{background:#1a1e2c;padding:.3rem .6rem;border-radius:.3rem;font-size:.8em;word-break:break-all}}</style>
-<img src="logo.svg" alt="LumaRig"><p>Free stage lighting for VRChat worlds.</p>
+title = "LumaRig: free stage lighting for VRChat worlds"
+about = "Free volumetric stage lights, moving heads, lasers, trusses and a synced lighting desk for VRChat clubs, concerts and theatres. Unity package with AudioLink support."
+pictures = [("stage", "Festival stage in VRChat with volumetric lights, lasers and blinders"), ("venue-club", "VRChat club with stage lights and a mirror ball"),
+            ("venue-arena", "VRChat concert stage with video wall and follow spots"), ("venue-warehouse", "VRChat warehouse with rows of beam lights"),
+            ("venue-theatre", "VRChat theatre with warm and cool front light"), ("console", "Synced lighting desk with faders and live screens")]
+show = "".join(f'<img class="shot" src="{name}.jpg" alt="{alt}" width="1600" height="{900 if name == "console" else 850}" loading="lazy">' for name, alt in pictures)
+newest = max((p for v in versions.values() for p in v["versions"].values()), key=lambda p: [int(x) if x.isdigit() else 0 for x in p["version"].split(".")])["version"]
+facts = json.dumps({"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "LumaRig", "description": about, "applicationCategory": "DeveloperApplication",
+                    "operatingSystem": "Windows", "softwareVersion": newest, "url": f"{base}/", "image": f"{base}/stage.jpg", "author": {"@type": "Person", "name": "Grimwald"},
+                    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}})
+(out / "index.html").write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>{title}</title><meta name="description" content="{about}"><link rel="canonical" href="{base}/">
+<meta property="og:title" content="{title}"><meta property="og:description" content="{about}"><meta property="og:image" content="{base}/stage.jpg"><meta property="og:url" content="{base}/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{facts}</script>
+<style>body{{background:#0c0e16;color:#e8ecf8;font:18px/1.6 system-ui,sans-serif;max-width:60rem;margin:8vh auto;padding:0 1.5rem;text-align:center}}
+.logo{{max-width:26rem;width:100%}}h1{{font-size:1.7rem;margin:1.5rem 0 .5rem}}h2{{font-size:1.2rem;margin-top:3rem}}p,ul{{max-width:40rem;margin:1rem auto}}ul{{text-align:left}}a{{color:#1fd6ff}}
+.add{{display:inline-block;background:#7a35f2;color:#fff;padding:.8rem 2rem;border-radius:.6rem;font-weight:700;text-decoration:none;margin:1rem}}
+.shot{{width:100%;height:auto;border-radius:.6rem;margin:.6rem 0}}small{{color:#9aa3bd}}
+code{{background:#1a1e2c;padding:.3rem .6rem;border-radius:.3rem;font-size:.8em;word-break:break-all}}</style></head><body>
+<img class="logo" src="logo.svg" alt="LumaRig"><h1>Free stage lighting for VRChat worlds</h1><p>{about}</p>
 <a class="add" href="{add}">Add to VCC</a>
 <p>Nothing happens? In the Creator Companion, open Settings, then Packages, and add this address:<br><code>{base}/index.json</code></p>
-<p><a href="https://github.com/{owner}/{repo}">Pictures, manual and source on GitHub</a></p></html>""")
+<h2>What is in it</h2>
+<ul><li>62 stage lights: moving heads, spots, blinders, strobes, pixel bars, scanners, lasers and mirror balls</li>
+<li>Beams that stop at walls and light up avatars</li><li>Truss builder for stages, towers, rings and roofs</li>
+<li>Lighting desk that is synced for everyone, with keys sized for VR hands</li><li>Lights that follow AudioLink, the video screen, or the performer on stage</li>
+<li>Finished venues to start from: festival, club, warehouse, arena and theatre</li></ul>
+{show}
+<p><small>Preview renders made with the package's own models and shaders.</small></p>
+<p><a href="https://github.com/{owner}/{repo}">Manual, licence and source on GitHub</a></p></body></html>""", encoding="utf-8")
+(out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{base}/</loc></url></urlset>')
 print("versions:", ", ".join(v for p in versions.values() for v in p["versions"]))
