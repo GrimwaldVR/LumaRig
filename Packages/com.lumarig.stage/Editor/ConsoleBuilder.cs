@@ -177,9 +177,9 @@ namespace LumaRig.EditorTools
         }
 
         // ---------------- keys ----------------
-        static void Key(Job j, float u, float v, float w, float h, string label, int action, float value, Color color)
+        static void Key(Job j, float u, float v, float w, float h, string label, int action, float value, Color color, string warning = null)
         {
-            var m = j.m; int id = j.keys++;
+            var m = j.m; int id = j.keys++; float room = warning != null ? w * 0.3f : 0; // room for the warning triangle
             // dark well, then the lit cap
             m.tag = Vector4.zero; m.finish = F.Seam; m.Box(j.At(u, v, 0.001f), new Vector3(w + 0.006f, 0.003f, h + 0.006f), j.tilt);
             Vector3 c = j.At(u, v, 0.012f), n = j.tilt * Vector3.up, x = Vector3.right, y = j.tilt * Vector3.forward;
@@ -187,7 +187,8 @@ namespace LumaRig.EditorTools
             m.local = p => new Vector2(Vector3.Dot(p - c, x) / w + 0.5f, Vector3.Dot(p - c, y) / h + 0.5f);
             m.RoundBox(c, new Vector3(w, 0.024f, h), 0.006f, j.tilt);
             m.local = null; m.travel = Vector3.zero; m.tag = Vector4.zero;
-            if (label.Length > 0) j.labels.Add(label, j.At(u, v, 0.0275f), Quaternion.LookRotation(-n, y), w * 0.88f, h * 0.7f, Color.white);
+            if (label.Length > 0) j.labels.Add(label, j.At(u + room / 2, v, 0.0275f), Quaternion.LookRotation(-n, y), w * 0.88f - room, h * 0.7f, Color.white);
+            if (warning != null) Triangle(j, u - w / 2 + room * 0.68f, v, h * 0.4f);
 
             var g = new GameObject(Actions[action] + " " + (label.Length > 0 ? label : value.ToString()), typeof(BoxCollider));
             g.transform.SetParent(j.root, false);
@@ -196,7 +197,18 @@ namespace LumaRig.EditorTools
             var b = g.AddUdonSharpComponent<LumaButton>();
             b.console = j.console; b.panel = j.panel; b.booth = j.booth; b.action = Actions[action]; b.value = value; b.keyId = id;
             UdonSharpEditorUtility.CopyProxyToUdon(b);
-            Reach(b, label.Length > 0 ? label : "Colour");
+            Reach(b, warning ?? (label.Length > 0 ? label : "Colour"));
+        }
+
+        /// <summary>Glowing warning triangle on top of a key.</summary>
+        static void Triangle(Job j, float u, float v, float size)
+        {
+            var m = j.m; Vector3 y = j.tilt * Vector3.forward; float w = size * 0.58f, h = size / 2;
+            m.tag = new Vector4(6, 0, 1, 0); m.finish = new F(1, 0.72f, 0.05f, 0, 0.4f); // a part that always glows
+            m.Plate(j.At(u, v, 0.0245f), Vector3.right, y, 0.002f, 0.0004f, new Vector2(-w, -h), new Vector2(w, -h), new Vector2(0, h));
+            m.tag = Vector4.zero; m.finish = new F(0.02f, 0.02f, 0.02f, 0, 0.6f);
+            m.Box(j.At(u, v + size * 0.03f, 0.0262f), new Vector3(size * 0.09f, 0.0012f, size * 0.36f), j.tilt);
+            m.Box(j.At(u, v - size * 0.31f, 0.0262f), new Vector3(size * 0.1f, 0.0012f, size * 0.1f), j.tilt);
         }
 
         static void Reach(UdonSharp.UdonSharpBehaviour b, string text)

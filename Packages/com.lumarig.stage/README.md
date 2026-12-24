@@ -115,7 +115,7 @@ The whole desk is one mesh and one material, and its labels are a second one. Ke
 
 **Setup > Settings panel** adds a board where every visitor sets the lights for themselves: brightness of all lights, beams, surface light, lasers, mirror balls, fixtures and bloom, plus quality, less strobe, haze detail and lights in mirrors. Nobody else sees the change, and VRChat remembers it for the next visit. The values on the LumaPanel component are what new visitors start with. Use one panel per world.
 
-Quality sets the samples per beam: Low 5, Medium 7, High 10, Ultra 20 (patterned beams take 1.6 times as many). Low also drops the haze detail.
+Quality sets how many haze samples a beam may take: Low 3, Medium 4, High 6, Ultra 20 (patterned beams take 1.6 times as many). Low to High also save on beams that are hardly visible, which matters most when you stand between the lights. Low drops the haze detail. **Ultra is extremely heavy** and meant for recording videos on your own.
 
 **Setup > Bloom** says what is missing for bloom to show in VRChat and sets it up.
 
@@ -135,7 +135,7 @@ Open `Editor/FixtureLibrary.cs` and copy an entry. Housings live in `Editor/Hous
 
 - One instanced draw call per fixture type for housings and one for light, if they share a material.
 - Movement, colour, audio and strobe run in the shaders. A fixture runs no Udon after Start.
-- Each beam pixel solves the cone exactly, takes 10 haze samples up to the scene depth, then lights the surface it hits. Change **Haze samples** on the `Luma Beam` material to trade quality for speed.
+- Each beam pixel solves the cone exactly, takes a few haze samples up to the scene depth (up to 6 on High), then lights the surface it hits. The light on surfaces only costs something where a beam really meets one. Change **Haze samples** on the `Luma Beam` material to trade quality for speed.
 - The cost is overdraw: many wide floods facing the player are the expensive case.
 
 ## Limits

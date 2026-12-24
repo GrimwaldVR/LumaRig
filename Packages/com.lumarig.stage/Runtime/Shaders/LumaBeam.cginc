@@ -101,12 +101,13 @@ v2f vert(appdata v)
 float Falloff(float h, float r, float len)
 {
     float fade = saturate(1 - h / len);
-    return pow(r + 0.06, -1.5) * fade * fade * (3 - 2 * fade) * 0.35;
+    r += 0.06;
+    return rsqrt(r) / r * fade * fade * (3 - 2 * fade) * 0.35;
 }
 
 // Light of the beam on whatever stands in it: rgb, without the colour of the surface itself.
-// hit: the point the depth picture shows, n: any normal of the surface there.
-float3 SurfaceLight(v2f i, float3 rd, float3 hit, float3 n)
+// hit: the point the depth picture shows.
+float3 SurfaceLight(v2f i, float3 rd, float3 hit)
 {
     float3 a = i.axis.xyz, sx = i.side.xyz, sy = cross(a, sx), l = hit - i.src.xyz;
     float k = i.axis.w, r0 = i.src.w, len = i.side.w, h = dot(l, a);
@@ -114,11 +115,11 @@ float3 SurfaceLight(v2f i, float3 rd, float3 hit, float3 n)
     float r = r0 + k * h;
     float2 q = float2(dot(l, sx), dot(l, sy)) / max(r, 1e-3);
     float edge = saturate((1 - length(q)) / lerp(0.04, 0.95, saturate(i.color.w)));
-    if (edge <= 0) return 0;
-    n = normalize(n + 1e-9);
+    [branch] if (edge <= 0) return 0;
+    float3 n = LRSurfaceNormal(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
     n *= dot(n, rd) > 0 ? -1 : 1;
-    float facing = dot(n, -normalize(l));
-    float ndl = lerp(0.15, 1, saturate(facing)) * smoothstep(-0.2, 0, facing) * LRLitSurface(hit, i.block);
+    float wrap = saturate((dot(n, -normalize(l)) + 0.3) / 1.3); // light reaches a little around the side, as it does on skin and cloth
+    float ndl = wrap * (0.5 + 0.5 * wrap) * LRLitSurface(hit, i.block);
     return i.color.rgb * (edge * edge * (3 - 2 * edge) * Falloff(h, r, len) * ndl * LRGobo(q, (int)round(i.fx.x), i.fx.y) * _Surface * LRUser(_UdonLRUser[0].w));
 }
 #endif

@@ -15,7 +15,7 @@ public class LumaPanel : UdonSharpBehaviour
     [Header("What new visitors start with")]
     [Tooltip("0 all lights, 1 beams in the air, 2 light on surfaces, 3 lasers, 4 mirror ball dots, 5 glow of the fixtures, 6 bloom. All 0 to 1.")]
     public float[] levels = new float[] { 1, 1, 1, 1, 1, 1, 1 };
-    [Range(0, 3), Tooltip("0 low, 1 medium, 2 high, 3 ultra. Sets how many samples every beam takes.")] public int quality = 2;
+    [Range(0, 3), Tooltip("0 low, 1 medium, 2 high, 3 ultra. Sets how many samples every beam takes. Ultra is extremely heavy and only meant for recording.")] public int quality = 2;
     [Tooltip("Drifting smoke inside the beams.")] public bool hazeDetail = true;
     [Tooltip("Draw the lights in mirrors too.")] public bool mirrors = true;
     public bool reduceStrobe = false;

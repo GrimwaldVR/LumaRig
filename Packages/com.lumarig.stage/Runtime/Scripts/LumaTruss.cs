@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>Settings of one parametric truss. Only the editor uses it: VRChat gets the plain mesh.</summary>
-[AddComponentMenu("LumaRig/Truss")]
+[SelectionBase, AddComponentMenu("LumaRig/Truss")]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class LumaTruss : MonoBehaviour, VRC.SDKBase.IEditorOnly
 {

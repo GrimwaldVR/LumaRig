@@ -31,7 +31,6 @@ Shader "LumaRig/Beam"
                 float3 eye = _WorldSpaceCameraPos, rd = normalize(i.world - eye);
                 float scene = LRSceneDistance(uv, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
                 float3 hit = eye + rd * scene;
-                float3 n = cross(ddy(hit), ddx(hit)); // taken before any branch, as derivatives require
 
                 if (i.fx.w >= 0)
                 {
@@ -68,19 +67,29 @@ Shader "LumaRig/Beam"
                 float haze = 0;
                 float tEnd = min(t1, scene);
                 float amount = LRHaze() * i.fx.z * _Volume * LRUser(_UdonLRUser[0].z);
-                if (tEnd > t0 && amount > 0)
+                float c = dot(a, -rd); // haze scatters forward: beams coming at you look brighter
+                amount *= 0.55 * (0.35 + 0.75 * pow(1.3 / max(1.6 - 1.1 * c, 0.05), 1.5) * 0.6);
+                // How bright this beam can get here, roughly. Whoever stands on stage looks through dozens of beams at once and
+                // most of them add next to nothing: those get a few samples and plain haze, the ones you see get all of theirs.
+                float hA = max(min(oa + da * t0, oa + da * tEnd), 0), hB = max(oa + da * (t0 + tEnd) * 0.5, 0);
+                float guess = max(i.color.r, max(i.color.g, i.color.b)) * amount * max(tEnd - t0, 0) * 0.5 * (Falloff(hA, r0 + k * hA, len) + Falloff(hB, r0 + k * hB, len));
+                [branch] if (tEnd > t0 && guess > 0.0002)
                 {
                     int steps = (int)(_Steps * (gobo == 0 ? 1.0 : 1.6)); // patterned beams need finer sampling
                     int quality = LRQuality();
-                    steps = max(4, (int)(steps * (quality == 0 ? 0.5 : quality == 1 ? 0.75 : quality == 2 ? 1 : 2) * (_VRChatMirrorMode > 0.5 ? 0.5 : 1)));
+                    // Low, Medium and High are for playing; Ultra is for recording and takes no shortcuts.
+                    float budget = steps * (quality == 0 ? 0.3 : quality == 1 ? 0.4 : quality == 2 ? 0.55 : 2) * (_VRChatMirrorMode > 0.5 ? 0.5 : 1);
                     // A ray that crosses a plain beam sideways sees one smooth hump and needs far fewer samples than one that runs
                     // along it. Beams that are thin on screen need fewer as well.
                     // Wide floods keep all of theirs: they are brightest right at the lens, where too few samples show as grain.
                     if (gobo == 0)
                     {
                         float mid = (t0 + tEnd) * 0.5, wide = max(r0 + k * max(oa + da * mid, 0), 0.01);
-                        steps = max(4, (int)(steps * lerp(0.5, 1, max(saturate(((tEnd - t0) / wide - 2.5) / 6), saturate(k * 2.5 - 0.3))) * lerp(0.7, 1, saturate(wide / mid * 25)) + 0.5));
+                        budget *= lerp(0.5, 1, max(saturate(((tEnd - t0) / wide - 2.5) / 6), saturate(k * 2.5 - 0.3))) * lerp(0.7, 1, saturate(wide / mid * 25));
                     }
+                    if (quality < 3) budget *= saturate(sqrt(guess / 0.08));
+                    steps = max((int)(budget + 0.5), quality < 3 ? 2 : 4);
+                    float fog = saturate(guess * 100 - 0.5);
                     float dt = (tEnd - t0) / steps;
                     float jitter = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715))));
                     [loop] for (int j = 0; j < steps; j++)
@@ -91,14 +100,14 @@ Shader "LumaRig/Beam"
                         float h = dot(l, a), r = r0 + k * h;
                         float2 q = float2(dot(l, sx), dot(l, sy)) / r;
                         float d = pow(saturate(1 - dot(q, q)), 0.7 + 1.6 * i.color.w); // dense core, thin rim
-                        haze += d * Falloff(h, r, len) * LRFog(p) * LRGobo(q, gobo, i.fx.y) * LRLitAir(p, i.block) * saturate(t * 0.4 + 0.1); // thins out at the eye, so standing in a beam is no whiteout
+                        haze += d * Falloff(h, r, len) * (fog > 0 ? lerp(1, LRFog(p), fog) : 1) * LRGobo(q, gobo, i.fx.y) * LRLitAir(p, i.block) * saturate(t * 0.4 + 0.1); // thins out at the eye, so standing in a beam is no whiteout
                     }
-                    float c = dot(a, -rd); // haze scatters forward: beams coming at you look brighter
-                    haze *= 0.55 * dt * amount * (0.35 + 0.75 * pow(1.3 / max(1.6 - 1.1 * c, 0.05), 1.5) * 0.6);
+                    haze *= dt * amount;
                 }
 
                 // A little light is added whatever the colour of the surface, so even black outfits show up.
-                float3 lit = scene > t0 - 0.05 && scene < t1 + 0.05 && scene < 9000 ? SurfaceLight(i, rd, hit, n) : 0;
+                float3 lit = 0;
+                [branch] if (scene > t0 - 0.05 && scene < t1 + 0.05 && scene < 9000) lit = SurfaceLight(i, rd, hit);
                 return float4(i.color.rgb * haze + lit * 0.18, 0);
             }
             ENDCG

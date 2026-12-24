@@ -13,7 +13,7 @@ Shader "LumaRig/Beam Surface"
         Pass
         {
             Blend DstColor One, Zero One // picture * light + picture
-            ZWrite Off ZTest Always Cull Front
+            ZWrite Off ZTest GEqual Cull Front // only where something stands in front of the far side of the beam
 
             CGPROGRAM
             #pragma vertex vert
@@ -29,9 +29,8 @@ Shader "LumaRig/Beam Surface"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 eye = _WorldSpaceCameraPos, rd = normalize(i.world - eye);
                 float scene = LRSceneDistance(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
-                float3 hit = eye + rd * scene, n = cross(ddy(hit), ddx(hit));
                 if (scene > 9000) discard;
-                return float4(min(SurfaceLight(i, rd, hit, n) * _Strength, 16), 0);
+                return float4(min(SurfaceLight(i, rd, eye + rd * scene) * _Strength, 16), 0);
             }
             ENDCG
         }

@@ -44,7 +44,10 @@ namespace LumaRig.EditorTools
                 j.labels.Add(names[i], j.At(u + 0.008f, 0.042f, 0.004f), Quaternion.LookRotation(-(j.tilt * Vector3.up), up), step * 0.88f, 0.034f, Color.white);
             }
 
-            Row(j, -0.645f, -0.035f, 0.585f, 0.1f, "QUALITY", 14, new[] { "Low", "Medium", "High", "Ultra" }, 0, Cyan);
+            Heading(j, -0.645f, 0.654f, "QUALITY");
+            string[] grades = { "Low", "Medium", "High", "Ultra" }; float[] from = { -0.645f, -0.507f, -0.359f, -0.221f, -0.035f };
+            for (int i = 0; i < 4; i++) Key(j, (from[i] + from[i + 1]) / 2, 0.585f, from[i + 1] - from[i] - 0.012f, 0.1f, grades[i], 14, i, i == 3 ? Red : Cyan, i == 3 ? "Ultra: EXTREMELY HEAVY, for recording only" : null);
+            j.labels.Add("Ultra is extremely heavy! Only for recording", j.At(-0.24f, 0.51f, 0.004f), Quaternion.LookRotation(-(j.tilt * Vector3.up), up), 0.4f, 0.028f, new Color(1, 0.3f, 0.25f), TMPro.TextAlignmentOptions.Right);
             Heading(j, 0.035f, 0.654f, "OPTIONS");
             string[] options = { "Less strobe", "Haze detail", "In mirrors", "Reset" }; int[] actions = { 11, 16, 15, 17 }; Color[] lights = { Green, Green, Green, Amber };
             for (int i = 0; i < 4; i++) { float w = 0.61f / 4; Key(j, 0.035f + w * (i + 0.5f), 0.585f, w - 0.012f, 0.1f, options[i], actions[i], 0, lights[i]); }

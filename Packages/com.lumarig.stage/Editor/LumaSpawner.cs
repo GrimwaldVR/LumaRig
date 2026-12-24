@@ -107,6 +107,7 @@ namespace LumaRig.EditorTools
                     foreach (var r in f.renderers) if (r != null && r.name == "Light") r.GetComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh(d.id + " Light", d.LightMesh);
                     f.name = d.name; f.accentColor = d.accent; f.intensity = d.intensity;
                 }
+                Tidy(f, d);
                 AddFar(f, d);
                 if (f.renderers.Length > 1 && f.renderers[1] != null) LightMaterials(f.renderers[1], d);
                 Save(f);
@@ -124,6 +125,18 @@ namespace LumaRig.EditorTools
             UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
             Debug.Log("[LumaRig] Updated " + count + " fixtures and removed " + removed + " unused models.");
             return count;
+        }
+
+        /// <summary>Removes copies of the housing or the beam that were duplicated by accident. Nothing moves them, so they hang there beside the real one.</summary>
+        static void Tidy(LumaFixture f, FixtureDef d)
+        {
+            for (int i = f.transform.childCount - 1; i >= 0; i--)
+            {
+                var child = f.transform.GetChild(i).gameObject; var filter = child.GetComponent<MeshFilter>(); var r = child.GetComponent<MeshRenderer>();
+                if (r == null || filter == null || filter.sharedMesh == null || System.Array.IndexOf(f.renderers, r) >= 0 || child.name == "Body Far") continue;
+                string mesh = filter.sharedMesh.name;
+                if (mesh == d.id + " Body" || mesh == d.id + " Body Far" || mesh == d.id + " Light" || mesh == d.id + " Dots") Undo.DestroyObjectImmediate(child);
+            }
         }
 
         static Renderer Part(GameObject parent, string name, Mesh mesh, Material mat, bool solid)

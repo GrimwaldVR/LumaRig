@@ -8,6 +8,7 @@ using VRC.SDKBase;
 /// strobing all run on the GPU, so hundreds of fixtures cost no Udon time per frame.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+[SelectionBase] // a click in the Scene view picks the whole light, not its housing
 [AddComponentMenu("LumaRig/Fixture")]
 public class LumaFixture : UdonSharpBehaviour
 {

@@ -254,8 +254,10 @@ float LRFog(float3 p)
     float t = LRTime();
     float3 a = p * 0.7 + float3(t * 0.12, -t * 0.05, t * 0.08);
     a += 0.6 * sin(a.zxy * 1.3); // bend the waves so no grid shows
+    float billows = 1 + 0.45 * dot(sin(a), cos(a.yzx));
+    if (LRQuality() == 1) return billows;
     float3 b = a * 2.7 + float3(-t * 0.15, t * 0.1, 0);
-    return max(0.25, 1 + 0.45 * dot(sin(a), cos(a.yzx)) + 0.22 * dot(sin(b), cos(b.zxy)));
+    return max(0.25, billows + 0.22 * dot(sin(b), cos(b.zxy)));
 }
 
 // ---------- light blocking ----------
@@ -311,5 +313,48 @@ float LRSceneDistance(float2 uv, float3 viewPos)
     float k = z - (p.x * d.x + p.y * d.y - p.z);
     float s = p.w / (abs(k) < 1e-7 ? 1e-7 : k);
     return s > 0 ? s * length(float3(d, 1)) : 1e4;
+}
+
+// Which way the surface behind a pixel faces, in world space. The depth picture only knows flat triangles, so on an avatar every
+// triangle would show. This compares points a few centimetres apart instead: the result runs smoothly across the edges.
+// It works on 1 / depth, because that is linear over a flat surface: floors and walls come out exact at any angle.
+float4 _CameraDepthTexture_TexelSize;
+#define LR_NORMAL_RADIUS 0.045 // metres
+float LRInvDepth(float2 uv, float2 d)
+{
+    float z = UNITY_SAMPLE_DEPTH(SAMPLE_DEPTH_TEXTURE_LOD(_CameraDepthTexture, float4(uv, 0, 0)));
+    #if !defined(UNITY_REVERSED_Z)
+        z = z * 2 - 1;
+    #endif
+    float4 p = UNITY_MATRIX_P[2];
+    return max((z - (p.x * d.x + p.y * d.y - p.z)) / p.w, 1e-4);
+}
+float2 LRSlope(float2 uv, float2 d, float2 px, float2 toD, float w0)
+{
+    float2 o = px * _CameraDepthTexture_TexelSize.xy, dd = o * toD;
+    float a = LRInvDepth(uv + o, d + dd) - w0, b = w0 - LRInvDepth(uv - o, d - dd);
+    // at an outline one of the two points lies on something else: the flatter side counts
+    float2 e = float2(a, b) / (w0 * w0 * LR_NORMAL_RADIUS);
+    e *= e; e = 1 / (1 + e * e);
+    return float2((a * e.x + b * e.y) / (e.x + e.y), 0);
+}
+float3 LRSurfaceNormal(float2 uv, float3 viewPos)
+{
+    float2 d = viewPos.xy / -viewPos.z;
+    float2 toUV = 0.5 * float2(UNITY_MATRIX_P._m00, UNITY_MATRIX_P._m11 * _ProjectionParams.x);
+    #if defined(UNITY_SINGLE_PASS_STEREO)
+        toUV *= unity_StereoScaleOffset[unity_StereoEyeIndex].xy;
+    #endif
+    float2 toD = 1 / toUV;
+    float w0 = LRInvDepth(uv, d);
+    float2 size = clamp(abs(toUV) * LR_NORMAL_RADIUS * w0, _CameraDepthTexture_TexelSize.xy, 0.12) * _CameraDepthTexture_TexelSize.zw;
+    float2 g = 0;
+    [unroll] for (int ring = 0; ring < 2; ring++)
+    {
+        float2 px = max(round(size * (ring == 0 ? 1.0 : 0.5)), 1);
+        float2 step1 = px * _CameraDepthTexture_TexelSize.xy * toD;
+        g += float2(LRSlope(uv, d, float2(px.x, 0), toD, w0).x / step1.x, LRSlope(uv, d, float2(0, px.y), toD, w0).x / step1.y) * 0.5;
+    }
+    return normalize(mul(float3(g, -(w0 - dot(g, d))), (float3x3)UNITY_MATRIX_V));
 }
 #endif

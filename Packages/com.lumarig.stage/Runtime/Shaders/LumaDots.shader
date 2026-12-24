@@ -58,7 +58,7 @@ Shader "LumaRig/Dots"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 rd = normalize(i.world - _WorldSpaceCameraPos);
                 float scene = LRSceneDistance(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
-                float3 l = _WorldSpaceCameraPos + rd * scene - i.src.xyz, n = cross(ddy(l), ddx(l));
+                float3 l = _WorldSpaceCameraPos + rd * scene - i.src.xyz;
                 float dist = length(l);
                 if (scene > 9000 || dist > i.src.w || dist < 0.3) discard;
                 float3 d = LRRotY(l / dist, -i.color.w);
@@ -72,7 +72,11 @@ Shader "LumaRig/Dots"
                 float fade = saturate(1 - dist / i.src.w);
                 float3 c = i.color.rgb;
                 if (i.rainbow > 0.5) c = LRHue(LRHash2(cell + 1.3)) * dot(c, 0.33) * 2;
-                c *= dot1 * fade * _Bright * LRLitSurface(l + i.src.xyz, i.block) * (dot(n, rd) * dot(n, l) > 0); // only surfaces that face the ball
+                dot1 *= fade;
+                if (dot1 < 0.002) discard;
+                float3 n = LRSurfaceNormal(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
+                n *= dot(n, rd) > 0 ? -1 : 1;
+                c *= dot1 * _Bright * LRLitSurface(l + i.src.xyz, i.block) * smoothstep(-0.15, 0.1, dot(n, -l) / dist); // only surfaces that face the ball
                 return float4(c * 0.25, 1 + min(dot(c, 0.33) * 3, 10));
             }
             ENDCG

@@ -112,7 +112,7 @@ Shader "LumaRig/Laser"
                 float haze = LRHaze();
                 float3 gn = cross(ddx(i.world), ddy(i.world));
                 float scene = LRSceneDistance(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
-                float3 hit = _WorldSpaceCameraPos + rd * scene, hn = cross(ddy(hit), ddx(hit));
+                float3 hit = _WorldSpaceCameraPos + rd * scene;
                 if (i.fx.x > 0.5)
                 {
                     float t = LRTime();
@@ -127,7 +127,11 @@ Shader "LumaRig/Laser"
                 float3 dir = normalize(i.dir);
                 float off = length(l - dir * dot(l, dir)) / (i.uv.w * 2.0);
                 float spot = exp(-off * off) * _Hit * step(0.05, dot(l, dir)) * saturate(1 - i.uv.y / i.fx.y) * LRLitSurface(hit, i.block);
-                spot *= dot(hn, rd) * dot(hn, dir) > 0; // only the side of the surface that the laser strikes
+                [branch] if (spot > 0.002)
+                {
+                    float3 hn = LRSurfaceNormal(i.screen.xy / i.screen.w, mul(UNITY_MATRIX_V, float4(i.world, 1)).xyz);
+                    spot *= smoothstep(-0.15, 0.1, dot(hn, dir) * (dot(hn, rd) > 0 ? 1 : -1));
+                } // only the side of the surface that the laser strikes
                 float hot = core * core * 0.35; // white-hot centre
                 float3 c = i.color * (core * fade * haze * LRFog(i.world) + spot);
                 return float4(c + dot(c, 0.33) * hot, 1);

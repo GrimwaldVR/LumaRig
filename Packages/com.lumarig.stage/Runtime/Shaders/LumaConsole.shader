@@ -284,6 +284,7 @@ Shader "LumaRig/Console"
                     float2 e = abs(uv - 0.5) * 2; float edge = smoothstep(0.7, 1, max(e.x, e.y));
                     float face = saturate(dot(n, view) + 0.4);
                     glow = albedo * _Keys * face * lerp(0.07 + 0.05 * edge, 0.75 + 0.6 * edge, saturate(i.color.w)) + saturate(i.color.w - 1) * 0.5;
+                    if (abs(i.kind.y - 14) < 0.5 && i.kind.z > 2.5) glow = max(glow, albedo * _Keys * face * 0.35); // Ultra: always red, as a warning
                     albedo = albedo * 0.08 + 0.015; rough = 0.35;
                 }
                 float3 c = Shade(n, view, albedo, metal, rough) + glow;
