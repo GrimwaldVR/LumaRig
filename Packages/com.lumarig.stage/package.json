@@ -1,7 +1,7 @@
 {
   "name": "com.lumarig.stage",
   "displayName": "LumaRig Stage Lighting",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "unity": "2022.3",
   "description": "Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds. AudioLink support built in.",
   "keywords": ["vrchat", "stage lighting", "stage lights", "volumetric", "audiolink", "udon", "laser", "club", "concert"],

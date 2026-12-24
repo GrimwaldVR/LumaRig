@@ -281,8 +281,6 @@ namespace LumaRig.EditorTools
                 // hinge arm
                 m.finish = F.Dark; m.RoundBox(new Vector3(c.x, 1.36f, i == 1 ? 0.69f : 0.6f), new Vector3(0.16f, 0.32f, 0.05f), 0.012f);
             }
-            j.labels.Add("LumaRig", new Vector3(-1.2f, 1.225f, 0.4395f), Quaternion.identity, 0.34f, 0.06f, new Color(0.8f, 0.85f, 0.95f));
-            j.labels.Add("designed by Grimwald", new Vector3(1.2f, 1.225f, 0.4395f), Quaternion.identity, 0.42f, 0.05f, new Color(0.8f, 0.85f, 0.95f));
             Branding(j);
         }
     }

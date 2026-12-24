@@ -9,7 +9,7 @@ namespace LumaRig.EditorTools
     public static class LumaAssets
     {
         public const string Root = "Assets/LumaRig";
-        const string Version = "0.8.0", VersionFile = Root + "/Meshes/version.txt";
+        const string Version = "0.8.1", VersionFile = Root + "/Meshes/version.txt";
 
         /// <summary>True when the generated meshes were made by an older LumaRig.</summary>
         public static bool Outdated { get { return AssetDatabase.IsValidFolder(Root + "/Meshes") && (!File.Exists(VersionFile) || File.ReadAllText(VersionFile) != Version); } }
@@ -45,10 +45,8 @@ namespace LumaRig.EditorTools
         /// <summary>Same housings, better lit, for close-up display.</summary>
         public static Material BodyShowcase { get { return Material("LumaRig/Fixture Body", "Luma Body Showcase", m => m.SetFloat("_Fill", 2)); } }
         public static Material Console { get { return Material("LumaRig/Console", "Luma Console"); } }
-        public const float LogoAspect = 1024.000000f / 492, WideAspect = 1024.000000f / 236;
+        public const float WideAspect = 1024.000000f / 236;
         public static Texture2D LogoTexture(string name) { return AssetDatabase.LoadAssetAtPath<Texture2D>("Packages/com.lumarig.stage/Runtime/Textures/" + name + ".png"); }
-        public static Material Logo { get { return Material("LumaRig/Logo", "Luma Logo", m => m.SetTexture("_MainTex", LogoTexture("LumaRig Logo"))); } }
-        public static Material LogoWide { get { return Material("LumaRig/Logo", "Luma Logo Wide", m => m.SetTexture("_MainTex", LogoTexture("LumaRig Wide"))); } }
         public static Material Truss { get { return Material("Standard", "Luma Truss", m => { m.color = new Color(0.62f, 0.63f, 0.65f); m.SetFloat("_Metallic", 0.75f); m.SetFloat("_Glossiness", 0.55f); }); } }
         public static Material Dark { get { return Material("Standard", "Luma Dark", m => { m.color = new Color(0.05f, 0.05f, 0.06f); m.SetFloat("_Glossiness", 0.35f); }); } }
 

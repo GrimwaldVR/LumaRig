@@ -148,7 +148,8 @@ namespace LumaRig.EditorTools
             if (now > search) { search = now + 2; live = Object.FindObjectOfType<LumaVideo>(); }
             if (live == null || live.colours == null || live.reader == null) return;
             var active = RenderTexture.active;
-            live.Tick(Mathf.Min(passed, 0.9f));
+            try { live.Tick(Mathf.Min(passed, 0.9f)); }
+            catch (System.Exception e) { next = double.MaxValue; Debug.LogWarning("[LumaRig] The preview of the video colours stopped until scripts are compiled again: " + e.Message); } // once, not every frame
             RenderTexture.active = active;
         }
     }

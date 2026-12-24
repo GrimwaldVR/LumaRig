@@ -23,7 +23,7 @@ Shader "LumaRig/Console"
         {
             float4 vertex : POSITION;
             float3 normal : NORMAL;
-            float4 uv0 : TEXCOORD0; // kind: 0 body, 3 key, 4 screen, 5 strip, 6 fader cap, 7 fader ladder; then three values
+            float4 uv0 : TEXCOORD0; // kind: 0 body, 3 key, 4 screen, 5 strip, 6 fader cap, 7 fader ladder, 8 engraving; then three values
             float4 uv1 : TEXCOORD1; // position on the part 0-1, metal, roughness
             float4 uv2 : TEXCOORD2; // colour (sRGB)
             float4 uv3 : TEXCOORD3; // travel of keys and fader caps
@@ -248,7 +248,15 @@ Shader "LumaRig/Console"
                 float kind = i.kind.x; float2 uv = i.surface.xy;
                 float px = fwidth(uv.y);
                 float3 albedo = i.color.rgb, glow = 0; float metal = i.surface.z, rough = i.surface.w;
-                if (kind > 6.5) // ladder beside a fader
+                if (kind > 7.5) // engraved logo: lit from the bottom of the cut. uv: depth (0 bottom, 1 front), height along a beam
+                {
+                    float up = saturate(uv.x), rim = smoothstep(0.78, 0.86, up); // walls end in a bright machined edge
+                    float beat = i.kind.y > 0.5 ? lerp(0.22, 1, uv.y) * (0.7 + 0.9 * LRBand(0, 0)) * 1.6 : 1;
+                    float light = lerp(0.62, 0.05, sqrt(up)) + 0.5 * exp(-up * 9) * step(0.001, up);
+                    glow = lerp(albedo * light * beat, 0.2, rim) * i.kind.z;
+                    albedo = lerp(0.03, 0.75, rim); metal = rim; rough = 0.3;
+                }
+                else if (kind > 6.5) // ladder beside a fader
                 {
                     float seg = step(0.22, frac(uv.y * 20)), y = (floor(uv.y * 20) + 0.5) / 20;
                     float3 c = i.kind.y > 19.5 ? float3(0.05, 0.55, 0.9) : y > 0.9 ? float3(1, 0.05, 0.02) : y > 0.7 ? float3(1, 0.55, 0.03) : float3(0.05, 0.9, 0.3);

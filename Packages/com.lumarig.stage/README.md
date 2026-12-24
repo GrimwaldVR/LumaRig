@@ -4,7 +4,7 @@
 
 Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds.
 Public worlds that use it must credit **LumaRig by Grimwald**. LumaRig itself may not be sold. See `LICENSE.md`.
-Version 0.8.0, for PC worlds on Unity 2022.3.22f1.
+Version 0.8.1, for PC worlds on Unity 2022.3.22f1.
 
 ## Install
 
@@ -87,7 +87,7 @@ A 3.3 m console with live screens. Stand on the side with the armrest.
 - **Less strobe** only affects the player who presses it. Please keep Less strobe reachable: flashing light can trigger seizures.
 
 Everyone sees the same state. Tick **Restricted** on the console to limit it to the instance owner and named operators.
-The whole desk is one mesh and one material, and its labels are a second one. Keys, meters and screens read the show state on the GPU.
+The whole desk is one mesh and one material, and its labels are a second one. Keys, meters and screens read the show state on the GPU. The logo and "Designed by Grimwald" are cut into the model itself, so every desk carries the credit the licence asks for.
 
 ## Performers
 

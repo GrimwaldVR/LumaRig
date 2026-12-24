@@ -31,7 +31,8 @@ public class LumaVideo : UdonSharpBehaviour
     private Texture found;
     private float nextLook, lastTime, nextTime;
     private int idTex, idPicture, idState, idLook, idU, idV;
-    private bool ready;
+    // Unity keeps private values when scripts recompile, but VRChat then forgets the names registered below. So this must not be kept.
+    [System.NonSerialized] private bool ready;
 
     void OnDisable() { if (ready) VRCShader.SetGlobalVector(idState, Vector4.zero); }
 

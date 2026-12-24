@@ -2,6 +2,15 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com). Versions before the first public release were development builds.
 
+## 0.8.1
+
+### Changed
+- The logo and the names on the desk are engraved: openings with walls and a lit bottom, part of the desk's one model. Before, they were separate signs and texts that could be deleted. The desk also needs two draw calls less.
+- "Designed by Grimwald" is written with a capital D.
+
+### Fixed
+- The Console filled with "Cannot set a global property" after scripts were recompiled in a scene with video colours.
+
 ## 0.8.0
 
 ### Added

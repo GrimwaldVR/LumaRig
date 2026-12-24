@@ -102,6 +102,18 @@ namespace LumaRig.EditorTools
             Tri(i, i + 1, i + 2); Tri(i, i + 2, i + 3);
         }
 
+        /// <summary>Any flat shape that is already divided into triangles, all facing <paramref name="normal"/>.</summary>
+        public void Flat(Vector3[] p, int[] t, Vector3 normal)
+        {
+            int first = verts.Count;
+            foreach (var v in p) Vert(v, normal);
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                bool flip = Vector3.Dot(Vector3.Cross(p[t[i + 1]] - p[t[i]], p[t[i + 2]] - p[t[i]]), normal) < 0;
+                Tri(first + t[i], first + t[flip ? i + 2 : i + 1], first + t[flip ? i + 1 : i + 2]);
+            }
+        }
+
         /// <summary>Convex polygon with a normal per corner, turned so that it faces <paramref name="outward"/>.</summary>
         void Poly(Vector3 outward, Vector3[] p, Vector3[] n)
         {

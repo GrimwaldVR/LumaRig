@@ -1,4 +1,4 @@
-// The LumaRig logo as a lit sign. The three beams in it breathe with the bass.
+// The LumaRig logo as a lit sign. Desks made before 0.8.1 use it; newer ones have the logo cut into the model. The three beams in it breathe with the bass.
 Shader "LumaRig/Logo"
 {
     Properties
