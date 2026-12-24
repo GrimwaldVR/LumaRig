@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://grimwaldvr.github.io/LumaRig/">Add to Creator Companion</a> ·
-  <a href="docs/FIXTURES.md">All 62 fixtures</a> ·
+  <a href="docs/FIXTURES.md">All 62 lights and trusses, with pictures</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="Packages/com.lumarig.stage/README.md">Manual</a>
