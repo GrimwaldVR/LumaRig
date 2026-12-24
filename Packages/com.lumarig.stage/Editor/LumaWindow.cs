@@ -314,6 +314,7 @@ namespace LumaRig.EditorTools
                 if (GUILayout.Button("Spread the picture over all lights")) VideoSetup.Fit(video);
             }
             if (GUILayout.Button("Add LED video wall")) Selection.activeGameObject = VideoSetup.AddWall(null, ViewPoint() + Vector3.up * 2.5f, Quaternion.identity, 8, 4.5f);
+            Step(ConsoleBuilder.HasCredit, "Credit tile", ConsoleBuilder.HasCredit ? "Thank you for the credit." : "Public worlds have to credit LumaRig. The desk does that already; this tile also leads to the project page. Look at a wall in the Scene view to hang it there.", "Add credit tile", ConsoleBuilder.AddCredit);
             string bloom = BloomSetup.Problem();
             Step(bloom == null, "Bloom", bloom ?? "The camera and the bloom volume find each other.", "Set up", BloomSetup.Fix);
             var sound = AudioLevel.Find();

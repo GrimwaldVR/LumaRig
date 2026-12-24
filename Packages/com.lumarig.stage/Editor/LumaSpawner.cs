@@ -117,6 +117,7 @@ namespace LumaRig.EditorTools
             foreach (var b in Object.FindObjectsOfType<LumaButton>()) if (b.action == "Perform" && b.transform.parent != null && b.transform.parent.parent != null) ConsoleBuilder.BuildPerformer(b.transform.parent.parent, b.console);
             ConnectAreas();
             foreach (var p in Object.FindObjectsOfType<LumaPanel>()) ConsoleBuilder.Build(p);
+            ConsoleBuilder.RefreshCredits();
             BloomSetup.Connect();
             LightBlocking.Measure(true);
             int removed = LumaAssets.RemoveUnused();

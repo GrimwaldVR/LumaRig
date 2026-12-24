@@ -167,6 +167,7 @@ namespace LumaRig.EditorTools
             LumaSpawner.Console(root, new Vector3(-6.1f, 0, -8.4f), Quaternion.identity, new[] { "Ring", "Angles", "Booth", "Screen", "Ceiling", "Walls", "Strobes", "Laser" });
             LumaSpawner.StageArea(root, new Vector3(0, 2.1f, 6.8f), new Vector3(8, 3, 3.2f));
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(6.4f, 0, -8.6f), Quaternion.Euler(0, 12, 0));
+            ConsoleBuilder.CreditTile(root, new Vector3(3, 1.9f, -9.998f), Quaternion.Euler(0, 180, 0), false);
 
             var tour = new Tour(root, "Club", new Vector3(0, 0, -6), 7, 1.4f);
             tour.Sign("1", "Centrepiece", "One strong shape above the floor. Every second head nods the other way, so the ring opens and closes like a flower.", new Vector4(0, 4.7f, -4.05f, 1));
@@ -220,6 +221,7 @@ namespace LumaRig.EditorTools
             LumaSpawner.Console(root, new Vector3(-3, 0, -26.2f), Quaternion.identity, new[] { "Odd rows", "Even rows", "Strobes", "Columns", "Laser roof", "Booth", "Blinders", "" });
             LumaSpawner.StageArea(root, new Vector3(0, 3.6f, 11), new Vector3(8, 3.2f, 4));
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(4, 0, -26.2f), Quaternion.Euler(0, 12, 0));
+            ConsoleBuilder.CreditTile(root, new Vector3(5.8f, 0, -26.1f), Quaternion.Euler(0, 24, 0), true);
 
             var tour = new Tour(root, "Warehouse", new Vector3(0, 0, -23.4f), 5, 1.6f);
             tour.Sign("1 + 2", "Repeat one idea", "Eight trusses, all the same, six beams each. The eye follows the pattern to the DJ and the hall looks endless.", new Vector4(-2.6f, 7.9f, -23.4f, 2), new Vector4(-2.6f, 7.42f, -19.2f, 1));
@@ -381,6 +383,7 @@ namespace LumaRig.EditorTools
             LumaSpawner.StageArea(root, new Vector3(0, top + 1.6f, 7), new Vector3(22, 3.4f, 12)); LumaSpawner.StageArea(root, new Vector3(0, top + 1.6f, -5), new Vector3(6, 3.4f, 12));
             LumaSpawner.PerformerButton(root, new Vector3(-6, top, 1.9f), Quaternion.Euler(0, 180, 0));
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(4.2f, 0, -22.6f), Quaternion.Euler(0, 12, 0));
+            ConsoleBuilder.CreditTile(root, new Vector3(6.1f, 0, -22.9f), Quaternion.Euler(0, 24, 0), true);
 
             ArenaTour(root);
             Finish(root);
@@ -436,6 +439,7 @@ namespace LumaRig.EditorTools
             LumaSpawner.Console(root, new Vector3(-3.4f, 0, -10.6f), Quaternion.identity, new[] { "Warm front", "Cool front", "Back light", "Side light", "Backdrop", "Window", "Follow", "House" });
             LumaSpawner.StageArea(root, new Vector3(0, top + 1.6f, 4.5f), new Vector3(10.4f, 3.4f, 8.6f));
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(5.6f, 0, -10.4f), Quaternion.Euler(0, 14, 0));
+            ConsoleBuilder.CreditTile(root, new Vector3(3.6f, 1.9f, -11.998f), Quaternion.Euler(0, 180, 0), false);
 
             var tour = new Tour(root, "Theatre", new Vector3(0, 0, -7.9f), 7, 1.4f);
             tour.Sign("1", "Warm front light", "From the left, about 45 degrees up and to the side. That angle shows eyes and mouth without flat, shadowless faces.", new Vector4(-5.8f, 6.75f, -3.1f, 1));

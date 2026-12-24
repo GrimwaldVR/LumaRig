@@ -159,6 +159,7 @@ namespace LumaRig.EditorTools
             var spots = Truss(root, LumaTrussShape.Straight, LumaTrussProfile.Square, new Vector3(0, 7.5f, -12.5f), 7, 4, 6);
             foreach (var f in LumaSpawner.Hang(spots, LumaSpawner.Find("Follow Spot"), 2, 0)) { f.group = f.transform.localPosition.x < 0 ? 0 : 1; /* one spot each when two people perform */ f.transform.localRotation = Quaternion.Euler(0, 180, 0); f.tilt = 66; f.color = new Color(1, 0.9f, 0.78f); LumaSpawner.Save(f); }
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(4.1f, 0, -14.6f), Quaternion.Euler(0, 14, 0));
+            ConsoleBuilder.CreditTile(root, new Vector3(6, 0, -14.9f), Quaternion.Euler(0, 24, 0), true);
             VideoSetup.Add(root); // for the Video key on the desk
             LightBlocking.Measure(true);
             Selection.activeGameObject = root.gameObject;
@@ -236,6 +237,7 @@ namespace LumaRig.EditorTools
             }
             labels.Bake("Showcase Labels");
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(-14.5f, 0, -3), Quaternion.identity);
+            ConsoleBuilder.CreditTile(root, new Vector3(-15.9f, 0, -3.5f), Quaternion.Euler(0, -24, 0), true);
             LightBlocking.Measure(true);
             Selection.activeGameObject = root.gameObject;
         }

@@ -61,6 +61,10 @@ Lights can take their colours from the video that is playing. A light on the lef
 
 The four new ones have signs that explain the lights. The numbers up at the lights are their groups on the desk.
 
+## Credit
+
+**Setup > Credit tile** hangs a tile with the logo on the wall you look at, or puts it on feet when there is no wall. VRChat worlds cannot open web pages, so it has a QR code to scan and the address of the project page in a field that visitors can click and copy. It is one way to give the credit that public worlds need; the desk counts as well.
+
 ## Blacklight and neon paint
 
 The **Blacklight Bar** gives hardly any light of its own, but everything painted with the **LumaRig/Neon Paint** shader glows in it. Pick the Blacklight Bar in the **Fixtures** tab, select walls, props or clothes, and press **Give the selected objects neon paint**. They keep their colour and picture. Paint outside the light stays dull, and dimming the bar on the desk dims the paint.

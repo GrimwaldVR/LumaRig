@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com). Versions befo
 - Every light in the showcase has keys to try its brightness and colour, synced for everyone.
 - Invisible walls around the showcase and the festival stage, so nobody falls off the edge.
 - Neon paint: objects with the LumaRig/Neon Paint shader glow under the Blacklight Bar. The Fixtures tab paints selected objects.
+- Credit tile with the logo, a QR code and the address of the project page to copy. Setup hangs it on the wall you look at. The demos have one.
 - Buttons to move selected lights to a group and to select everything in a group. Groups show their names in the LumaRig window.
 - **Update this arena** in Setup brings an Arena built with an older version up to date without touching your own objects.
 

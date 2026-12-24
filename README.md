@@ -111,7 +111,7 @@ Made by **Grimwald**. Everyone who helped is in the [credits](CREDITS.md).
 
 > LumaRig by Grimwald
 
-A credits sign, the LumaRig name on the lighting desk, or a line in the world's description all count. Private and test worlds need no credit.
+The easiest way is **Setup > Credit tile**. A credits sign of your own, the LumaRig name on the lighting desk, or a line in the world's description count as well. Private and test worlds need no credit.
 
 This is the short version; the [licence](LICENSE) is what counts.
 
