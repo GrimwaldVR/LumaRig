@@ -46,9 +46,9 @@ Shader "Hidden/LumaRig/Haze End"
                 [unroll] for (int y = 0; y < 4; y++)
                 [unroll] for (int x = 0; x < 4; x++)
                 {
-                    float2 cell = clamp(mid + float2(x - 1, y - 1), 0, n - 1), q = (cell + 0.5) / n * full;
+                    float2 cell = clamp(mid + float2(x - 1, y - 1), 0, n - 1), q = (cell + 0.5) / n * full + LRPick(cell, n);
                     float off = abs(Depth(q) - here - dot(slope, q - p)) / here; // only pixels at the same depth lend their light
-                    float h = wx[x] * wy[y] / (0.03 + off);
+                    float h = wx[x] * wy[y] / (0.0025 + off * off);
                     haze += LR_LOAD(_LRSmall, int2(start + cell)).rgb * h; sumH += h;
                     if (x == 0 || x == 3 || y == 0 || y == 3) continue;
                     float l = ((x == 1 ? 1 - f.x : f.x) * (y == 1 ? 1 - f.y : f.y) + 1e-4) / (0.01 + off * off * 40);

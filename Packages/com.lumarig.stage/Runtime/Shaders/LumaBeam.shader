@@ -78,7 +78,7 @@ Shader "LumaRig/Beam"
                     int steps = (int)(_Steps * (gobo == 0 ? 1.0 : 1.6)); // patterned beams need finer sampling
                     int quality = LRQuality();
                     // Low, Medium and High are for playing; Ultra is for recording and takes no shortcuts.
-                    float budget = steps * (quality == 0 ? 0.25 : quality == 1 ? 0.35 : quality == 2 ? 0.5 : 2) * (_VRChatMirrorMode > 0.5 ? 0.5 : 1);
+                    float budget = steps * (quality == 0 ? 0.4 : quality == 1 ? 0.5 : quality == 2 ? 0.6 : 2) * (_VRChatMirrorMode > 0.5 ? 0.5 : 1);
                     // A ray that crosses a plain beam sideways sees one smooth hump and needs far fewer samples than one that runs
                     // along it. Beams that are thin on screen need fewer as well.
                     // Wide floods keep all of theirs: they are brightest right at the lens, where too few samples show as grain.
@@ -88,7 +88,7 @@ Shader "LumaRig/Beam"
                         budget *= lerp(0.5, 1, max(saturate(((tEnd - t0) / wide - 2.5) / 6), saturate(k * 2.5 - 0.3))) * lerp(0.7, 1, saturate(wide / mid * 25));
                     }
                     if (quality < 3) budget *= saturate(sqrt(guess / 0.08));
-                    steps = max((int)(budget + 0.5), quality < 3 ? (LRShrunk() ? 1 : 2) : 4);
+                    steps = max((int)(budget + 0.5), quality < 3 ? 2 : 4);
                     float fog = saturate(guess * 100 - 0.5);
                     float dt = (tEnd - t0) / steps;
                     float jitter = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715))));

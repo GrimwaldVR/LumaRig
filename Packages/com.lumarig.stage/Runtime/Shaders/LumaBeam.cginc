@@ -4,7 +4,6 @@
 #include "LumaCore.cginc"
 
 float _Steps, _Volume, _Surface, _Flare;
-LR_GRAB(_LRNormals)
 #if defined(LR_SURFACE)
     #define LR_FIELD float2(1, 0)
 #else
@@ -114,7 +113,12 @@ float Falloff(float h, float r, float len)
 }
 
 // The point of the screen a pixel of a beam stands for.
-float2 LRAt(v2f i) { float2 uv = i.screen.xy / i.screen.w; return LRShrunk() ? LRSnap(uv) : uv; }
+float2 LRAt(v2f i)
+{
+    [branch] if (!LRShrunk()) return i.screen.xy / i.screen.w;
+    float2 small = LRSmall(), cell = floor(i.pos.xy - LREyeStart() - LR_FIELD * small);
+    return LRSnap(LRPixelToScreen((cell + 0.5) / small * LREye() + LRPick(cell, small)));
+}
 
 // Light of the beam on whatever stands in it: rgb, without the colour of the surface itself.
 // hit: the point the depth picture shows.

@@ -34,10 +34,20 @@ Shader "Hidden/LumaRig/Haze Start"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float2 p = i.pos.xy - LREyeStart(), n = LRSmall();
                 bool2 second = p >= n;
-                if (second.x && second.y) discard;
-                if (second.x) return 1 / 16.0;
-                if (!second.y) return 0;
-                p = (p - float2(0, n.y)) / n * LREye();
+                if (!second.y) return second.x ? 1 / 16.0 : 0;
+                // which full-size pixel this one stands for: the nearest or the farthest it covers
+                float2 cell = floor(p - n * (second.x ? 1 : float2(0, 1))), step1 = LREye() / n; p = (cell + 0.5) * step1;
+                int many = (int)ceil(step1.x - 0.01); bool nearest = ((int)(cell.x + cell.y) & 1) == 0;
+                float best = nearest ? 0 : 1e9; float2 pick = 0;
+                [loop] for (int k = 0; k < many * many; k++)
+                {
+                    float2 o = ((float2(k % (uint)many, k / (uint)many) + 0.5) / many - 0.5) * step1;
+                    float w = LRInvDepth(LRSnap(LRPixelToScreen(p + o)), LRPixelToDirection(p + o));
+                    if (nearest ? w > best * 1.002 : w < best * 0.998) { best = w; pick = o; }
+                }
+                pick = clamp(round(pick * 32) / 32, -3.9, 3.9);
+                if (second.x) return float4((pick + 4) / 8, 0, 0);
+                p += pick;
                 float2 uv = LRPixelToScreen(p), d = LRPixelToDirection(p);
                 if (LRInvDepth(LRSnap(uv), d) < 0.002) return 0.5;
                 return float4(LRSurfaceNormal(uv, float3(d, -1), 28) * 0.5 + 0.5, 0);

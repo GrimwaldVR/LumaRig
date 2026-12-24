@@ -115,7 +115,7 @@ The whole desk is one mesh and one material, and its labels are a second one. Ke
 
 **Setup > Settings panel** adds a board where every visitor sets the lights for themselves: brightness of all lights, beams, surface light, lasers, mirror balls, fixtures and bloom, plus quality, less strobe, haze detail and lights in mirrors. Nobody else sees the change, and VRChat remembers it for the next visit. The values on the LumaPanel component are what new visitors start with. Use one panel per world.
 
-Quality sets how small the beams are drawn before they are laid over the picture (Low a quarter of the width, Medium a third, High two fifths, Ultra half) and how many haze samples they take. Low drops the haze detail. **Ultra is extremely heavy** and meant for recording videos on your own.
+Quality sets how small the beams are drawn before they are laid over the picture (Low a quarter of the width, Medium a third, High two fifths, Ultra half; small windows use up to half) and how many haze samples they take. Low drops the haze detail. **Ultra is extremely heavy** and meant for recording videos on your own.
 
 **Setup > Bloom** says what is missing for bloom to show in VRChat and sets it up.
 

@@ -381,8 +381,8 @@ float3 LRSurfaceNormal(float2 uv, float3 viewPos, int count)
 // ---------- the small picture ----------
 // Standing on stage, dozens of beams lie over the whole view, and drawing all of them at full size is what costs the time.
 // So Haze Start keeps a copy of the picture and clears one corner of it, all beams are drawn small into that corner, and
-// Haze End puts the picture back with the enlarged beams over it. Three fields, each LRSmall() pixels: haze, light on surfaces
-// (starts at 1/16 and is multiplied by every beam) and the direction surfaces face. This works in every camera, mirror and headset.
+// Haze End puts the picture back with the enlarged beams over it. Four fields, each LRSmall() pixels: haze, light on surfaces
+// (starts at 1/16 and is multiplied by every beam), the direction surfaces face, and which full-size pixel each one stands for. This works in every camera, mirror and headset.
 float _UdonLRHaze; // 1 while a LumaHaze object is in the world. Without one, beams are drawn at full size.
 #if defined(UNITY_STEREO_INSTANCING_ENABLED) || defined(UNITY_STEREO_MULTIVIEW_ENABLED)
     #define LR_GRAB(t) Texture2DArray<float4> t;
@@ -426,7 +426,13 @@ float2 LREyeStart()
         return 0;
     #endif
 }
-float2 LRSmall() { int q = LRQuality(); return floor(LREye() * (q == 0 ? 0.25 : q == 1 ? 0.3334 : q == 2 ? 0.4 : 0.5)); }
+// Never below about 520 rows, so small windows and small cameras do not turn blocky.
+float2 LRSmall()
+{
+    int q = LRQuality(); float2 eye = LREye();
+    float share = max(q == 0 ? 0.25 : q == 1 ? 0.3334 : q == 2 ? 0.4 : 0.5, min(520 / eye.y, 0.5));
+    return floor(eye * share);
+}
 // Moves a corner of a beam into field (0,0), (1,0) or (0,1). edge keeps it inside.
 float4 LRShrink(float4 pos, float2 field, out float4 edge)
 {
@@ -453,5 +459,12 @@ float2 LRPixelToDirection(float2 p)
     float2 ndc = p / LREye() * 2 - 1;
     ndc.y *= LR_ROWS;
     return (ndc + float2(UNITY_MATRIX_P._m02, UNITY_MATRIX_P._m12)) / float2(UNITY_MATRIX_P._m00, UNITY_MATRIX_P._m11);
+}
+// A small pixel covers several full-size ones. By turns it stands for the nearest and the farthest of them, like a chessboard, so
+// both a thin truss and the wall behind it are always there for Haze End to pick from.
+LR_GRAB(_LRNormals)
+float2 LRPick(float2 cell, float2 small) // of one eye, in full-size pixels from the middle of the cell
+{
+    return LR_LOAD(_LRNormals, int2(LREyeStart() + small + cell)).xy * 8 - 4;
 }
 #endif
