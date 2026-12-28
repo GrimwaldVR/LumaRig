@@ -7,7 +7,7 @@
 
 <h1 align="center">LumaRig: free stage lighting for VRChat worlds</h1>
 
-<p align="center">Volumetric stage lights, moving heads, lasers, trusses and a synced lighting desk for VRChat clubs, concerts and theatres. A Unity package with AudioLink support. No DMX setup, no extra software.</p>
+<p align="center"><b>LumaRig is a free Unity package for VRChat world creators.</b> Volumetric stage lights, moving heads, lasers, trusses and a synced lighting desk for clubs, concerts and theatres, with AudioLink support. No DMX setup, no extra software.</p>
 
 <p align="center">
   <a href="https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230"><img src="docs/images/buttons/try.svg" alt="Try it in VRChat" height="52"></a>
