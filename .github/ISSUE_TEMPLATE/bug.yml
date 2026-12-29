@@ -21,7 +21,7 @@ body:
   - type: input
     attributes:
       label: "LumaRig version"
-      placeholder: "0.7.2"
+      placeholder: "0.8.5-beta"
     validations:
       required: true
   - type: input

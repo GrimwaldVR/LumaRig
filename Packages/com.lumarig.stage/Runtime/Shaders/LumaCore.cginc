@@ -17,18 +17,27 @@ UNITY_INSTANCING_BUFFER_START(Luma)
     UNITY_DEFINE_INSTANCED_PROP(float4, _LRHousing) // housing rgb (sRGB), polish
     UNITY_DEFINE_INSTANCED_PROP(float4, _LRBlock)   // where the surroundings were measured (world), map number + 1 (0 = none)
     UNITY_DEFINE_INSTANCED_PROP(float4, _LRBlockAt) // the same point on the fixture (local), further heights it was measured at + metres between them / 32
+    UNITY_DEFINE_INSTANCED_PROP(float4, _LRFlash)   // flash panels in the housing: rgb (sRGB), intensity
+    UNITY_DEFINE_INSTANCED_PROP(float4, _LRRing)    // glowing rings: own rgb (sRGB, black = colour of the light), (ring group + 1) + 32 * (flash panel group + 1)
 UNITY_INSTANCING_BUFFER_END(Luma)
 #define LRP(name) UNITY_ACCESS_INSTANCED_PROP(Luma, name)
 
 // ---------- show wide (written by LumaConsole; all zero when a world has no console) ----------
 float4 _UdonLRMaster;         // console active, master, haze, strobe Hz
 float4 _UdonLRGroups[16];      // level, motion override (0 = none, else mode + 1), speed multiplier, pixel effect override
-float4 _UdonLRGroupTint[16]; // rgb, 1 = override fixture colour, 2 = take it from the video
+float4 _UdonLRGroupTint[16]; // rgb, 1 = override fixture colour, 2 = take it from the video, 3 = rainbow, 4 = AudioLink theme
+float4 _UdonLRGroupLaser[16]; // x: laser pattern picked on the desk, 0 = every laser its own (see LRLaserMode)
+float4 _UdonLRGroupTuneA[16];  // sliders of the desk, 0-1 with 0.5 = as the fixture is set: laser beams, width, pattern speed, size of the movement
+float4 _UdonLRGroupTuneB[16];  // speed of the pixel effect; strobe / 20 Hz; how strongly it reacts to music; delay from light to light
+float4 _UdonLRGroupPart[16];   // AudioLink band + 1 (0 = own), level of the second colour, of rings and of flash panels (below 0 = together with the beams)
+float4 _UdonLRGroupSecond[16], _UdonLRGroupRing[16], _UdonLRGroupFlash[16]; // their colours, same as _UdonLRGroupTint
 float4 _UdonLRTarget;         // who is on stage: xyz, w = 1 valid, 0 nobody, -1 follower lights off
 float4 _UdonLRGroupAim[16];     // who each group follows
 float4 _UdonLRLocal;          // reduce strobe, low quality (set per player, never synced)
 float4 _UdonLRUser[3];       // personal settings, see LumaPanel: active, all, beams, surfaces | lasers, dots, fixtures, quality | haze detail, mirrors, bloom
 float  _VRChatMirrorMode;    // set by VRChat: above 0 while a mirror is drawn
+float4 _UdonLRPicked;        // groups the desk works on (one bit each, 0 = all), several at once, every group is off
+float4 _UdonLRFlash;         // the FLASH key: 0 not used yet, 1 all groups, else two times the sum of the bits of its groups; when it was pressed; when it was let go (0 = still held); how bright it was at the press
 float  _UdonLRClock;          // offset that turns _Time.y into a clock shared by all players
 
 // colours read from the video screen (written by LumaVideo; all zero when a world has none)
@@ -53,7 +62,60 @@ float LRHaze()   { return LRActive() ? _UdonLRMaster.z : 1.0; }
 
 float LRUser(float value)  { return _UdonLRUser[0].x > 0.5 ? value : 1; } // 1 in worlds without a settings panel
 int   LRQuality()          { return _UdonLRUser[0].x > 0.5 ? (int)round(_UdonLRUser[1].w) : _UdonLRLocal.y > 0.5 ? 0 : 2; }
+bool  LRPicked(int group)  { return group >= 0 && (((uint)round(_UdonLRPicked.x) >> (uint)max(group, 0)) & 1) == 1; }
 bool  LRHidden()           { return _VRChatMirrorMode > 0.5 && LRUser(_UdonLRUser[2].y) < 0.5; } // no lights in mirrors
+
+// The FLASH key, 0 to 1. Like a real lamp it comes up quickly and takes a little longer to go out. With less strobe both are slow.
+float LRFlashNow()
+{
+    if (_UdonLRFlash.x < 0.5) return 0;
+    bool calm = _UdonLRLocal.x > 0.5; float now = _Time.y, held = _UdonLRFlash.z > 0 ? min(now, _UdonLRFlash.z) : now;
+    float up = lerp(_UdonLRFlash.w, 1, smoothstep(0, 1, (held - _UdonLRFlash.y) / (calm ? 0.35 : 0.05)));
+    float down = _UdonLRFlash.z > 0 ? saturate(1 - (now - _UdonLRFlash.z) / (calm ? 0.8 : 0.22)) : 1;
+    return up * down * down;
+}
+float LRFlash(int group)
+{
+    uint who = (uint)round(_UdonLRFlash.x);
+    if (who != 1 && (group < 0 || ((who >> (uint)(max(group, 0) + 1)) & 1) == 0)) return 0;
+    return LRFlashNow();
+}
+// Fader and master of a group, both pulled up while it flashes, also during a blackout.
+float LRGroupLevel(int group) { float level = _UdonLRGroups[group].x; return lerp(level, max(level, 1), LRFlash(group)); }
+float LRMaster(int group) { return lerp(_UdonLRMaster.y, max(_UdonLRMaster.y, 1), LRFlash(group)); }
+
+// What a player who asked for less strobe sees in its place. It keeps time with the real strobe, but only every second, third ...
+// flash is a full one, so there are never three in a second. The others are a faint shimmer, and it never goes dark.
+// Fast flashing can cause seizures: keep it below three a second.
+float LRCalm(float hz)
+{
+    float t = LRTime() * hz, w = frac(t / max(ceil(hz / 2.9), 1));
+    float pulse = smoothstep(0, 0.12, w) * exp(-3.6 * max(w - 0.12, 0));
+    return 0.16 + 0.54 * pulse + 0.04 * (0.5 + 0.5 * cos(LR_TAU * (frac(t) - 0.15)));
+}
+
+// Settings of the fixture with the sliders of its group on top.
+float4 LRTuneA() { return LRGrouped() ? _UdonLRGroupTuneA[LRGroup()] * 2 : 1; }
+float4 LRTuneB() { return LRGrouped() ? _UdonLRGroupTuneB[LRGroup()] : float4(0.5, 0, 0.5, 0); }
+float4 LRBeamUse(bool laser)
+{
+    float4 beam = LRP(_LRBeam), tune = LRTuneA();
+    beam.x = min(beam.x * tune.y, max(beam.x, 1.2));
+    if (laser) beam.z = max(round(beam.z * tune.x), 1);
+    return beam;
+}
+float LRSpin() { return LRP(_LRFx).y * LRTuneA().z; }
+float LRStrobe() { return max(LRP(_LRFx).z, LRTuneB().y * 20); }
+float4 LRAudioUse()
+{
+    float4 audio = LRP(_LRAudio);
+    if (!LRGrouped()) return audio;
+    float4 tune = LRTuneB(); float band = _UdonLRGroupPart[LRGroup()].x;
+    if (band > 0.5) audio.x = band - 1;
+    audio.y = tune.z < 0.5 ? audio.y * tune.z * 2 : lerp(saturate(audio.y), 1, tune.z * 2 - 1);
+    audio.z = saturate(audio.z + tune.w * frac(LRP(_LRAim).z));
+    return audio;
+}
 
 float  LRHash(float n)   { return frac(sin(n * 127.1 + 11.7) * 43758.5453); }
 float  LRHash2(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -103,10 +165,21 @@ bool LRFromVideo()
 {
     int src = (int)round(LRP(_LRAudio).w);
     float desk = LRGrouped() ? _UdonLRGroupTint[LRGroup()].a : 0;
-    return (desk > 1.5 && (src < 1 || src > 6) || desk < 0.5 && src >= 7) && LRVideoReady();
+    return (desk > 1.5 && desk < 2.5 && (src < 1 || src > 6) || desk < 0.5 && src >= 7) && LRVideoReady();
 }
 
 // ---------- colour and level ----------
+// What a colour of the desk stands for. False when the group keeps its own.
+bool LRTint(float4 tint, float idx, out float3 c)
+{
+    c = GammaToLinearSpace(tint.rgb);
+    if (tint.a < 0.5) return false;
+    if (tint.a < 1.5) return true;
+    if (tint.a < 2.5) { if (LRVideoReady()) c = LRVideoColor(idx, false); return LRVideoReady(); }
+    c = LRHue(LRTime() * 0.05 + LRP(_LRAim).z + idx * 0.6);
+    if (tint.a > 3.5 && LRHasAudioLink()) c = _AudioTexture.Load(int3((int)(saturate(idx) * 3.99), 23, 0)).rgb;
+    return true;
+}
 float3 LRColor(float idx)
 {
     float3 c = LRP(_LRColor).rgb;
@@ -118,8 +191,8 @@ float3 LRColor(float idx)
     if (LRFromVideo()) return LRVideoColor(idx, src == 8);
     if (LRGrouped())
     {
-        float4 g = _UdonLRGroupTint[LRGroup()];
-        if (g.a > 0.5 && g.a < 1.5) c = g.rgb;
+        float3 desk;
+        if (LRTint(_UdonLRGroupTint[LRGroup()], idx, desk)) return desk;
     }
     return GammaToLinearSpace(c);
 }
@@ -132,8 +205,8 @@ float LRPixel(float idx)
 {
     int fx = (int)round(LRP(_LRFx).w);
     if (LRGrouped() && _UdonLRGroups[LRGroup()].w > 0.5) fx = (int)round(_UdonLRGroups[LRGroup()].w);
-    float t = LRTime() * 0.75 + LRP(_LRAim).z;
-    float band = LRP(_LRAudio).x;
+    float t = LRTime() * 0.75 * LRTuneB().x * 2 + LRP(_LRAim).z;
+    float band = LRAudioUse().x;
     if (fx == 1) return LRChase(idx, t);                                                          // chase
     if (fx == 2) return pow(0.5 + 0.5 * sin(LR_TAU * (idx * 1.5 - t)), 2);                         // wave
     if (fx == 3) return step(0.6, LRHash2(float2(idx * 91.7, floor(t * (_UdonLRLocal.x > 0.5 ? 2 : 10))))); // sparkle
@@ -145,38 +218,111 @@ float LRPixel(float idx)
 
 float LRLevel(float idx)
 {
-    float4 audio = LRP(_LRAudio);
+    float4 audio = LRAudioUse();
     float level = max(LRP(_LRColor).a, 0) * LRPixel(idx) * LRUser(_UdonLRUser[0].y);
     level *= lerp(1, LRBand(audio.x, audio.z), saturate(audio.y));
-    float hz = LRP(_LRFx).z;
+    float hz = LRStrobe();
     if (LRActive())
     {
-        level *= _UdonLRMaster.y;
+        level *= LRMaster(LRGroup());
         if (_UdonLRTarget.w < -0.5 && round(LRP(_LRMove).x) == 9) level = 0; // follow spots, switched off
         hz = max(hz, _UdonLRMaster.w);
-        if (LRGrouped()) level *= _UdonLRGroups[LRGroup()].x;
+        if (LRGrouped()) level *= LRGroupLevel(LRGroup());
     }
-    if (hz > 0.01) level *= _UdonLRLocal.x > 0.5 ? 0.35 : step(frac(LRTime() * hz), 0.3);
+    if (hz > 0.01) level *= _UdonLRLocal.x > 0.5 ? LRCalm(hz) : step(frac(LRTime() * hz), 0.3);
     return level;
+}
+
+// Colour of one part: the back ends of a Duo Beam Bar take the second colour, or a pale version of the one picked on the desk.
+bool LRSecond(float idx, out float3 c) // the second colour picked on the desk
+{
+    c = 0;
+    if (!LRGrouped() || !LRTint(_UdonLRGroupSecond[LRGroup()], idx, c)) return false;
+    c *= _UdonLRGroupPart[LRGroup()].y * 2;
+    return true;
+}
+float LRSecondLevel() { return LRGrouped() ? _UdonLRGroupPart[LRGroup()].y * 2 : 1; }
+float3 LRPartColor(float idx, float part)
+{
+    float3 c = LRColor(idx);
+    float3 second = LRP(_LRAccent).rgb;
+    if (part < 29.5 || part > 39.5) return c;
+    float3 picked;
+    if (LRSecond(idx, picked)) return picked;
+    if (dot(second, 1) < 0.001) return c * LRSecondLevel();
+    bool desk = LRFromVideo() || (LRGrouped() && _UdonLRGroupTint[LRGroup()].a > 0.5) || LRP(_LRAudio).w > 0.5;
+    return (desk ? lerp(c, max(c.r, max(c.g, c.b)), 0.7) : GammaToLinearSpace(second)) * LRSecondLevel();
+}
+// Level of everything in the housing that is not a beam.
+float LRShow(int group) { return LRUser(_UdonLRUser[0].y) * (LRActive() ? LRMaster(group) * (group >= 0 ? LRGroupLevel(group) : 1) : 1); }
+float LRShow() { return LRShow(LRGroup()); }
+// Rings and flash panels can listen to a group of their own, so they stay on, or flash, while the beams are dark. -1 = same group as the beams.
+int LRRingGroup()  { return (int)fmod(round(LRP(_LRRing).w), 32) - 1; }
+int LRFlashGroup() { return (int)floor(round(LRP(_LRRing).w) / 32) - 1; }
+// The colour their own group has on the desk. False when it has none.
+bool LRGroupColor(int group, out float3 c)
+{
+    c = 0;
+    if (!LRActive() || group < 0) return false;
+    return LRTint(_UdonLRGroupTint[group], 0.5, c);
+}
+// Level of the rings or flash panels: their own group, else their own slider, else together with the beams.
+float LRExtraShow(int group, float level) { return group < 0 && LRGrouped() && level >= 0 ? LRUser(_UdonLRUser[0].y) * LRMaster(LRGroup()) * level : LRShow(group < 0 ? LRGroup() : group); }
+float4 LRPartLevels() { return LRGrouped() ? _UdonLRGroupPart[LRGroup()] : -1; }
+float4 LRRingLight(float part) // rgb, level
+{
+    int group = LRRingGroup();
+    float3 c, own = LRP(_LRRing).rgb;
+    if (!LRGroupColor(group, c) && !(LRGrouped() && LRTint(_UdonLRGroupRing[LRGroup()], 0.5, c))) c = dot(own, 1) > 0.001 ? GammaToLinearSpace(own) : LRPartColor(0.5, part);
+    return float4(c, LRP(_LRAccent).w * LRExtraShow(group, LRPartLevels().z));
+}
+// Flash panels: two of the four fire on every beat, by turns the left, middle and right ones. With strobe they follow the strobe.
+// part 40 to 43: one panel, 44: the light of all of them.
+float3 LRFlashLight(float part)
+{
+    float4 flash = LRP(_LRFlash), audio = LRAudioUse();
+    int group = LRFlashGroup();
+    float3 tone;
+    if (!LRGroupColor(group, tone) && !(LRGrouped() && LRTint(_UdonLRGroupFlash[LRGroup()], 0.5, tone))) tone = GammaToLinearSpace(flash.rgb);
+    float show = flash.w * LRExtraShow(group, LRPartLevels().w), t = LRTime(), hz = LRStrobe();
+    if (show < 0.001) return 0;
+    if (LRActive()) hz = max(hz, _UdonLRMaster.w);
+    float beat = audio.y > 0.01 ? smoothstep(0.45, 0.85, LRBand(audio.x, audio.z)) : exp(-5 * frac(t * 1.5 + LRP(_LRAim).z));
+    if (hz > 0.01) beat = step(frac(t * hz), 0.3);
+    if (_UdonLRLocal.x > 0.5) beat = 0.35 * LRCalm(hz > 0.01 ? hz : 1); // less strobe
+    else if (part < 43.5 && hz < 0.01)
+    {
+        float k = floor(t * 1.5 + LRP(_LRAim).z) % 3, i = part - 40;
+        beat *= i > k - 0.5 && i < k + 1.5 ? 1 : 0;
+    }
+    return tone * show * beat;
 }
 
 // ---------- motion ----------
 // At rest a fixture hangs from its clamp and points down (-Y). Pan turns about Y, tilt about X.
-float2 LRPanTilt(float pivotY)
+// The heads of a Duo Beam Bar (parts 20 to 37) only tilt, each a tenth of a cycle after its neighbour. What other lights do with
+// pan, they do with tilt, so every movement of the desk works on them.
+float2 LRPanTilt(float pivotY, float part)
 {
+    int bar = (int)round(part);
+    bar = bar >= 20 && bar < 40 ? bar % 10 : -1;
     float4 mv = LRP(_LRMove), aim = LRP(_LRAim);
     int mode = (int)round(mv.x);
     float speed = mv.y;
+    bool one = bar >= 0;
+    if (one) aim.z += bar * 0.1;
     if (LRGrouped())
     {
         float4 g = _UdonLRGroups[LRGroup()];
         if (g.y > 0.5 && mode != 0 && mode != 9) mode = (int)round(g.y) - 1; // static fixtures stay static, follow spots keep following
         speed *= g.z;
     }
-    float2 pt = aim.xy, size = mv.zw;
+    float2 pt = aim.xy, size = mv.zw * LRTuneA().w;
     float t = LRTime() * speed + aim.z;
     float a = LR_TAU * t;
-    if (mode == 1) pt.x += sin(a) * size.x;                                  // sweep
+    if (one && mode == 1) pt.y += sin(a - LR_TAU * bar * 0.1) * size.y;           // all heads together
+    else if (one && mode == 7) pt.y += a;                                    // tumbling over and over
+    else if (mode == 1) pt.x += sin(a) * size.x;                                  // sweep
     else if (mode == 2) pt.y += sin(a) * size.y;                             // nod
     else if (mode == 3) pt += float2(cos(a), sin(a)) * size;                 // circle
     else if (mode == 4) pt += float2(sin(a), sin(a * 2)) * size;             // figure eight
@@ -192,25 +338,28 @@ float2 LRPanTilt(float pivotY)
         pt += (lerp(p0, p1, f) * 2 - 1) * size;
     }
     else if (mode == 7) pt.x += a;                                           // spin
-    else if (mode == 8) pt.y += LRBand(LRP(_LRAudio).x, aim.z * 0.5) * size.y; // audio bounce
+    else if (mode == 8) pt.y += LRBand(LRAudioUse().x, aim.z * 0.5) * size.y; // audio bounce
     else if (mode == 9)                                                      // follow
     {
         float4 who = LRGrouped() ? _UdonLRGroupAim[LRGroup()] : _UdonLRTarget;
         float3 d = mul(unity_WorldToObject, float4(who.xyz, 1)).xyz - float3(0, pivotY, 0);
-        if (who.w > 0.5) pt = float2(atan2(-d.x, -d.z), atan2(length(d.xz), -d.y));
+        if (who.w > 0.5) pt = one ? float2(0, atan2(-d.z, -d.y)) : float2(atan2(-d.x, -d.z), atan2(length(d.xz), -d.y));
     }
     return pt;
 }
+float2 LRPanTilt(float pivotY) { return LRPanTilt(pivotY, 0); }
 float3 LRRotX(float3 v, float a) { float s, c; sincos(a, s, c); return float3(v.x, v.y * c - v.z * s, v.y * s + v.z * c); }
 float3 LRRotY(float3 v, float a) { float s, c; sincos(a, s, c); return float3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c); }
 // part: 0 fixed, 1 pans, 2 pans and tilts, 3 tilts the opposite way, 4 mirror (tilts half as far as its beam),
-// 5 to 8 turn about their own pivot: 5 pans and tilts, 6 pans the opposite way, 7 and 8 are the mirrors of 5 and 6. 9 only tilts, for drums in a fixed frame.
+// 5 to 8 turn about their own pivot: 5 pans and tilts, 6 pans the opposite way, 7 and 8 are the mirrors of 5 and 6. 9 only tilts, for drums in a fixed frame. 10 pans the opposite way and never tilts.
+// 20 to 27 are the heads of a bar that only tilt, 30 to 37 their other ends in the second colour, 40 to 44 its flash panels, which stay put.
 void LRPart(float part, float2 pt, out float pan, out float tilt)
 {
     int p = (int)round(part);
-    pan = p == 0 ? 0 : p == 6 || p == 8 ? -pt.x : pt.x;
+    if (p >= 20) { pan = 0; tilt = p < 40 ? pt.y : 0; return; }
+    pan = p == 0 ? 0 : p == 6 || p == 8 || p == 10 ? -pt.x : pt.x;
     if (p == 9) { pan = 0; tilt = pt.y; return; }
-    tilt = p < 2 ? 0 : pt.y * (p == 3 ? -1 : 1) * (p == 4 || p >= 7 ? 0.5 : 1);
+    tilt = p < 2 || p == 10 ? 0 : pt.y * (p == 3 ? -1 : 1) * (p == 4 || p >= 7 ? 0.5 : 1);
 }
 float3 LRMoveDir(float3 d, float part, float2 pt)
 {
@@ -222,6 +371,88 @@ float3 LRMovePos(float3 p, float3 pivot, float part, float2 pt)
     float pan, tilt; LRPart(part, pt, pan, tilt);
     float3 axis = part > 4.5 ? float3(pivot.x, 0, pivot.z) : 0;
     return axis + LRRotY(pivot + LRRotX(p - pivot, tilt) - axis, pan);
+}
+
+// ---------- laser patterns from the desk ----------
+// The desk has one row of keys for all lasers: 1 fan, 2 tunnel, 3 wave, 4 cross, 5 burst, 6 web, 7 sheet, 8 all in turn. Each kind of laser answers
+// with the pattern of its own that comes closest. type: 0 = ordinary laser, 1 = Laser Star, 2 = Laser Bloom.
+static const int LRLaserKeys[27] = { 0, 0, 1, 2, 4, 3, 5, 8, 0,   11, 13, 14, 17, 15, 12, 16, -1, 11,   18, 23, 22, 20, 24, 21, 19, -1, 18 };
+int LRLaserMode(int type)
+{
+    int own = (int)round(LRP(_LRFx).x), key = LRGrouped() ? (int)round(_UdonLRGroupLaser[LRGroup()].x) : 0;
+    if (type == 0 ? own > 10 : type == 1 ? own < 11 || own > 17 : own < 18) own = LRLaserKeys[type * 9]; // set to a pattern of another kind
+    if (key < 1 || key > 8 || own == 7) return own; // the lenses of the Laser Bar only do parallel beams
+    if (type == 0 && key == 8) key = 1 + (int)fmod(floor(LRTime() / 6), 6);
+    int mode = LRLaserKeys[type * 9 + key];
+    return mode < 0 ? own : mode;
+}
+
+// ---------- the Laser Bloom ----------
+// Twelve arms around a hub, each with a second arm that swings on its end, and a laser on the tip of that one. Every arm is stored
+// lying along +X with the front toward -Z, measured from the hub: parts 50 to 61 swing, 70 to 81 are the lasers, which swing along
+// and aim by themselves. Sizes are the same as in LaserBloom.cs.
+#define LR_BLOOM_HINGE float3(1.4, 0, -0.16)
+#define LR_BLOOM_SWING 0.96
+// aim of the lasers: 0 = across the middle, 90 = straight to the front, 180 = outward (degrees), roll of the fan, how wide it opens, twist to the side
+static const float4 LRBloomLooks[6] = { float4(24, 0, 1, 0), float4(52, 10, 0.5, 38), float4(96, 90, 1, 0), float4(68, 0, 0.3, 0), float4(148, 0, 0.9, 0), float4(56, 90, 1.1, 0) };
+static const int LRBloomOrder[8] = { 0, 5, 1, 2, 0, 3, 4, 1 };
+float4 LRBloomLook() // aim, roll, twist in radians, z is how wide
+{
+    int mode = LRLaserMode(2) - 19;
+    float t = LRTime() + LRP(_LRAim).z * 42;
+    float4 look = LRBloomLooks[clamp(mode, 0, 5)];
+    if (mode < 0) // goes through all of them, and each one flows into the next
+    {
+        float k = t / 7 * (1 + saturate(abs(LRP(_LRFx).y)) * 9) * LRTuneA().z, n = fmod(floor(k), 8);
+        look = lerp(LRBloomLooks[LRBloomOrder[(int)fmod(n + 7, 8)]], LRBloomLooks[LRBloomOrder[(int)n]], smoothstep(0, 0.35, frac(k)));
+    }
+    look.x += 7 * sin(t * 0.31); look.y += 14 * sin(t * 0.23); look.z *= 0.88 + 0.12 * sin(t * 0.47);
+    look.xyw *= LR_TAU / 360;
+    return look;
+}
+// How far arm k is open, in radians: 0 = folded over the hub, a quarter turn = to the front, half a turn = wide open.
+float LRBloomOpen(float k)
+{
+    float4 mv = LRP(_LRMove), aim = LRP(_LRAim);
+    int mode = (int)round(mv.x);
+    float speed = mv.y;
+    if (LRGrouped())
+    {
+        float4 g = _UdonLRGroups[LRGroup()];
+        if (g.y > 0.5 && mode != 0) mode = (int)round(g.y) - 1;
+        speed *= g.z;
+    }
+    float t = LRTime() * speed + aim.z, a = LR_TAU * t, at = k / 12, w = 0;
+    if (mode == 1) w = sin(a) * (fmod(k, 2) > 0.5 ? -1 : 1);     // every second arm the other way
+    else if (mode == 2) w = sin(a);                              // all together
+    else if (mode == 3) w = sin(a + LR_TAU * at);                // one wave round the star
+    else if (mode == 4) w = sin(a + LR_TAU * at * 2);            // two
+    else if (mode == 7) w = sin(a + LR_TAU * at * 3);            // three
+    else if (mode == 5) w = 0.5 * (sin(a * 0.73 + k * 2.4) + sin(a * 1.31 + k * 4.1)); // each on its own
+    else if (mode == 6)                                          // a new star on every step, always even all the way round
+    {
+        float n = floor(t), f = smoothstep(0, 0.6, frac(t));
+        float2 fold = 2 + floor(float2(LRHash(n + 5.1), LRHash(n + 6.1)) * 3); // repeats every 2, 3 or 4 arms
+        float2 h = float2(LRHash(n * 3.7 + fmod(k, fold.x) * 1.9), LRHash((n + 1) * 3.7 + fmod(k, fold.y) * 1.9));
+        w = lerp(h.x, h.y, f) * 2 - 1;
+    }
+    else if (mode == 8) w = LRBand(LRAudioUse().x, abs(at - 0.5) * 0.4) * 2 - 1;      // opens with the music
+    return clamp(LR_TAU / 4 + aim.y + w * mv.w * LRTuneA().w, 0.05, LR_TAU / 2 - 0.05);
+}
+float3 LRBloomTurn(float3 v, float k) { float s, c; sincos(k * LR_TAU / 12, s, c); return float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z); }
+float3 LRBloomTip(float open) { return LR_BLOOM_HINGE + LR_BLOOM_SWING * float3(-cos(open), 0, -sin(open)); }
+bool LRIsBloom(float part) { return part > 49.5 && part < 81.5; }
+float3 LRBloomDir(float3 d, float part)
+{
+    float k = round(part) - (part < 69.5 ? 50 : 70);
+    return LRBloomTurn(LRRotY(d, LR_TAU / 4 - (part < 69.5 ? LRBloomOpen(k) : LRBloomLook().x)), k);
+}
+float3 LRBloomPos(float3 p, float3 hub, float part)
+{
+    float k = round(part) - (part < 69.5 ? 50 : 70), open = LRBloomOpen(k);
+    if (part < 69.5) p = LR_BLOOM_HINGE + LRRotY(p - LR_BLOOM_HINGE, LR_TAU / 4 - open);
+    else p = LRBloomTip(open) + LRRotY(p, LR_TAU / 4 - LRBloomLook().x);
+    return hub + LRBloomTurn(p, k);
 }
 
 // ---------- gobos: q is -1..1 across the beam ----------

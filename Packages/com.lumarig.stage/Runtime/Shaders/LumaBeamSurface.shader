@@ -5,7 +5,7 @@ Shader "LumaRig/Beam Surface"
     Properties
     {
         _Surface ("Surface light brightness", Range(0, 4)) = 1
-        _Strength ("How strongly surfaces take the colour", Range(0, 12)) = 4
+        _Strength ("How strongly surfaces take the color", Range(0, 12)) = 4
     }
     SubShader
     {

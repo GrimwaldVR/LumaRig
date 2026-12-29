@@ -1,0 +1,33 @@
+name: Wiki
+# Copies the pages in the wiki folder to the Wiki tab. Start it with the button: Actions > Wiki > Run workflow.
+# GitHub only makes the wiki once it has a page: open the Wiki tab and save any first page before the first run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: wiki
+
+jobs:
+  wiki:
+    # Only the owner of the repository can publish, also when others have write access.
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the pages
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          if ! git clone --quiet --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git" out; then
+            echo "::error::The wiki has no page yet. Open the Wiki tab, press Create the first page, save it, then run this again."; exit 1
+          fi
+          find out -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp wiki/*.md out/
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "::notice::The wiki is already up to date."; else git commit -qm "Update from $GITHUB_SHA" && git push -q; fi

@@ -15,11 +15,11 @@ namespace LumaRig.EditorTools
         public static readonly Venue[] Venues =
         {
             new Venue { name = "Festival", make = Stage, spawn = new Vector3(0, 0.1f, -13), text = "Outdoor-style main stage with roof, towers and a crowd area. Shows most fixture types at once." },
-            new Venue { name = "Club", make = Club, spawn = new Vector3(0, 0.1f, -7.6f), text = "Ring over the dance floor, angled trusses around it, light lines in the ceiling. Side lights take their colour from the screen." },
+            new Venue { name = "Club", make = Club, spawn = new Vector3(0, 0.1f, -7.6f), text = "Ring over the dance floor, angled trusses around it, light lines in the ceiling. Side lights take their color from the screen." },
             new Venue { name = "Warehouse", make = Warehouse, spawn = new Vector3(0, 0.1f, -25), text = "Long dark hall with three kinds of light, repeated all the way. Shows how delay sends a beat through a room." },
             new Venue { name = "Arena", make = Arena, spawn = new Vector3(0, 0.1f, -20.5f), text = "Three arches, pods, a video wall and a runway to a second stage. Follow spots track whoever performs." },
-            new Venue { name = "Theatre", make = Theatre, spawn = new Vector3(0, 0.1f, -9.6f), text = "Small stage where faces matter: warm and cool front light, back light, side light and a coloured backdrop." },
-            new Venue { name = "Light showcase", make = Showcase, spawn = new Vector3(70, 0.1f, -5), text = "Every fixture in its own booth, with its name and keys to try its brightness and colour." }
+            new Venue { name = "Theater", make = Theatre, spawn = new Vector3(0, 0.1f, -9.6f), text = "Small stage where faces matter: warm and cool front light, back light, side light and a colored backdrop." },
+            new Venue { name = "Light showcase", make = Showcase, spawn = new Vector3(70, 0.1f, -5), text = "Every fixture in its own booth, with its name and keys to try its brightness and color." }
         };
 
         public static void Build(Venue v, bool newScene)
@@ -166,7 +166,7 @@ namespace LumaRig.EditorTools
                 for (int i = 0; i < 3; i++) { Box(root, "Sofa", s * 9.3f, 0.55f, -5 + i * 4, 1, 0.5f, 3, Seat); Box(root, "Sofa back", s * 9.8f, 0.95f, -5 + i * 4, 0.3f, 1.1f, 3, Seat); }
             }
 
-            // 1 ring with the mirror ball: the centrepiece
+            // 1 ring with the mirror ball: the centerpiece
             var ring = Truss(root, LumaTrussShape.Circle, LumaTrussProfile.Triangle, new Vector3(0, 4.7f, -1), 5.6f, 4, 4);
             Tune(Row(ring, "Mini Head", 12, 0, Cyan, 28, 1.3f), (f, i) => { f.motion = LumaMotion.Nod; f.speed = 0.2f; f.tiltSize = 32; f.phase = i % 2 * 0.5f; f.audioAmount = 0.4f; f.length = 12; });
             One(root, "Mirror Ball", new Vector3(0, 5.15f, -1), Quaternion.identity, -1, null, 0);
@@ -189,7 +189,7 @@ namespace LumaRig.EditorTools
             for (int s = -1; s <= 1; s += 2)
                 for (int i = 0; i < 12; i++)
                     Tune(new[] { One(root, "Pixel Tube", new Vector3(s * 7.3f, 5.9f, 6 - i * 1.25f), Quaternion.Euler(0, 90, 0), 4, White, 0, 1.6f) }, (f, n) => { Screenish(f); f.pixelEffect = LumaPixelEffect.None; f.audioAmount = 0.55f; f.audioDelay = i * 0.05f; f.band = LumaBand.Bass; f.haze = 0.25f; });
-            // 6 colour on the walls behind the sofas
+            // 6 color on the walls behind the sofas
             for (int s = -1; s <= 1; s += 2)
                 for (int i = 0; i < 4; i++) Tune(new[] { One(root, "Battery Uplight", new Vector3(s * 9.5f, 0.82f, -7 + i * 4), Quaternion.Euler(0, 0, 180), 5, White, 0, 4) }, (f, n) => { Screenish(f); f.angle = 60; f.tilt = 0; });
             // 7 strobes, and a laser sheet over everyone's heads
@@ -203,12 +203,12 @@ namespace LumaRig.EditorTools
             ConsoleBuilder.CreditTile(root, new Vector3(3, 1.9f, -9.998f), Quaternion.Euler(0, 180, 0), false);
 
             var tour = new Tour(root, "Club", new Vector3(0, 0, -6), 7, 1.4f);
-            tour.Sign("1", "Centrepiece", "One strong shape above the floor. Every second head nods the other way, so the ring opens and closes like a flower.", new Vector4(0, 4.7f, -4.05f, 1));
+            tour.Sign("1", "Centerpiece", "One strong shape above the floor. Every second head nods the other way, so the ring opens and closes like a flower.", new Vector4(0, 4.7f, -4.05f, 1));
             tour.Sign("2", "Angled trusses", "Turned 45 degrees, so beams cross over the crowd instead of running parallel. Each truss starts a little later than the last.", new Vector4(-5.4f, 5.1f, -4.8f, 2), new Vector4(5.4f, 5.1f, -4.8f, 2));
             tour.Sign("3", "The DJ", "Two warm lights for the face, kept low. The spots behind them throw patterns past the booth.", new Vector4(0, 5.2f, 3.9f, 3));
-            tour.Sign("4", "Beside the screen", "Upright tubes make the picture look wider. They take their colour from the spot of the screen next to them.", new Vector4(-5.6f, 4.5f, 8.7f, 4));
+            tour.Sign("4", "Beside the screen", "Upright tubes make the picture look wider. They take their color from the spot of the screen next to them.", new Vector4(-5.6f, 4.5f, 8.7f, 4));
             tour.Sign("5", "Ceiling lines", "Tubes end to end show the length of the room. The bass runs along them from the booth to the door.", new Vector4(-7.3f, 5.45f, -3.4f, 5));
-            tour.Sign("6", "Walls", "Dim colour behind the seats keeps the edges of the room visible while the floor stays dark.", new Vector4(9.9f, 3.2f, -5, 6));
+            tour.Sign("6", "Walls", "Dim color behind the seats keeps the edges of the room visible while the floor stays dark.", new Vector4(9.9f, 3.2f, -5, 6));
             tour.Sign("7 + 8", "Strobes and laser", "Used for moments. They sit on their own groups, so one key on the desk keeps them back until the drop.", new Vector4(3.3f, 6.2f, -4.8f, 7), new Vector4(1.1f, 5.25f, 8.4f, 8));
             tour.Done();
             Finish(root);
@@ -238,7 +238,7 @@ namespace LumaRig.EditorTools
                 var t = Truss(root, LumaTrussShape.Straight, LumaTrussProfile.Square, new Vector3(0, high, z), 10.4f, 4, 4);
                 Tune(Row(t, "Beam Head", 6, i % 2, White, 12), (f, n) => { f.motion = LumaMotion.Nod; f.speed = 0.14f; f.tiltSize = 38; f.phase = late; f.audioDelay = late * 0.8f; f.audioAmount = 0.7f; f.pan = (n - 2.5f) * 9; });
                 for (int s = -1; s <= 1; s += 2)
-                    Tune(new[] { One(t.transform, "Colour Strobe", new Vector3(s * 0.95f, -0.18f, -0.145f), Quaternion.identity, 2, null, 24, 0.35f) }, (f, n) => { f.strobe = 0; f.audioAmount = 1; f.audioDelay = late * 0.8f; f.accentColor = Red; f.accentIntensity = 0.5f; f.length = 10; });
+                    Tune(new[] { One(t.transform, "Color Strobe", new Vector3(s * 0.95f, -0.18f, -0.145f), Quaternion.identity, 2, null, 24, 0.35f) }, (f, n) => { f.strobe = 0; f.audioAmount = 1; f.audioDelay = late * 0.8f; f.accentColor = Red; f.accentIntensity = 0.5f; f.length = 10; });
             }
             // 3 upright bars on the columns
             for (int s = -1; s <= 1; s += 2)
@@ -261,7 +261,7 @@ namespace LumaRig.EditorTools
             tour.Sign("3", "Strobes in depth", "Each pair fires a little later than the one before it, so the flash runs down the hall. That is Audio Delay on the fixture.", new Vector4(0.95f, 7.9f, -23.4f, 3));
             tour.Sign("4", "Light the building", "One tube per column shows how tall and long the room is. Without it, a dark hall has no walls.", new Vector4(-5.6f, 3.4f, -25.3f, 4));
             tour.Sign("5", "Laser roof", "Flat fans from high behind the DJ, well above eye level, make a ceiling of light.", new Vector4(0, 9.0f, 13.3f, 5));
-            tour.Sign("6 + 7", "Two colours", "White and red, nothing else. Few types and few colours hit harder than many. Bring colour in with the desk, late in the night.", new Vector4(-3.9f, 2.7f, 12.4f, 6), new Vector4(3.3f, 1.75f, 8.8f, 7));
+            tour.Sign("6 + 7", "Two colors", "White and red, nothing else. Few types and few colors hit harder than many. Bring color in with the desk, late in the night.", new Vector4(-3.9f, 2.7f, 12.4f, 6), new Vector4(3.3f, 1.75f, 8.8f, 7));
             tour.Done();
             Finish(root);
         }
@@ -278,7 +278,7 @@ namespace LumaRig.EditorTools
             if (f.name.StartsWith("Hybrid Head")) return 2;
             if (f.name.StartsWith("Beam Head")) return hangs ? 3 : 4;
             if (f.name.StartsWith("Wash Head")) return Mathf.Abs(p.x) > 8.5f ? 9 : 5;
-            if (f.name.StartsWith("Colour Strobe")) return 6;
+            if (f.name.StartsWith("Color Strobe") || f.name.StartsWith("Colour Strobe")) return 6;
             if (f.isLaser) return hangs ? 7 : 10;
             if (f.name.StartsWith("Bee-Eye Head")) return 8;
             if (f.name.StartsWith("Pixel Beam Bar")) return 11;
@@ -359,7 +359,7 @@ namespace LumaRig.EditorTools
             tour.Sign("1 + 2", "First arch: blinders", "Pointed at the crowd. They turn the audience into part of the show for the chorus, then go dark again.", new Vector4(-5.1f, top + 11.3f, 1.6f, 1), new Vector4(-11.1f, top + 6.4f, 1.6f, 2));
             tour.Sign("3 + 4 + 10", "Second arch: movers", "Patterns from above, thin beams from the sides, and soft side light for shape. Smaller arches toward the back make the stage look deeper.", new Vector4(3.2f, top + 10.2f, 5.8f, 3), new Vector4(-9.9f, top + 7.1f, 5.8f, 4), new Vector4(9.9f, top + 3.85f, 5.8f, 10));
             tour.Sign("5 + 11", "From the floor", "Beams and lasers that come up from behind the band give it an outline. Festivals often let a band bring only this.", new Vector4(8.9f, top + 0.5f, 11.4f, 5), new Vector4(-8.9f, top + 0.5f, 11.7f, 11));
-            tour.Sign("6 + 7", "Third arch: wash, strobes", "Soft back light in one colour separates people from the screen. The strobes beside the screen take its colours.", new Vector4(-2.6f, top + 9.3f, 10, 6), new Vector4(-8.7f, top + 5, 9.9f, 7));
+            tour.Sign("6 + 7", "Third arch: wash, strobes", "Soft back light in one color separates people from the screen. The strobes beside the screen take its colors.", new Vector4(-2.6f, top + 9.3f, 10, 6), new Vector4(-8.7f, top + 5, 9.9f, 7));
             tour.Sign("8", "Lasers", "Flat fans from the first arch, well above everyone's heads. Keep them dark until the chorus.", new Vector4(8.3f, top + 11.3f, 1.6f, 8));
             tour.Sign("9", "Pods", "Round clusters above the band, on cables. The truss console moves and leans them, so the same lights make a different stage for every song.", new Vector4(0, top + 10.2f, 5.8f, 9));
             tour.Sign("12", "Second stage", "A runway ends in a small stage with its own bars, so a quiet song can happen in the middle of the crowd.", new Vector4(2.4f, 0.75f, -11.1f, 12));
@@ -440,7 +440,7 @@ namespace LumaRig.EditorTools
             for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 4; k++) Tune(new[] { One(two.transform, "Beam Head", new Vector3(s * 9.25f, 1.8f + k * 2.1f, -0.2f), Facing, 1, Cyan, 0) }, (f, n) => { f.motion = LumaMotion.Sweep; f.panSize = 0; f.tiltSize = 0; f.pan = 0; f.tilt = 6 + k * 6; f.phase = k * 0.12f; });
             // 3 wash and strobes on the third
             Tune(Row(three, "Wash Head", 6, 2, Violet, 22), (f, i) => { f.panSize = 12; f.length = 16; });
-            for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 4; k++) Tune(new[] { One(three.transform, "Colour Strobe", new Vector3(s * 8, 1.6f + k * 2, -0.2f), Upright, 3, null, 0, 0.3f) }, (f, n) => { f.strobe = 0; f.audioAmount = 1; f.band = LumaBand.HighMid; f.audioDelay = k * 0.08f; Screenish(f); });
+            for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 4; k++) Tune(new[] { One(three.transform, "Color Strobe", new Vector3(s * 8, 1.6f + k * 2, -0.2f), Upright, 3, null, 0, 0.3f) }, (f, n) => { f.strobe = 0; f.audioAmount = 1; f.band = LumaBand.HighMid; f.audioDelay = k * 0.08f; Screenish(f); });
             // 4 round pods above the band
             for (int p = -1; p <= 1; p++)
             {

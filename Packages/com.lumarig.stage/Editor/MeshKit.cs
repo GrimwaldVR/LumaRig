@@ -8,7 +8,7 @@ namespace LumaRig.EditorTools
     {
         public Color color; public float metal, rough;
         public float spill;  // how strongly this surface catches the fixture's own light
-        public float coat;   // 1 = takes the fixture's housing colour
+        public float coat;   // 1 = takes the fixture's housing color
         public float glow;   // 1 = small constant light, such as a display
         public Finish(float r, float g, float b, float metal, float rough, float spill = 0, float coat = 0, float glow = 0)
         { color = new Color(r, g, b); this.metal = metal; this.rough = rough; this.spill = spill; this.coat = coat; this.glow = glow; }
@@ -31,7 +31,7 @@ namespace LumaRig.EditorTools
     }
 
     /// <summary>Lens looks drawn by the housing shader.</summary>
-    public enum LensType { Glass = 1, Fresnel = 2, Par = 3, Led = 4, Lamp = 5, LedGrid = 6, Diffuser = 7, Honeycomb = 8, ColorStrobe = 9 }
+    public enum LensType { Glass = 1, Fresnel = 2, Par = 3, Led = 4, Lamp = 5, LedGrid = 6, Diffuser = 7, Honeycomb = 8, ColorStrobe = 9, Ring = 10, Flash = 11 }
 
     /// <summary>One ring of a lofted shape: distance along the axis, half width and depth, and how square it is (2 = round, 5 = boxy).</summary>
     public struct Ring
@@ -44,7 +44,7 @@ namespace LumaRig.EditorTools
 
     /// <summary>
     /// Builds housings from bevelled boxes, lofts, plates and straps. Vertices also carry what the shaders need:
-    /// uv0 (kind, emitter index, spill, lens type), uv1 (lens position, metal, roughness), uv2 (colour, coat), uv3 (pivot, part).
+    /// uv0 (kind, emitter index, spill, lens type), uv1 (lens position, metal, roughness), uv2 (color, coat), uv3 (pivot, part).
     /// </summary>
     public class MeshKit
     {
@@ -442,7 +442,7 @@ namespace LumaRig.EditorTools
             lensPos = Vector2.zero; lensType = 0;
         }
 
-        /// <summary>Flat glowing window facing down, for panels and strobes. Pattern size follows metres, not the window.</summary>
+        /// <summary>Flat glowing window facing down, for panels and strobes. Pattern size follows meters, not the window.</summary>
         public void Window(Vector3 center, float w, float d, float index, LensType type = LensType.LedGrid)
         {
             lensIndex = index; lensType = (float)(int)type;
@@ -454,6 +454,21 @@ namespace LumaRig.EditorTools
                 Vert(center + new Vector3(x, 0, z), Vector3.down);
             }
             Tri(first, first + 1, first + 2); Tri(first, first + 2, first + 3);
+            lensPos = Vector2.zero; lensType = 0;
+        }
+
+        /// <summary>The same facing -Z, for the front of a bar.</summary>
+        public void FrontWindow(Vector3 center, float w, float h, LensType type)
+        {
+            lensIndex = 0.5f; lensType = (float)(int)type;
+            int first = verts.Count;
+            for (int i = 0; i < 4; i++)
+            {
+                float x = (i == 0 || i == 3 ? -1 : 1) * w / 2, y = (i < 2 ? -1 : 1) * h / 2;
+                lensPos = new Vector2(x, y);
+                Vert(center + new Vector3(x, y, 0), Vector3.back);
+            }
+            Tri(first, first + 2, first + 1); Tri(first, first + 3, first + 2);
             lensPos = Vector2.zero; lensType = 0;
         }
 
@@ -477,7 +492,7 @@ namespace LumaRig.EditorTools
         }
 
         /// <summary>
-        /// Honeycomb reflector: small cells glowing in the accent colour, with bright bars in the main colour behind them.
+        /// Honeycomb reflector: small cells glowing in the accent color, with bright bars in the main color behind them.
         /// Bars above 0 run outward from the middle; below 0 they form an inner frame with that many sides.
         /// </summary>
         public void Honeycomb(Vector3 center, int n, float r, int bars)

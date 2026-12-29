@@ -4,7 +4,7 @@
 
 Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds.
 Public worlds that use it must credit **LumaRig by Grimwald**. LumaRig itself may not be sold. See `LICENSE.md`.
-Version 0.8.4, for PC worlds on Unity 2022.3.22f1.
+Version 0.8.5-beta, for PC worlds on Unity 2022.3.22f1.
 
 ## Install
 
@@ -24,27 +24,27 @@ Every scene needs one depth light. The Setup tab adds it. Without it, beams do n
 
 ## AudioLink
 
-Each fixture has a band, an amount and a delay, and can take its colour from the AudioLink theme or ColorChord.
+Each fixture has a band, an amount and a delay, and can take its color from the AudioLink theme or ColorChord.
 Without AudioLink in the scene, fixtures pulse at a stand-in 120 BPM. Set **Audio Amount** to 0 for steady light.
 
 **Setup > Automatic sound level** makes quiet and loud videos drive the lights equally. AudioLink levels the sound by itself, but gives up on videos below about 10% volume; the button lowers that limit to about 1% (its **Autogain Derate**, from 0.1 to 0.005). After a very loud video, a very quiet one takes some ten seconds to catch up. Leave **Autogain** on in the AudioLink panel.
 
-## Colours from the video screen
+## Colors from the video screen
 
-Lights can take their colours from the video that is playing. A light on the left reads the left of the picture, a light up high the top.
+Lights can take their colors from the video that is playing. A light on the left reads the left of the picture, a light up high the top.
 
-1. **Setup > Video colours > Add.** Until a video plays, lights follow a moving test picture. Untick **Demo Picture** on the object if you want their own colours instead.
+1. **Setup > Video colors > Add.** Until a video plays, lights follow a moving test picture. Untick **Demo Picture** on the object if you want their own colors instead.
 2. Add a video player. **VizVid** is a good free one; Setup then shows a button that makes it share its picture.
-3. Choose which lights follow: press **Video** in the desk's colour row, or set **Color Source** on a fixture to **Video Where It Hangs** or **Video Whole Picture**.
+3. Choose which lights follow: press **Video** on the desk, or set **Color Source** on a fixture to **Video Where It Hangs** or **Video Whole Picture**.
 
 | Video player | What to do |
 |---|---|
 | VizVid | Press **Share the picture** in Setup |
 | VideoTXL | Turn on **Set Global VideoTex** on its Screen Manager |
 | ProTV 3 | Turn on **Global Video Texture** on its TVManager |
-| Others | Drag the object that shows the video into **Screen** on the Video Colours object |
+| Others | Drag the object that shows the video into **Screen** on the Video Colors object |
 
-**Vivid** makes pale videos stronger, **Smoothing** slows changes down, and **Follow Brightness** sets how much dark scenes dim the lights. **Fill Dark** keeps lights on that sit at black bars or dark edges of the video: they show the colour of the whole picture. After adding lights, press **Spread the picture over all lights**. If your audience does not look along +Z, turn the box so that its right side is the audience's right.
+**Vivid** makes pale videos stronger, **Smoothing** slows changes down, and **Follow Brightness** sets how much dark scenes dim the lights. **Fill Dark** keeps lights on that sit at black bars or dark edges of the video: they show the color of the whole picture. After adding lights, press **Spread the picture over all lights**. If your audience does not look along +Z, turn the box so that its right side is the audience's right.
 
 **Add LED video wall** in Setup places a screen that shows the same picture.
 
@@ -53,11 +53,11 @@ Lights can take their colours from the video that is playing. A light on the lef
 | Venue | What it shows |
 |---|---|
 | Festival | Roof, towers, crowd lights, and most fixture types at once |
-| Club | A ring as the centrepiece, trusses at 45 degrees, lines in the ceiling, side lights that follow the screen |
+| Club | A ring as the centerpiece, trusses at 45 degrees, lines in the ceiling, side lights that follow the screen |
 | Warehouse | One truss repeated eight times, with delays that send the beat down the hall |
 | Arena | Three arches, pods that move on cables, lasers, key light, follow spots, a runway to a second stage, and the big desk with sixteen groups |
-| Theatre | Warm and cool front light, back light, side light, a lit backdrop. No music reaction |
-| Light showcase | Every fixture with its name, and keys to try its brightness and colour |
+| Theater | Warm and cool front light, back light, side light, a lit backdrop. No music reaction |
+| Light showcase | Every fixture with its name, and keys to try its brightness and color |
 
 The four new ones have signs that explain the lights. The numbers up at the lights are their groups on the desk.
 
@@ -67,11 +67,12 @@ The four new ones have signs that explain the lights. The numbers up at the ligh
 
 ## Blacklight and neon paint
 
-The **Blacklight Bar** gives hardly any light of its own, but everything painted with the **LumaRig/Neon Paint** shader glows in it. Pick the Blacklight Bar in the **Fixtures** tab, select walls, props or clothes, and press **Give the selected objects neon paint**. They keep their colour and picture. Paint outside the light stays dull, and dimming the bar on the desk dims the paint.
+The **Blacklight Bar** gives hardly any light of its own, but everything painted with the **LumaRig/Neon Paint** shader glows in it. Pick the Blacklight Bar in the **Fixtures** tab, select walls, props or clothes, and press **Give the selected objects neon paint**. They keep their color and picture. Paint outside the light stays dull, and dimming the bar on the desk dims the paint.
 
 ## Housings
 
-Set **Housing Color** and **Housing Polish** per fixture: black, white, chrome, anything. **Accent Color** is the background glow of the Honeycomb blinders; it stays on between flashes.
+Set **Housing Color** and **Housing Polish** per fixture: black, white, chrome, anything. **Accent Color** is the second color: the background glow of the Honeycomb blinders, the back beams of the Duo Beam Bar, every second beam of the Laser Bloom and Laser Star.
+The Duo Beam Bar also has **Ring Color** and **Flash Color**. Set **Ring Group** or **Flash Group** if they should listen to a group of their own on the desk.
 All housings share one material, `Luma Body`. Raise its **Fill light** if housings are hard to see in a very dark world, and add a reflection probe for the best metal.
 
 ## Room
@@ -91,24 +92,33 @@ Light stops at walls, floors and props, also when you look from behind or from b
 
 Every key is explained, with a numbered picture, in the [desk guide](https://github.com/GrimwaldVR/LumaRig/blob/main/docs/DESK.md). To try the big desk, visit [LumaRig - Arena Demo Stage](https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230) in VRChat.
 
-A console with live screens, in two sizes. The small one is 3.3 m wide and has eight groups. The big one is 4.9 m wide and adds a fader wing, for sixteen groups. Pick the size under **Setup > Lighting desk**; switching keeps names, cues and settings. Stand on the side with the armrest.
+A console with live screens, in two sizes and two layouts. Pick both under **Setup > Lighting desk**; switching keeps names, cues and settings. Stand on the side with the armrest.
 
-- **Faders:** hold and move. In VR your hand moves the cap, on desktop your view does. Eight or sixteen groups, master, haze, speed and strobe.
-- **Select** picks the group that colour, motion, pixels, speed and Clear work on. **All groups** picks everything.
-- **On** switches a group off and on without moving its fader. **Clear** gives fixtures their own look back.
-- **Video** in the colour row makes the selected groups follow the video screen. Other places, such as cues, use the number 101 for it.
-- **Colour sheet:** hold and move to pick any colour for the selected groups.
+- **Size:** the small one is 3.3 m wide and has eight groups. The big one is 4.9 m wide and adds a fader wing, for sixteen groups.
+- **Layout:** the **Pro Max** has a touch screen with six pages (Color, Lasers, Move, Pixels, Sound, Presets). The **Classic** has all keys in rows, and fewer settings. Desks from older versions stay Classic until you switch them.
+
+What both have:
+
+- **Faders:** hold and move. In VR your hand moves the cap, on desktop your view does.
+- **Select** picks the group that everything else works on. **All groups** picks everything. **On** switches a group off and on without moving its fader. **Clear** gives fixtures their own look back.
 - **Names:** click a name above the faders to type a new one. Everyone sees it.
-- **Follow:** switches the follower lights on or off. The field beside it shows who they are on.
-- **Stage screen** (the middle one): a live plan of your own rig. Every light is a dot where it hangs, with its real colour and level, and a short pointer that moves with it. Lights that are off stay visible in grey. Pick a group and its lights get an orange ring, whole beams and a circle where they land, while the others step back. Trusses, stage, video wall and the people the lights follow are drawn too. The bottom line shows the group, master, haze and strobe. Press the screen to swap to a softer view with full, glowing beams and back; only you see the change. It runs in play mode and in VRChat; the Scene view shows an example.
-- **Cues** set every group at once. The key of the active cue pulses and its name stands on the stage screen. Press the key again to turn the cue off: lights get their own look back, faders stay. Blackout, strobe and auto cue show up the same way. **Auto cue** steps through them. Edit them on the LumaConsole component.
-- **My presets:** press **SAVE**, then a number from 1 to 5, to keep the look of the whole desk. Press the number to bring it back for everyone. VRChat remembers the presets for each player in that world. Group names are not part of a preset.
-- **Less strobe** only affects the player who presses it. Please keep Less strobe reachable: flashing light can trigger seizures.
+- **Cues** set every group at once. Press the active one again to turn it off. Edit them on the LumaConsole component. Color number 101 stands for the video there.
+- **My presets:** press **SAVE**, then a number from 1 to 5. VRChat remembers the presets for each player in that world. Group names are not part of a preset.
+- **Follow** switches the follower lights on or off. The field beside it shows who they are on.
+- **Stage screen** (the middle one): a live plan of your own rig. Press it to swap to a softer view with glowing beams; only you see the change.
+- **Less strobe** turns strobes into soft pulses, for the player who presses it. Please keep it reachable: flashing light can trigger seizures.
+
+Only on the Pro Max:
+
+- **MULTI** picks several groups, and faders, On keys and pages then work on all of them.
+- **ALL OFF** switches every group off; a second press brings back the ones that were on. **FLASH** gives full light while you hold it.
+- Sliders for beams, width, size and speed. Those with a mark leave the fixture as it is set when they are in the **middle**.
+- Colors and levels of their own for second beams, rings and flash panels.
 
 To sort lights into groups, select them, choose a group in the **Fixtures** tab and press **Move selected lights here**. **Select this group** shows what is in it.
 
 Everyone sees the same state. Tick **Restricted** on the console to limit it to the instance owner and named operators.
-The whole desk is one mesh and one material, and its labels are a second one. Keys, meters and screens read the show state on the GPU. The logo and "Designed by Grimwald" are cut into the model itself, so every desk carries the credit the licence asks for.
+The whole desk is one mesh and one material, and its labels are a second one. Keys, meters and screens read the show state on the GPU. The logo and "Designed by Grimwald" are cut into the model itself, so every desk carries the credit the license asks for.
 
 ## Moving trusses
 
@@ -154,12 +164,12 @@ From your own UdonSharp script: `console.Press("Cue", 2);` or change a fixture's
 
 ## Add a fixture
 
-Open `Editor/FixtureLibrary.cs` and copy an entry. Housings live in `Editor/Housings.cs` and are built from bevelled boxes, lofts, plates and straps, plus one `Emit` per lens. The light, movement and glow follow from that. Afterwards press **Rebuild fixture models** in the Setup tab.
+Open `Editor/FixtureLibrary.cs` and copy an entry. Housings live in `Editor/Housings.cs` and are built from beveled boxes, lofts, plates and straps, plus one `Emit` per lens. The light, movement and glow follow from that. Afterwards press **Rebuild fixture models** in the Setup tab.
 
 ## How it works
 
 - One instanced draw call per fixture type for housings and one for light, if they share a material.
-- Movement, colour, audio and strobe run in the shaders. A fixture runs no Udon after Start.
+- Movement, color, audio and strobe run in the shaders. A fixture runs no Udon after Start.
 - Each beam pixel solves the cone exactly, takes a few haze samples up to the scene depth, then lights the surface it hits. The light on surfaces only costs something where a beam really meets one. Change **Haze samples** on the `Luma Beam` material to trade quality for speed.
 - The cost is overdraw: many wide floods facing the player are the expensive case.
 
@@ -168,6 +178,6 @@ Open `Editor/FixtureLibrary.cs` and copy an entry. Housings live in `Editor/Hous
 - PC only. Quest has no depth texture, so it needs separate shaders.
 - Avatars are lit in screen space: the beam tints and brightens what is already on screen. Avatars with transparent shaders that write no depth are not lit.
 - Nothing casts a shadow inside the beams except walls, floors and props that were measured in the editor.
-- No DMX yet.
+- No DMX yet. It is planned for 1.0.
 
 The logo's lettering is based on Saira Black (SIL Open Font License).

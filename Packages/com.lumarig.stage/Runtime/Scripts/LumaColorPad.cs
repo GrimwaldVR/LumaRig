@@ -4,16 +4,16 @@ using VRC.SDKBase;
 using VRC.Udon.Common;
 
 /// <summary>
-/// The colour sheet on the console. Hold and move to pick: hue runs left to right, from white at the top to full colour at the bottom.
+/// The color sheet on the console. Hold and move to pick: hue runs left to right, from white at the top to full color at the bottom.
 /// Desktop picks where you look. In VR, touch the sheet with a finger, or hold from further away and move your hand to steer the marker.
 /// X runs right and Y up the sheet. The picture and the marker are drawn by the console shader.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
-[AddComponentMenu("LumaRig/Console Colour Sheet")]
+[AddComponentMenu("LumaRig/Console Color Sheet")]
 public class LumaColorPad : UdonSharpBehaviour
 {
     public LumaConsole console;
-    [Tooltip("Width and height in metres.")] public Vector2 size = new Vector2(0.55f, 0.36f);
+    [Tooltip("Width and height in meters.")] public Vector2 size = new Vector2(0.55f, 0.36f);
 
     private bool grabbed, inVR, touching;
     private HandType hand = HandType.RIGHT;
@@ -39,6 +39,8 @@ public class LumaColorPad : UdonSharpBehaviour
         grabbed = true;
         Begin();
     }
+
+    void OnDisable() { grabbed = false; } // its page was closed
 
     void Update() { if (grabbed) Send(false); }
 

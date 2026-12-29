@@ -74,7 +74,7 @@ namespace LumaRig.EditorTools
 
             var m = new MeshKit();
             var deck = new Color(0.03f, 0.13f, 0.19f);
-            // floor grid, one line every two metres or more
+            // floor grid, one line every two meters or more
             float every = Mathf.Max(2, Mathf.Ceil((far - left) / 16));
             for (float x = Mathf.Ceil(left / every) * every; x <= far; x += every) Line(m, At(middle, right, ahead, x, floor, near), At(middle, right, ahead, x, floor, deep), 0.0025f, deck * 0.45f);
             for (float z = near; z <= deep + 0.01f; z += Mathf.Max(every, (deep - near) / 8)) Line(m, At(middle, right, ahead, left, floor, z), At(middle, right, ahead, far, floor, z), 0.0025f, deck * 0.45f);
@@ -118,7 +118,7 @@ namespace LumaRig.EditorTools
 
         static Vector3 Corner(LumaStageArea a, int i) { return a.transform.TransformPoint(new Vector3(i == 0 || i == 3 ? -0.5f : 0.5f, -0.5f, i < 2 ? -0.5f : 0.5f)); }
 
-        /// <summary>The LED wall, or the screen the lights take their colours from.</summary>
+        /// <summary>The LED wall, or the screen the lights take their colors from.</summary>
         static void Video(MeshKit m, Vector3 right)
         {
             var video = Object.FindObjectOfType<LumaVideo>();

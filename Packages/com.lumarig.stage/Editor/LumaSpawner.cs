@@ -19,7 +19,7 @@ namespace LumaRig.EditorTools
 
             var renderers = new List<Renderer>();
             renderers.Add(Part(go, "Body", LumaAssets.Mesh(d.id + " Body", d.BodyMesh), LumaAssets.Body, true));
-            var mat = d.kind == LightKind.Laser ? LumaAssets.Laser : d.kind == LightKind.Dots ? LumaAssets.Dots : LumaAssets.Beam;
+            var mat = d.bloom ? LumaAssets.LaserBloom : d.web != null ? LumaAssets.LaserWeb : d.kind == LightKind.Laser ? LumaAssets.Laser : d.kind == LightKind.Dots ? LumaAssets.Dots : LumaAssets.Beam;
             renderers.Add(Part(go, "Light", LumaAssets.Mesh(d.id + " Light", d.LightMesh), mat, false));
             LightMaterials(renderers[1], d);
             if (d.kind == LightKind.MirrorBall) renderers.Add(Part(go, "Dots", LumaAssets.Mesh(d.id + " Dots", d.DotsMesh), LumaAssets.Dots, false));
@@ -31,7 +31,7 @@ namespace LumaRig.EditorTools
             f.pattern = d.pattern; f.patternSpin = d.spin; f.laserPattern = d.laser; f.laserBeams = d.beams; f.pixelEffect = d.pixels;
             f.tilt = d.tilt; f.motion = d.motion; f.speed = d.speed; f.panSize = d.panSize; f.tiltSize = d.tiltSize;
             f.audioAmount = d.audio; f.band = d.band;
-            f.housingColor = d.housing; f.housingPolish = d.polish; f.accentColor = d.accent;
+            f.housingColor = d.housing; f.housingPolish = d.polish; f.accentColor = d.accent; f.flashColor = d.flash; f.flashIntensity = d.flashLevel;
             AddFar(f, d);
             Save(f);
             HazeSetup.Ensure();
@@ -75,7 +75,7 @@ namespace LumaRig.EditorTools
             group.localReferencePoint = center; group.size = size;
         }
 
-        /// <summary>Applies the settings to the preview and copies them into the Udon behaviour VRChat runs.</summary>
+        /// <summary>Applies the settings to the preview and copies them into the Udon behavior VRChat runs.</summary>
         public static void Save(LumaFixture f)
         {
             f.Apply();
@@ -84,7 +84,7 @@ namespace LumaRig.EditorTools
         }
 
         /// <summary>Fixtures whose model was dropped, and what they become.</summary>
-        static readonly Dictionary<string, string> Replaced = new Dictionary<string, string> { { "Strobe", "Colour Strobe" }, { "Strobe Bar", "Slim Strobe" } };
+        static readonly Dictionary<string, string> Replaced = new Dictionary<string, string> { { "Strobe", "Color Strobe" }, { "Strobe Bar", "Slim Strobe" } };
 
         /// <summary>Brings fixtures and trusses placed with an older LumaRig up to date and deletes models nobody uses. Settings are kept.</summary>
         public static int UpgradeScene()
@@ -97,6 +97,12 @@ namespace LumaRig.EditorTools
                 var filter = f.renderers[0].GetComponent<MeshFilter>();
                 if (filter == null || filter.sharedMesh == null) continue;
                 string name = filter.sharedMesh.name.Replace(" Body", "");
+                if (name == "Colour Strobe") // renamed in 0.8.5, nothing else about it changed
+                {
+                    name = "Color Strobe"; f.name = f.name.Replace("Colour Strobe", name);
+                    var same = Find(name); filter.sharedMesh = LumaAssets.Mesh(same.id + " Body", same.BodyMesh);
+                    foreach (var r in f.renderers) if (r != null && r.name == "Light") r.GetComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh(same.id + " Light", same.LightMesh);
+                }
                 bool swapped = Replaced.ContainsKey(name);
                 if (swapped) name = Replaced[name];
                 var d = Find(name);
@@ -280,14 +286,14 @@ namespace LumaRig.EditorTools
         }
 
         // ---------------- console ----------------
-        public static LumaConsole Console(Transform parent, Vector3 pos, Quaternion rot, string[] names = null, bool large = false)
+        public static LumaConsole Console(Transform parent, Vector3 pos, Quaternion rot, string[] names = null, bool large = false, bool touch = true)
         {
             var go = new GameObject("LumaRig Console");
             Undo.RegisterCreatedObjectUndo(go, "Add console");
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.localPosition = pos; go.transform.localRotation = rot;
             var c = go.AddUdonSharpComponent<LumaConsole>();
-            c.large = large;
+            c.large = large; c.touch = touch;
             if (names != null) for (int i = 0; i < names.Length && i < 16; i++) c.groupNames[i] = names[i];
             UdonSharpEditorUtility.CopyProxyToUdon(c);
             ConsoleBuilder.Build(c);

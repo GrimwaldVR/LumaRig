@@ -118,7 +118,7 @@ namespace LumaRig.EditorTools
             // group 5: blinders into the crowd
             for (int s = -1; s <= 1; s += 2) { One(front.transform, "Blinder 8-Lite", new Vector3(s * 3.55f, -0.18f, -0.145f), Quaternion.identity, 5, null, 62, 0.45f); One(front.transform, "Blinder 8-Lite", new Vector3(s * 6.9f, -0.18f, -0.145f), Quaternion.identity, 5, null, 62, 0.45f); }
             // group 6: strobes low on the stage
-            for (int i = 0; i < 4; i++) { var f = Stand(root, "Colour Strobe", new Vector3(-6 + i * 4, top, 1.1f), 6, null, 50, 0.3f); f.strobe = 0; f.audioAmount = 1; f.audioDelay = i * 0.08f; f.band = LumaBand.HighMid; LumaSpawner.Save(f); }
+            for (int i = 0; i < 4; i++) { var f = Stand(root, "Color Strobe", new Vector3(-6 + i * 4, top, 1.1f), 6, null, 50, 0.3f); f.strobe = 0; f.audioAmount = 1; f.audioDelay = i * 0.08f; f.band = LumaBand.HighMid; LumaSpawner.Save(f); }
             // group 7: ring over the stage, honeycomb wall, light towers
             Set(LumaSpawner.Hang(ring, LumaSpawner.Find("Bee-Eye Head"), 8, 7), Violet, 0);
             string[] wall = { "Honeycomb Hex", "Honeycomb Octo", "Honeycomb Hex", "Honeycomb Octo", "Honeycomb Hex" };
@@ -208,14 +208,16 @@ namespace LumaRig.EditorTools
                     f.group = -1; f.phase = i * 0.13f; f.audioAmount = 0; f.length = Mathf.Min(f.length, d.kind == LightKind.MirrorBall || d.kind == LightKind.Dots ? 4 : 6);
                     f.angle = Mathf.Min(f.angle, 60);
                     if (f.strobe > 0) f.strobe = 1;
-                    if (d.kind == LightKind.Laser) { f.angle = Mathf.Min(f.angle, 34); f.tilt = -18; f.length = 6; }
+                    if (d.bloom) { f.transform.localScale = Vector3.one * 0.38f; f.length = 16; }
+                    else if (d.web != null) { f.transform.localScale = Vector3.one * 0.38f; f.length = 6; } // 4.3 m wide, the booth is half of that
+                    else if (d.kind == LightKind.Laser) { f.angle = Mathf.Min(f.angle, 34); f.tilt = -18; f.length = 6; }
                     else if (d.category == "Blinders and Strobes") { f.tilt = 48; f.intensity *= 0.5f; f.haze *= 0.4f; } // look the visitor in the eye
                     else if (d.motion == LumaMotion.Still || d.motion == LumaMotion.FollowTarget) { f.tilt = -24; f.motion = LumaMotion.Still; }
-                    f.panSize = Mathf.Min(f.panSize, 30); f.tiltSize = Mathf.Min(f.tiltSize, 16);
-                    if (f.motion == LumaMotion.Snap) f.speed = 0.4f;
-                    // one colour per row: what differs is the shape of the light. Visitors change the colour with a key.
+                    f.panSize = Mathf.Min(f.panSize, 30); f.tiltSize = d.bloom ? d.tiltSize : Mathf.Min(f.tiltSize, 16);
+                    if (f.motion == LumaMotion.Snap && !d.bloom) f.speed = 0.4f;
+                    // one color per row: what differs is the shape of the light. Visitors change the color with a key.
                     Color shared;
-                    if (Colors.TryGetValue(d.category, out shared) && !d.blacklight) f.color = shared;
+                    if (Colors.TryGetValue(d.category, out shared) && !d.blacklight && d.flashes.Count == 0) f.color = shared;
                     AtWork(line, d, f, x);
                     LumaSpawner.Save(f);
 
@@ -264,6 +266,12 @@ namespace LumaRig.EditorTools
                     person.name = "Figure"; person.transform.SetParent(line, false);
                     person.transform.localPosition = new Vector3(x, 0.88f, 1.9f); person.transform.localScale = new Vector3(0.45f, 0.88f, 0.45f);
                     person.GetComponent<MeshRenderer>().sharedMaterial = Canvas;
+                    break;
+                case "Liquid Sky": case "Wave Sheet": case "Tunnel Sheet":
+                    // level and toward the visitor: a sheet just above the head, the tunnel at eye height to look and walk into
+                    bool tunnel = d.id == "Tunnel Sheet"; float y = tunnel ? 1.95f : 2.45f;
+                    t.localPosition = new Vector3(x, y, 0.7f); f.tilt = 90; f.length = 7.5f; f.angle = tunnel ? 40 : 46;
+                    Block(line, "Drop pipe", new Vector3(x, (y + Housings.ClampHeight + 3.4f) / 2, 0.7f), new Vector3(0.045f, 3.4f - y - Housings.ClampHeight, 0.045f), LumaAssets.Dark);
                     break;
                 case "Pin Spot":
                     f.tilt = -26;

@@ -38,6 +38,13 @@ namespace LumaRig.EditorTools
         // ----- building blocks -----
         /// <summary>Makes objects painted with LumaRig/Neon Paint glow.</summary>
         public bool blacklight;
+        /// <summary>Flash panels in the housing: part 40 to 43 one panel each, 44 the light of all of them.</summary>
+        public List<Emitter> flashes = new List<Emitter>();
+        public Color flash = Color.black; public float flashLevel;
+        /// <summary>Mirrors and beam paths of the Laser Star.</summary>
+        public LaserWeb web;
+        /// <summary>The Laser Bloom, whose arms the shader swings.</summary>
+        public bool bloom;
 
         /// <summary>What sets this light apart, in numbers.</summary>
         public string Facts
@@ -46,6 +53,8 @@ namespace LumaRig.EditorTools
             {
                 string wide = angle.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "\u00b0";
                 if (kind == LightKind.MirrorBall || kind == LightKind.Dots) return "Dots on every surface up to " + length.ToString("0") + " m";
+                if (bloom) return "12 lasers, " + beams + " beams each, opens to 4.7 m";
+                if (web != null) return beams + " beams over 104 mirrors, 4.3 m wide";
                 if (kind == LightKind.Laser) return laser == LumaLaserPattern.Parallel ? beams + " parallel beams" : laser == LumaLaserPattern.Sheet || laser == LumaLaserPattern.TunnelSheet || laser == LumaLaserPattern.WaveSheet ? "Closed sheet, " + wide + " wide" : beams + " beams, " + wide + " spread";
                 return (emitters.Count > 1 ? emitters.Count + " beams, " : "") + wide + " wide, " + (softness <= 0.15f ? "sharp edge" : softness < 0.5f ? "clean edge" : "soft edge") + ", reaches " + length.ToString("0") + " m";
             }
@@ -87,8 +96,10 @@ namespace LumaRig.EditorTools
 
         public Mesh LightMesh()
         {
+            if (web != null) return web.LightMesh(id + " Light", new Bounds(Vector3.zero, Vector3.one * (Mathf.Min(MaxLength, length * 1.5f) * 2)));
             var m = new MeshKit();
-            if (kind == LightKind.Laser) BuildLaser(m);
+            if (bloom) LaserBloom.BuildLight(m);
+            else if (kind == LightKind.Laser) BuildLaser(m);
             else if (kind == LightKind.Dots) BuildVolume(m);
             else BuildCones(m);
             return m.ToMesh(id + " Light", new Bounds(Vector3.zero, Vector3.one * Mathf.Min(MaxLength, length * 1.5f) * 2));
@@ -114,12 +125,25 @@ namespace LumaRig.EditorTools
                 var b = new Vector4(e.pos.x, e.pos.y, e.pos.z, Index(e));
                 var c = new Vector4(e.dir.x, e.dir.y, e.dir.z, e.radius);
                 var d = new Vector4(e.pivot.x, e.pivot.y, e.pivot.z, e.part);
-                Vector4 glow = new Vector4(0, 1, 0, 0);
                 if (cones == null) Cone(m, sides, grow, Vector3.zero, b, c, d, 0, 0);
-                int q = m.Raw(new Vector3(-1, 0, -1), glow, b, c, d);
-                m.Raw(new Vector3(1, 0, -1), glow, b, c, d); m.Raw(new Vector3(1, 0, 1), glow, b, c, d); m.Raw(new Vector3(-1, 0, 1), glow, b, c, d);
-                m.Tri(q, q + 2, q + 1); m.Tri(q, q + 3, q + 2); // faces away, because the shader draws back faces
+                Glow(m, b, c, d);
             }
+            foreach (var e in flashes)
+            {
+                var b = new Vector4(e.pos.x, e.pos.y, e.pos.z, 0.5f);
+                var c = new Vector4(e.dir.x, e.dir.y, e.dir.z, e.radius);
+                var d = new Vector4(e.pivot.x, e.pivot.y, e.pivot.z, e.part);
+                if (e.part > 43.5f) Cone(m, 20, 1f / Mathf.Cos(Mathf.PI / 20), Vector3.zero, b, c, d, 0, 0); else Glow(m, b, c, d);
+            }
+        }
+
+        /// <summary>Glow of one lens, always facing the eye.</summary>
+        static void Glow(MeshKit m, Vector4 b, Vector4 c, Vector4 d)
+        {
+            Vector4 glow = new Vector4(0, 1, 0, 0);
+            int q = m.Raw(new Vector3(-1, 0, -1), glow, b, c, d);
+            m.Raw(new Vector3(1, 0, -1), glow, b, c, d); m.Raw(new Vector3(1, 0, 1), glow, b, c, d); m.Raw(new Vector3(-1, 0, 1), glow, b, c, d);
+            m.Tri(q, q + 2, q + 1); m.Tri(q, q + 3, q + 2); // faces away, because the shader draws back faces
         }
 
         static void Cone(MeshKit m, int sides, float grow, Vector3 lift, Vector4 b, Vector4 c, Vector4 d, float count, float to)
@@ -144,7 +168,7 @@ namespace LumaRig.EditorTools
         class Bundle { public Emitter lamp; public Vector3 at; public float radius, share, from, to; public int count; }
 
         /// <summary>
-        /// Neighbouring lamps of a blinder, panel or tube throw wide cones that overlap almost completely. One cone per 45 cm with
+        /// Neighboring lamps of a blinder, panel or tube throw wide cones that overlap almost completely. One cone per 45 cm with
         /// their combined light looks the same and costs a fraction. Every lamp keeps its own lens and glow. Null when the beams must stay apart.
         /// </summary>
         List<Bundle> Merge()
@@ -243,7 +267,7 @@ namespace LumaRig.EditorTools
                 H.Head(d, 0.085f, 0.36f, HeadStyle.Beam); d.angle = 3; d.length = 40; d.softness = 0.25f; d.intensity = 1.1f; d.motion = LumaMotion.Circle; });
             add("Moving Heads", "Spot Head", "Gobo projector with a crisp edge", d => {
                 H.Head(d, 0.1f, 0.44f, HeadStyle.Spot); d.angle = 16; d.length = 25; d.softness = 0.12f; d.pattern = LumaPattern.Breakup; d.spin = 0.05f; d.motion = LumaMotion.FigureEight; d.intensity = 2; });
-            add("Moving Heads", "Wash Head", "Wide soft colour with a 19-lens face", d => {
+            add("Moving Heads", "Wash Head", "Wide soft color with a 19-lens face", d => {
                 H.Head(d, 0.165f, 0.25f, HeadStyle.Wash); d.angle = 38; d.length = 18; d.softness = 0.95f; d.intensity = 3; d.motion = LumaMotion.Sweep; });
             add("Moving Heads", "Bee-Eye Head", "19 separate pixel beams from one head", d => {
                 H.Head(d, 0.175f, 0.25f, HeadStyle.Pixel); d.angle = 5; d.length = 22; d.intensity = 0.45f; d.pixels = LumaPixelEffect.Wave; d.motion = LumaMotion.Ballyhoo; });
@@ -255,6 +279,8 @@ namespace LumaRig.EditorTools
                 H.TiltBar(d, 1, 8, 1.0f); d.angle = 3.5f; d.length = 25; d.intensity = 0.7f; d.motion = LumaMotion.Nod; d.pixels = LumaPixelEffect.Chase; });
             add("Moving Heads", "Spider", "Two bars that open and close against each other", d => {
                 H.TiltBar(d, 2, 4, 0.55f); d.angle = 4; d.length = 20; d.intensity = 0.8f; d.motion = LumaMotion.Nod; d.speed = 0.2f; d.tiltSize = 50; });
+            add("Moving Heads", "Duo Beam Bar", "Five heads that shine out of both ends", d => {
+                H.DuoBar(d); d.angle = 4.5f; d.length = 25; d.softness = 0.35f; d.intensity = 0.9f; d.color = new Color(0.75f, 0.1f, 1); d.motion = LumaMotion.Spin; d.speed = 0.06f; d.tiltSize = 70; d.audio = 0.3f; });
             add("Moving Heads", "Scanner", "Fast mirror under an angular hood", d => {
                 H.Scanner(d); d.angle = 9; d.length = 22; d.softness = 0.15f; d.pattern = LumaPattern.Dots; d.spin = 0.2f; d.intensity = 1.6f; d.motion = LumaMotion.Snap; d.speed = 1; d.tilt = 35; });
             add("Moving Heads", "Roller Scanner", "Six-sided body with a rolling mirror drum", d => {
@@ -284,7 +310,7 @@ namespace LumaRig.EditorTools
             add("Floods", "Blacklight Bar", "Hardly visible itself, makes neon paint glow", d => { H.Bar(d, 1, 6, 0.036f, 0.09f); d.angle = 65; d.length = 7; d.softness = 1; d.haze = 0.08f; d.intensity = 1.1f; d.audio = 0; d.color = new Color(0.3f, 0.05f, 1); d.blacklight = true; });
 
             // ---------------- bars and pixels ----------------
-            add("Bars and Pixels", "Pixel Beam Bar", "Ten needles, each a pixel", d => { H.Bar(d, 1, 10, 0.036f, 0.12f, true); d.angle = 3; d.length = 18; d.softness = 0.3f; d.intensity = 0.6f; d.pixels = LumaPixelEffect.CentreOut; });
+            add("Bars and Pixels", "Pixel Beam Bar", "Ten needles, each a pixel", d => { H.Bar(d, 1, 10, 0.036f, 0.12f, true); d.angle = 3; d.length = 18; d.softness = 0.3f; d.intensity = 0.6f; d.pixels = LumaPixelEffect.CenterOut; });
             add("Bars and Pixels", "Pixel Wash Bar", "Twelve soft pixels", d => { H.Bar(d, 1, 12, 0.032f, 0.09f); d.angle = 22; d.length = 8; d.softness = 0.9f; d.intensity = 0.6f; d.pixels = LumaPixelEffect.AudioRipple; });
             add("Bars and Pixels", "Pixel Tube", "Glowing tube, hang it any way you like", d => {
                 H.PixelTube(d); d.angle = 75; d.length = 3.5f; d.softness = 1; d.haze = 0.4f; d.intensity = 0.5f; d.pixels = LumaPixelEffect.Wave; });
@@ -299,16 +325,16 @@ namespace LumaRig.EditorTools
             add("Blinders and Strobes", "Blinder 8-Lite", "Audience blinder", d => { H.Blinder(d, 4, 2); d.angle = 65; d.length = 20; d.intensity = 1.5f; });
             add("Blinders and Strobes", "LED Strobe", "Wide LED panel in four segments", d => {
                 H.LedStrobe(d); d.angle = 95; d.length = 16; d.softness = 1; d.haze = 0.5f; d.intensity = 1.6f; d.strobe = 8; });
-            add("Blinders and Strobes", "Colour Strobe", "White flash lines over a glowing colour reflector", d => {
+            add("Blinders and Strobes", "Color Strobe", "White flash lines over a glowing color reflector", d => {
                 H.ColorStrobe(d); d.angle = 90; d.length = 16; d.softness = 1; d.haze = 0.35f; d.intensity = 4; d.strobe = 6; d.accent = new Color(0.1f, 0.35f, 1); });
-            add("Blinders and Strobes", "Slim Strobe", "Half-metre strip, stacks into rows", d => {
+            add("Blinders and Strobes", "Slim Strobe", "Half-meter strip, stacks into rows", d => {
                 H.SlimStrobe(d); d.angle = 85; d.length = 12; d.softness = 1; d.haze = 0.4f; d.intensity = 1.6f; d.pixels = LumaPixelEffect.Sparkle; });
             add("Blinders and Strobes", "Cap Strobe", "Small flash cap for trusses and ceilings", d => {
                 H.CapStrobe(d); d.angle = 110; d.length = 8; d.softness = 1; d.haze = 0.35f; d.intensity = 2.5f; d.strobe = 3; d.audio = 0; });
             add("Blinders and Strobes", "Retro Lamp", "Big show lamp with a glowing bowl", d => {
                 H.RetroLamp(d); d.angle = 48; d.length = 10; d.softness = 1; d.haze = 0.6f; d.intensity = 2; d.color = new Color(1, 0.6f, 0.25f); });
 
-            add("Blinders and Strobes", "Honeycomb Octo", "Octagon with a coloured honeycomb glow and a warm cross", d => { H.HoneycombBlinder(d, 8, 0.21f, 4); d.angle = 70; d.length = 15; d.intensity = 3.2f; });
+            add("Blinders and Strobes", "Honeycomb Octo", "Octagon with a colored honeycomb glow and a warm cross", d => { H.HoneycombBlinder(d, 8, 0.21f, 4); d.angle = 70; d.length = 15; d.intensity = 3.2f; });
             add("Blinders and Strobes", "Honeycomb Tri", "Triangle version", d => { H.HoneycombBlinder(d, 3, 0.27f, -3); d.angle = 70; d.length = 14; d.intensity = 2.8f; });
             add("Blinders and Strobes", "Honeycomb Hex", "Hexagon with a six-ray star, builds walls", d => { H.HoneycombBlinder(d, 6, 0.2f, 6); d.angle = 70; d.length = 14; d.intensity = 2.8f; });
             add("Blinders and Strobes", "Honeycomb Square", "Square tile, builds walls", d => { H.HoneycombBlinder(d, 4, 0.25f, -4); d.angle = 70; d.length = 14; d.intensity = 2.8f; });
@@ -317,7 +343,7 @@ namespace LumaRig.EditorTools
             // ---------------- effects and spinners ----------------
             add("Effects and Spinners", "Mirror Ball", "Turning ball with dots on every surface", d => {
                 H.MirrorBall(d); d.kind = LightKind.MirrorBall; d.angle = 1; d.length = 14; d.haze = 0.5f; d.intensity = 0.35f; d.audio = 0; d.motion = LumaMotion.Spin; d.speed = 0.03f; });
-            add("Effects and Spinners", "Derby", "Rotating fan of coloured fingers", d => {
+            add("Effects and Spinners", "Derby", "Rotating fan of colored fingers", d => {
                 H.Derby(d); d.angle = 3; d.length = 12; d.intensity = 0.6f; d.motion = LumaMotion.Spin; d.speed = 0.08f; d.pixels = LumaPixelEffect.Sparkle; });
             add("Effects and Spinners", "Spinner", "Two rings of beams, always turning", d => {
                 H.Spinner(d); d.angle = 4; d.length = 16; d.intensity = 0.7f; d.motion = LumaMotion.Spin; d.speed = 0.15f; });
@@ -341,6 +367,12 @@ namespace LumaRig.EditorTools
             add("Lasers", "Liquid Sky", "Flat sheet of light with swirling haze", d => { H.LaserBox(d); LaserCommon(d); d.laser = LumaLaserPattern.Sheet; d.angle = 100; });
             add("Lasers", "Tunnel Sheet", "Solid cone you can stand inside", d => { H.LaserBox(d); LaserCommon(d); d.laser = LumaLaserPattern.TunnelSheet; d.angle = 50; });
             add("Lasers", "Wave Sheet", "Rippling liquid sky", d => { H.LaserBox(d); LaserCommon(d); d.laser = LumaLaserPattern.WaveSheet; d.angle = 100; });
+            add("Lasers", "Laser Star", "Beams that jump between mirrors on turning arms", d => {
+                LaserWeb.Build(d); LaserCommon(d); d.laser = LumaLaserPattern.StarAllPatterns; d.beams = 24; d.length = 22; d.color = new Color(1, 0.03f, 0.08f); d.accent = new Color(0.75f, 0.9f, 1); d.audio = 0.3f;
+                d.motion = LumaMotion.Spin; d.speed = 0.03f; });
+            add("Lasers", "Laser Bloom", "Twelve lasers on swinging arms", d => {
+                LaserBloom.Build(d); LaserCommon(d); d.laser = LumaLaserPattern.BloomAllPatterns; d.angle = 50; d.beams = 6; d.length = 24; d.color = new Color(1, 0.02f, 0.06f); d.accent = new Color(0.72f, 0.92f, 1); d.audio = 0.25f;
+                d.motion = LumaMotion.Snap; d.speed = 0.14f; d.tiltSize = 80; });
             return list;
         }
 

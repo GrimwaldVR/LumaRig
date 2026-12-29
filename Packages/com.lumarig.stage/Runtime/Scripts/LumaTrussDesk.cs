@@ -16,7 +16,7 @@ public class LumaTrussDesk : UdonSharpBehaviour
     public const int Most = 8, PresetSlots = 5;
     private const int Stands = 0, Waves = 1, Loops = 2;
     private const int StoppedShape = -2, NoShape = -1, WaveShape = 2, AutoShape = 6;
-    private const float Normal = 0.938f; // metres per second with the speed fader in the middle
+    private const float Normal = 0.938f; // meters per second with the speed fader in the middle
 
     [Header("Who may use it")]
     [Tooltip("Only the instance owner and the names below.")] public bool restricted = false;

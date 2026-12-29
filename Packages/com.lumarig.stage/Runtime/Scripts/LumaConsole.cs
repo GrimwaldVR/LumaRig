@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using VRC.SDK3.Persistence;
 using VRC.SDKBase;
+using VRC.Udon.Common;
 
 /// <summary>
 /// The lighting desk. Its state is synced, so everyone sees the same show, and late joiners catch up.
@@ -12,6 +13,7 @@ using VRC.SDKBase;
 [AddComponentMenu("LumaRig/Console")]
 public class LumaConsole : UdonSharpBehaviour
 {
+    [HideInInspector, Tooltip("New desk: a touch screen with pages in place of the rows of keys. Switch it in Tools > LumaRig > Setup.")] public bool touch = false;
     [HideInInspector, Tooltip("Big desk: a fader wing for sixteen groups. Switch it in Tools > LumaRig > Setup.")] public bool large = false;
 
     [Header("Who may use it")]
@@ -30,9 +32,17 @@ public class LumaConsole : UdonSharpBehaviour
     [UdonSynced] public float[] groupSpeed = new float[] { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
     [UdonSynced, Tooltip("-1 keeps each fixture's own motion.")] public int[] groupMotion = new int[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
     [UdonSynced, Tooltip("0 keeps each fixture's own effect.")] public int[] groupPixels = new int[16];
-    [UdonSynced, Tooltip("Palette entry, -1 to keep each fixture's own colour, or 101 for the video screen.")] public int[] groupColor = new int[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+    [UdonSynced, Tooltip("Palette entry, -1 to keep each fixture's own color, or 101 for the video screen.")] public int[] groupColor = new int[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 
-    [UdonSynced, Tooltip("Colours picked on the colour sheet. Used by groups whose colour is 100.")] public Color[] groupCustom = new Color[16];
+    [UdonSynced, Tooltip("Lasers: 0 = own pattern, 1 fan, 2 tunnel, 3 wave, 4 cross, 5 burst, 6 web, 7 sheet, 8 all in turn.")] public int[] groupLaser = new int[16];
+    // The sliders of the touch screen and the colors of second beams, rings and flash panels. Small numbers, because every move is sent to everyone.
+    [HideInInspector, UdonSynced] public byte[] groupBand = new byte[0];  // AudioLink band + 1, 0 = own
+    [HideInInspector, UdonSynced] public byte[] groupTune = new byte[0];  // eight per group, see TuneA and TuneB in LumaCore.cginc. 0-254, 127 = as the fixture is set
+    [HideInInspector, UdonSynced] public short[] partColor = new short[0]; // three per group: second, rings, flash. Same numbers as groupColor
+    [HideInInspector, UdonSynced] public byte[] partLevel = new byte[0];  // 0-254, 255 = together with the beams
+    [HideInInspector, UdonSynced] public byte[] partRgb = new byte[0];    // picked colors
+    [HideInInspector] public GameObject[] pages;
+    [UdonSynced, Tooltip("Colors picked on the color sheet. Used by groups whose color is 100.")] public Color[] groupCustom = new Color[16];
     [UdonSynced, Tooltip("Names shown on the desk. Operators can change them in VRChat.")] public string[] groupNames = new string[] { "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "" };
     [UdonSynced, Tooltip("Groups switched off with their On key. The fader keeps its place.")] public bool[] groupOff = new bool[16];
 
@@ -42,9 +52,9 @@ public class LumaConsole : UdonSharpBehaviour
         new Color(0.45f, 0.1f, 1f), new Color(0.05f, 0.2f, 1f), new Color(0f, 0.9f, 1f), new Color(0.1f, 1f, 0.2f)
     };
 
-    [Header("Cues: even groups take colour A, odd groups colour B")]
+    [Header("Cues: even groups take color A, odd groups color B")]
     public string[] cueNames = new string[] { "Warm", "Ocean", "Fire", "Neon", "Drop", "Calm", "Screen" };
-    [Tooltip("Palette entry, -1 for each fixture's own colour, or 101 for the video screen.")] public int[] cueColorA = new int[] { 1, 5, 2, 3, 0, 4, 101 };
+    [Tooltip("Palette entry, -1 for each fixture's own color, or 101 for the video screen.")] public int[] cueColorA = new int[] { 1, 5, 2, 3, 0, 4, 101 };
     public int[] cueColorB = new int[] { 0, 6, 1, 6, 0, 5, 101 };
     [Tooltip("-1 keeps each fixture's own motion.")] public int[] cueMotion = new int[] { -1, 3, 5, 4, 6, 1, -1 };
     public float[] cueSpeed = new float[] { 0.5f, 0.7f, 1.4f, 1.2f, 2f, 0.3f, 0.8f };
@@ -61,7 +71,7 @@ public class LumaConsole : UdonSharpBehaviour
     [UdonSynced] private int performerId = -1; // who pressed the performer button: takes all the light
 
     [Header("This player only (never synced)")]
-    public bool reduceStrobe = false;
+    [Tooltip("Strobes become soft pulses that keep time with the desk, never three a second.")] public bool reduceStrobe = false;
     public bool lowQuality = false;
     [Tooltip("When set, the two keys above change the settings panel instead.")] public LumaPanel panel;
 
@@ -85,9 +95,17 @@ public class LumaConsole : UdonSharpBehaviour
     private string note = "";
 
     private const int Groups = 16;
-    private const int Custom = 100, Video = 101, Follow = 9; // colour numbers of a picked colour and of the video screen, motion number of following
-    private int selected = -1; // group being edited, -1 = all. Local to whoever is operating.
+    private const int Custom = 100, Video = 101, Rainbow = 102, Music = 103, Follow = 9; // color numbers of a picked color, the video screen, a rainbow and AudioLink's theme, motion number of following
+    private int selected = -1; // group being edited, -1 = all. Of several picked ones the last. Local to whoever is operating.
+    private bool[] picked = new bool[Groups]; // every group being edited, while selected is not -1
+    private bool multi; // the MULTI key: Select adds and removes groups
+    private bool[] wasOff; // before ALL OFF, so a second press brings the same groups back
     [UdonSynced] private int lastCue = -1;
+    [UdonSynced] private int flash = 0; // held by the FLASH key: 0 nobody, 1 all groups, else two times the sum of the groups' bits
+    private bool flashing;
+    private int shownFlash; // what the lights were told last
+    private Vector4 flashState;
+    private int page = 0, part = 0; // open page and edited part. Local, so two people can work on different pages
     private float clockOffset = -100000;
     private float nextCue, nextClock, nextSend;
     private VRCPlayerApi performer;
@@ -98,15 +116,17 @@ public class LumaConsole : UdonSharpBehaviour
     private Vector4 mainTarget;
     private Vector4[] targets;
     private bool ready;
-    private Vector4[] groupState, groupTint, groupDesk;
-    private int idMaster, idGroup, idTint, idTarget, idLocal, idClock, idConsole, idDesk, idPress, idTargets;
+    private Vector4[] groupState, groupTint, groupDesk, groupBeams, tuneA, tuneB, partLevels, tintSecond, tintRing, tintFlash;
+    private int idPicked, idTuneA, idTuneB, idPart, idSecond, idRing, idFlash, idScreen, idLaser, idMaster, idGroup, idTint, idTarget, idLocal, idClock, idConsole, idDesk, idPress, idTargets;
 
-    void Start() { Setup(); Push(); ShowStage(); }
+    void Start() { Setup(); Push(); ShowStage(); ShowPage(); }
     void OnEnable() { if (ready) { Push(); ShowStage(); } }
     void OnDisable()
     {
         if (!ready) return;
         VRCShader.SetGlobalVector(idMaster, Vector4.zero);
+        VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRFlash"), Vector4.zero);
+        shownFlash = 0; flashState = Vector4.zero;
         VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRMapO"), Vector4.zero);
     }
 
@@ -131,6 +151,10 @@ public class LumaConsole : UdonSharpBehaviour
         groupState = new Vector4[Groups];
         groupTint = new Vector4[Groups];
         groupDesk = new Vector4[Groups];
+        groupBeams = new Vector4[Groups];
+        tuneA = new Vector4[Groups]; tuneB = new Vector4[Groups]; partLevels = new Vector4[Groups];
+        tintSecond = new Vector4[Groups]; tintRing = new Vector4[Groups]; tintFlash = new Vector4[Groups];
+        Grow();
         targets = new Vector4[Groups];
         // VRChat only lets Udon write globals whose names start with _Udon.
         idMaster = VRCShader.PropertyToID("_UdonLRMaster");
@@ -144,6 +168,10 @@ public class LumaConsole : UdonSharpBehaviour
         idClock = VRCShader.PropertyToID("_UdonLRClock");
         idConsole = VRCShader.PropertyToID("_UdonLRConsole");
         idDesk = VRCShader.PropertyToID("_UdonLRGroupDesk");
+        idPicked = VRCShader.PropertyToID("_UdonLRPicked");
+        idTuneA = VRCShader.PropertyToID("_UdonLRGroupTuneA"); idTuneB = VRCShader.PropertyToID("_UdonLRGroupTuneB"); idPart = VRCShader.PropertyToID("_UdonLRGroupPart");
+        idSecond = VRCShader.PropertyToID("_UdonLRGroupSecond"); idRing = VRCShader.PropertyToID("_UdonLRGroupRing"); idFlash = VRCShader.PropertyToID("_UdonLRGroupFlash"); idScreen = VRCShader.PropertyToID("_UdonLRScreen");
+        idLaser = VRCShader.PropertyToID("_UdonLRGroupLaser");
         idPress = VRCShader.PropertyToID("_UdonLRPress");
         ready = true;
     }
@@ -153,6 +181,13 @@ public class LumaConsole : UdonSharpBehaviour
     /// <summary>Consoles saved with eight groups get the other eight.</summary>
     public void Grow()
     {
+        if (groupLaser == null || groupLaser.Length < Groups) groupLaser = new int[Groups]; // consoles from before 0.8.5
+        if (groupTune == null || groupTune.Length < Groups * 8 || partLevel == null || partLevel.Length < Groups * 3) // and from before 0.8.5
+        {
+            groupBand = new byte[Groups]; groupTune = new byte[Groups * 8];
+            partColor = new short[Groups * 3]; partLevel = new byte[Groups * 3]; partRgb = new byte[Groups * 9];
+            for (int i = 0; i < Groups; i++) ResetExtras(i);
+        }
         int n = groupLevel.Length;
         if (n >= Groups && groupNames.Length >= Groups) return;
         float[] level = new float[Groups], rate = new float[Groups];
@@ -174,6 +209,66 @@ public class LumaConsole : UdonSharpBehaviour
         groupLevel = level; groupSpeed = rate; groupMotion = motion; groupPixels = pixels; groupColor = colour; groupCustom = custom; groupNames = names; groupOff = off;
     }
 
+    // Everything on the touch screen that older desks did not have goes back to what the fixtures say.
+    private void ResetExtras(int group)
+    {
+        groupBand[group] = 0;
+        for (int k = 0; k < 8; k++) groupTune[group * 8 + k] = k == 5 || k == 7 ? (byte)0 : (byte)127;
+        for (int k = 0; k < 3; k++) { partColor[group * 3 + k] = -1; partLevel[group * 3 + k] = k == 0 ? (byte)127 : (byte)255; }
+    }
+
+    private Vector4 Tint(int colour, Color custom)
+    {
+        if (colour == Custom) return new Vector4(custom.r, custom.g, custom.b, 1);
+        if (colour == Video) return new Vector4(1, 1, 1, 2);
+        if (colour == Rainbow) return new Vector4(1, 1, 1, 3);
+        if (colour == Music) return new Vector4(1, 1, 1, 4);
+        if (colour >= 0 && colour < palette.Length) return new Vector4(palette[colour].r, palette[colour].g, palette[colour].b, 1);
+        return Vector4.zero;
+    }
+
+    private Color PartRgb(int at) { int r = partRgb[at * 3], g = partRgb[at * 3 + 1], b = partRgb[at * 3 + 2]; return new Color(r / 255f, g / 255f, b / 255f, 1); }
+    private Vector4 PartTint(int at) { int colour = partColor[at]; return Tint(colour, PartRgb(at)); }
+    private float PartLevel(int at) { int raw = partLevel[at]; if (raw > 254) return -1; return raw / 254f; }
+    private float Tune(int group, int k) { int raw = groupTune[group * 8 + k]; return raw / 254f; }
+
+    // Tells the lights when FLASH was pressed and let go. They fade by themselves from there.
+    private void ShowFlash()
+    {
+        if (flash == shownFlash) return;
+        float now = Mathf.Max(Time.timeSinceLevelLoad, 0.001f);
+        if (flash > 0)
+        {
+            float left = 0; // still glowing from the last flash
+            if (flashState.z > 0 && flashState.x == flash) { left = Mathf.Clamp01(1 - (now - flashState.z) / 0.22f); left *= left; }
+            flashState = new Vector4(flash, now, 0, left);
+        }
+        else flashState = new Vector4(flashState.x, flashState.y, now, flashState.w);
+        shownFlash = flash;
+        VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRFlash"), flashState);
+    }
+
+    private void ShowPage()
+    {
+        if (pages == null) return;
+        for (int i = 0; i < pages.Length; i++) if (pages[i] != null) pages[i].SetActive(i == page);
+    }
+
+    // Page, part, and what the part of the selected group is set to, for the keys that light up.
+    private void ShowScreen()
+    {
+        int g = Lead(), colour = groupColor[g]; float level = Mathf.Clamp01(groupLevel[g]);
+        if (part == 0) { if (level > 0.995f) level += 10; }
+        else
+        {
+            int at = g * 3 + part - 1;
+            colour = partColor[at]; level = PartLevel(at);
+            if (level < 0) level = 10 + Mathf.Clamp01(groupLevel[g]);
+            else if (part == 1 && partLevel[at] == 127) level += 10;
+        }
+        VRCShader.SetGlobalVector(idScreen, new Vector4(page, part, colour, level));
+    }
+
     private void Push()
     {
         Grow();
@@ -181,18 +276,31 @@ public class LumaConsole : UdonSharpBehaviour
         if (panel == null) VRCShader.SetGlobalVector(idLocal, new Vector4(reduceStrobe ? 1 : 0, lowQuality ? 1 : 0, 0, 0));
         for (int i = 0; i < Groups; i++)
         {
-            groupState[i] = new Vector4(groupOff[i] ? 0 : groupLevel[i], groupMotion[i] + 1, groupSpeed[i], groupPixels[i]);
+            float level = groupOff[i] ? 0 : groupLevel[i];
+            groupState[i] = new Vector4(level, groupMotion[i] + 1, groupSpeed[i], groupPixels[i]);
             groupDesk[i] = new Vector4(groupColor[i], groupMotion[i], groupPixels[i], groupSpeed[i]);
-            int c = groupColor[i];
-            if (c == Custom) groupTint[i] = new Vector4(groupCustom[i].r, groupCustom[i].g, groupCustom[i].b, 1);
-            else if (c == Video) groupTint[i] = new Vector4(1, 1, 1, 2);
-            else if (c >= 0 && c < palette.Length) groupTint[i] = new Vector4(palette[c].r, palette[c].g, palette[c].b, 1);
-            else groupTint[i] = Vector4.zero;
+            groupBeams[i] = new Vector4(groupLaser[i], 0, 0, 0);
+            groupTint[i] = Tint(groupColor[i], groupCustom[i]);
+            tintSecond[i] = PartTint(i * 3); tintRing[i] = PartTint(i * 3 + 1); tintFlash[i] = PartTint(i * 3 + 2);
+            tuneA[i] = new Vector4(Tune(i, 0), Tune(i, 1), Tune(i, 2), Tune(i, 3));
+            tuneB[i] = new Vector4(Tune(i, 4), Tune(i, 5), Tune(i, 6), Tune(i, 7));
+            int band = groupBand[i];
+            partLevels[i] = new Vector4(band, PartLevel(i * 3), PartLevel(i * 3 + 1), PartLevel(i * 3 + 2));
         }
+        VRCShader.SetGlobalVectorArray(idTuneA, tuneA); VRCShader.SetGlobalVectorArray(idTuneB, tuneB); VRCShader.SetGlobalVectorArray(idPart, partLevels);
+        VRCShader.SetGlobalVectorArray(idSecond, tintSecond); VRCShader.SetGlobalVectorArray(idRing, tintRing); VRCShader.SetGlobalVectorArray(idFlash, tintFlash);
         VRCShader.SetGlobalVectorArray(idGroup, groupState);
         VRCShader.SetGlobalVectorArray(idTint, groupTint);
         VRCShader.SetGlobalVectorArray(idDesk, groupDesk);
+        VRCShader.SetGlobalVectorArray(idLaser, groupBeams);
         ShowPresets();
+        ShowScreen();
+        ShowFlash();
+        int bitsOn = 0;
+        if (selected >= 0) bitsOn = PickedBits();
+        bool allDark = true;
+        for (int i = 0; i < Groups; i++) if (!groupOff[i]) allDark = false;
+        VRCShader.SetGlobalVector(idPicked, new Vector4(bitsOn, multi ? 1 : 0, allDark ? 1 : 0, 0));
         VRCShader.SetGlobalVector(idConsole, new Vector4(selected, lastCue, autoCueSeconds > 0 ? 1 : 0, performerId >= 0 ? 1 : 0));
         FindPerformer();
         ShowTexts();
@@ -316,6 +424,7 @@ public class LumaConsole : UdonSharpBehaviour
         int id = player.playerId;
         if (performerId == id) { performerId = -1; performer = null; }
         onStageCount = 0; nextLook = 0; // look again
+        if (flash > 0 && !flashing && Networking.IsOwner(gameObject)) { flash = 0; Send(); } // whoever held FLASH is gone
         ShowTexts();
     }
 
@@ -331,6 +440,51 @@ public class LumaConsole : UdonSharpBehaviour
     }
 
     private int Lead() { return Mathf.Max(selected, 0); }
+
+    // ---------- which groups the keys work on ----------
+    private bool Works(int group) { return selected < 0 || picked[group]; }
+
+    private int PickedCount()
+    {
+        int count = 0;
+        if (selected >= 0) for (int i = 0; i < Groups; i++) if (picked[i]) count++;
+        return count;
+    }
+
+    // On keys and faders of picked groups move together, but only once more than one is picked.
+    private bool Together(int group) { return selected >= 0 && picked[group] && PickedCount() > 1; }
+
+    private int PickedBits()
+    {
+        int bits = 0, bit = 1;
+        for (int i = 0; i < Groups; i++) { if (picked[i]) bits += bit; bit *= 2; }
+        return bits;
+    }
+
+    private void Pick(int group)
+    {
+        bool add = multi && selected >= 0 && group >= 0;
+        if (!add) for (int i = 0; i < Groups; i++) picked[i] = false;
+        if (group < 0) { selected = -1; return; }
+        picked[group] = !picked[group];
+        if (picked[group]) { selected = group; return; }
+        if (selected != group) return;
+        selected = -1; // the leading one was taken out: the next one leads. Nobody left: all groups
+        for (int i = 0; i < Groups; i++) if (picked[i]) selected = i;
+    }
+
+    private void AllOff()
+    {
+        bool dark = true;
+        for (int i = 0; i < Groups; i++) if (!groupOff[i]) dark = false;
+        if (!dark)
+        {
+            wasOff = new bool[Groups];
+            for (int i = 0; i < Groups; i++) { wasOff[i] = groupOff[i]; groupOff[i] = true; }
+            return;
+        }
+        for (int i = 0; i < Groups; i++) groupOff[i] = wasOff != null && wasOff[i];
+    }
 
     // ---------- names ----------
     private void ShowTexts()
@@ -368,7 +522,19 @@ public class LumaConsole : UdonSharpBehaviour
         if (levelsText != null)
         {
             string who = "All groups";
-            if (selected >= 0 && selected < Groups) who = groupNames[selected].Length > 0 ? groupNames[selected] : "Group " + (selected + 1);
+            int count = PickedCount();
+            if (count > 3) who = count + " groups";
+            else if (count > 1)
+            {
+                who = "";
+                for (int i = 0; i < Groups; i++)
+                {
+                    if (!picked[i]) continue;
+                    if (who.Length > 0) who += " + ";
+                    who += groupNames[i].Length > 0 ? groupNames[i] : "Group " + (i + 1);
+                }
+            }
+            else if (selected >= 0 && selected < Groups) who = groupNames[selected].Length > 0 ? groupNames[selected] : "Group " + (selected + 1);
             levelsText.text = "Working on: " + who + "     Master " + Mathf.RoundToInt(master * 100) + "%     Haze " + Mathf.RoundToInt(haze * 100) + "%" + (strobe > 0 ? "     Strobe " + strobe.ToString("0.0") + " Hz" : "");
         }
         if (nameFields == null || nameTexts == null) return;
@@ -405,11 +571,13 @@ public class LumaConsole : UdonSharpBehaviour
         if (changed) Send();
     }
 
-    // ---------- colour sheet ----------
+    // ---------- color sheet ----------
     public Color GetColor()
     {
         int c = groupColor[Lead()];
-        if (c == Custom) return groupCustom[Lead()];
+        Color custom = groupCustom[Lead()];
+        if (part > 0) { c = partColor[Lead() * 3 + part - 1]; custom = PartRgb(Lead() * 3 + part - 1); }
+        if (c == Custom) return custom;
         if (c >= 0 && c < palette.Length) return palette[c];
         return Color.white;
     }
@@ -420,8 +588,11 @@ public class LumaConsole : UdonSharpBehaviour
         if (!MayOperate()) return;
         for (int i = 0; i < Groups; i++)
         {
-            if (selected >= 0 && selected != i) continue;
-            groupColor[i] = Custom; groupCustom[i] = color;
+            if (!Works(i)) continue;
+            if (part == 0) { groupColor[i] = Custom; groupCustom[i] = color; continue; }
+            int at = i * 3 + part - 1;
+            partColor[at] = Custom;
+            partRgb[at * 3] = (byte)Mathf.RoundToInt(Mathf.Clamp01(color.r) * 255); partRgb[at * 3 + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(color.g) * 255); partRgb[at * 3 + 2] = (byte)Mathf.RoundToInt(Mathf.Clamp01(color.b) * 255);
         }
         SendSoon(released);
     }
@@ -489,11 +660,16 @@ public class LumaConsole : UdonSharpBehaviour
         if (action == "ReduceStrobe") { reduceStrobe = !reduceStrobe; Push(); return; }
         if (action == "LowQuality") { lowQuality = !lowQuality; Push(); return; }
         if (action == "Perform") { Perform(); return; }
-        if (!MayOperate()) return;
         int v = Mathf.RoundToInt(value);
+        if (action == "Page") { page = v; ShowPage(); ShowScreen(); return; } // looking is free for everyone
+        if (!MayOperate()) return;
+        if (action == "Part") { part = Mathf.Clamp(v, 0, 3); ShowScreen(); return; }
+        if (action == "Flash") { flash = selected < 0 ? 1 : PickedBits() * 2; flashing = true; Send(); return; }
         if (action == "SavePreset") { saving = !saving; savingUntil = Time.time + 8; ShowPresets(); ShowTexts(); return; }
         if (action == "Preset") { if (saving) SavePreset(v); else LoadPreset(v); return; }
-        if (action == "Select") { selected = v; Push(); return; }
+        if (action == "Select") { Pick(v); Push(); return; }
+        if (action == "Multi") { multi = !multi; Push(); return; }
+        if (action == "AllOff") { AllOff(); Send(); return; }
 
         if (action == "Master") master = Mathf.Clamp(master + value, 0, 2);
         else if (action == "Haze") haze = Mathf.Clamp(haze + value, 0, 3);
@@ -502,13 +678,19 @@ public class LumaConsole : UdonSharpBehaviour
         else if (action == "Cue") LoadCue(v);
         else if (action == "CueOff") DropCue();
         else if (action == "AutoCue") { autoCueSeconds = autoCueSeconds > 0 ? 0 : value; nextCue = 0; }
-        else if (action == "Toggle") groupOff[v] = !groupOff[v];
+        else if (action == "Toggle")
+        {
+            bool off = !groupOff[v];
+            if (Together(v)) { for (int i = 0; i < Groups; i++) if (picked[i]) groupOff[i] = off; }
+            else groupOff[v] = off;
+        }
         else if (action == "Clear")
         {
             for (int i = 0; i < Groups; i++)
             {
-                if (selected >= 0 && selected != i) continue;
-                groupLevel[i] = 1; groupSpeed[i] = 1; groupMotion[i] = -1; groupPixels[i] = 0; groupColor[i] = -1; groupOff[i] = false;
+                if (!Works(i)) continue;
+                groupLevel[i] = 1; groupSpeed[i] = 1; groupMotion[i] = -1; groupPixels[i] = 0; groupColor[i] = -1; groupLaser[i] = 0; groupOff[i] = false;
+                ResetExtras(i);
             }
             lastCue = -1;
         }
@@ -517,14 +699,25 @@ public class LumaConsole : UdonSharpBehaviour
         {
             for (int i = 0; i < Groups; i++)
             {
-                if (selected >= 0 && selected != i) continue;
+                if (!Works(i)) continue;
                 if (action == "Level") groupLevel[i] = Mathf.Clamp(groupLevel[i] + value, 0, 2);
                 else if (action == "Speed") groupSpeed[i] = Mathf.Clamp(groupSpeed[i] + value, 0, 4);
-                else if (action == "Color") groupColor[i] = v;
+                else if (action == "Color") { if (part == 0) groupColor[i] = v; else partColor[i * 3 + part - 1] = (short)v; }
+                else if (action == "PartOwn") { if (part == 0) groupLevel[i] = 1; else partLevel[i * 3 + part - 1] = part == 1 ? (byte)127 : (byte)255; }
+                else if (action == "Band") groupBand[i] = (byte)Mathf.Clamp(v, 0, 4);
                 else if (action == "Motion") groupMotion[i] = v;
                 else if (action == "Pixels") groupPixels[i] = v;
+                else if (action == "Laser") groupLaser[i] = v;
             }
         }
+        Send();
+    }
+
+    /// <summary>FLASH lasts as long as the key is held.</summary>
+    public override void InputUse(bool value, UdonInputEventArgs args)
+    {
+        if (value || !flashing) return;
+        flashing = false; flash = 0;
         Send();
     }
 
@@ -539,6 +732,10 @@ public class LumaConsole : UdonSharpBehaviour
         for (int i = 0; i < Groups; i++)
             text += ";" + Whole(groupLevel[i]) + ";" + Whole(groupSpeed[i]) + ";" + groupMotion[i] + ";" + groupPixels[i] + ";" + groupColor[i]
                 + ";" + Whole(groupCustom[i].r) + ";" + Whole(groupCustom[i].g) + ";" + Whole(groupCustom[i].b) + ";" + (groupOff[i] ? 1 : 0);
+        for (int i = 0; i < Groups; i++) text += ";" + groupLaser[i];
+        for (int i = 0; i < Groups; i++) text += ";" + groupBand[i];
+        for (int i = 0; i < Groups * 8; i++) text += ";" + groupTune[i];
+        for (int i = 0; i < Groups * 3; i++) text += ";" + partColor[i] + ";" + partLevel[i] + ";" + partRgb[i * 3] + ";" + partRgb[i * 3 + 1] + ";" + partRgb[i * 3 + 2];
         presets[slot] = text;
         if (restored) PlayerData.SetString("LumaRig.Preset" + slot, text);
         saving = false; activePreset = slot;
@@ -552,20 +749,36 @@ public class LumaConsole : UdonSharpBehaviour
         if (!MayOperate() || slot < 0 || slot >= PresetSlots) return;
         string text = presets[slot];
         if (text == null || text.Length == 0) { Say("PRESET " + (slot + 1) + " IS EMPTY"); return; }
-        string[] part = text.Split(';');
-        if (part.Length < 5 + Groups * 9 || part[0] != "1") { Say("PRESET " + (slot + 1) + " CANNOT BE READ"); return; }
-        master = Mathf.Clamp(Part(part, 1) / 1000f, 0, 2); haze = Mathf.Clamp(Part(part, 2) / 1000f, 0, 3); strobe = Mathf.Clamp(Part(part, 3) / 1000f, 0, 25);
-        followers = Part(part, 4) == 1;
+        string[] bits = text.Split(';');
+        if (bits.Length < 5 + Groups * 9 || bits[0] != "1") { Say("PRESET " + (slot + 1) + " CANNOT BE READ"); return; }
+        master = Mathf.Clamp(Part(bits, 1) / 1000f, 0, 2); haze = Mathf.Clamp(Part(bits, 2) / 1000f, 0, 3); strobe = Mathf.Clamp(Part(bits, 3) / 1000f, 0, 25);
+        followers = Part(bits, 4) == 1;
         for (int i = 0; i < Groups; i++)
         {
             int at = 5 + i * 9;
-            groupLevel[i] = Mathf.Clamp(Part(part, at) / 1000f, 0, 2);
-            groupSpeed[i] = Mathf.Clamp(Part(part, at + 1) / 1000f, 0, 4);
-            groupMotion[i] = Part(part, at + 2);
-            groupPixels[i] = Part(part, at + 3);
-            groupColor[i] = Part(part, at + 4);
-            groupCustom[i] = new Color(Part(part, at + 5) / 1000f, Part(part, at + 6) / 1000f, Part(part, at + 7) / 1000f, 1);
-            groupOff[i] = Part(part, at + 8) == 1;
+            groupLevel[i] = Mathf.Clamp(Part(bits, at) / 1000f, 0, 2);
+            groupSpeed[i] = Mathf.Clamp(Part(bits, at + 1) / 1000f, 0, 4);
+            groupMotion[i] = Part(bits, at + 2);
+            groupPixels[i] = Part(bits, at + 3);
+            groupColor[i] = Part(bits, at + 4);
+            groupCustom[i] = new Color(Part(bits, at + 5) / 1000f, Part(bits, at + 6) / 1000f, Part(bits, at + 7) / 1000f, 1);
+            groupOff[i] = Part(bits, at + 8) == 1;
+            groupLaser[i] = 0; // presets from before 0.8.5 end here
+            if (bits.Length >= 5 + Groups * 10) groupLaser[i] = Part(bits, 5 + Groups * 9 + i);
+            ResetExtras(i); // presets from before 0.8.5 end here
+        }
+        int next = 5 + Groups * 10;
+        if (bits.Length >= next + Groups * 24)
+        {
+            for (int i = 0; i < Groups; i++) groupBand[i] = Small(bits, next + i);
+            next += Groups;
+            for (int i = 0; i < Groups * 8; i++) groupTune[i] = Small(bits, next + i);
+            next += Groups * 8;
+            for (int i = 0; i < Groups * 3; i++)
+            {
+                partColor[i] = (short)Mathf.Clamp(Part(bits, next + i * 5), -1, 1000); partLevel[i] = Small(bits, next + i * 5 + 1);
+                for (int k = 0; k < 3; k++) partRgb[i * 3 + k] = Small(bits, next + i * 5 + 2 + k);
+            }
         }
         // a cue or auto cue would paint over it
         lastCue = -1; autoCueSeconds = 0; blackout = false;
@@ -576,10 +789,12 @@ public class LumaConsole : UdonSharpBehaviour
 
     private int Whole(float value) { return Mathf.RoundToInt(value * 1000); }
 
-    private int Part(string[] part, int index)
+    private byte Small(string[] bits, int index) { return (byte)Mathf.Clamp(Part(bits, index), 0, 255); }
+
+    private int Part(string[] bits, int index)
     {
         int value = 0;
-        if (!int.TryParse(part[index], out value)) return 0;
+        if (!int.TryParse(bits[index], out value)) return 0;
         return value;
     }
 
@@ -621,9 +836,18 @@ public class LumaConsole : UdonSharpBehaviour
         VRCShader.SetGlobalVector(idPress, new Vector4(key, Time.timeSinceLevelLoad, 0, 0));
     }
 
-    /// <summary>Fader position 0-1. 0-7 groups, 8 master, 9 haze, 10 speed of the selected group, 11 strobe, 108-115 groups 8-15.</summary>
+    /// <summary>Fader position 0-1. 0-7 groups, 8 master, 9 haze, 10 speed of the selected group, 11 strobe, 108-115 groups 8-15.
+    /// 130-137 sliders of the touch screen (0.5 = as the fixture is set), 140 brightness of the part whose color is edited.</summary>
     public float GetFader(int index)
     {
+        if (index == 140)
+        {
+            if (part == 0) return Mathf.Clamp01(groupLevel[Lead()]);
+            float level = PartLevel(Lead() * 3 + part - 1);
+            if (level < 0) return Mathf.Clamp01(groupLevel[Lead()]);
+            return level;
+        }
+        if (index >= 130) return Tune(Lead(), index - 130);
         if (index >= 100) return Mathf.Clamp01(groupLevel[index - 100]);
         if (index < 8) return Mathf.Clamp01(groupLevel[index]);
         if (index == 8) return Mathf.Clamp01(master);
@@ -636,10 +860,30 @@ public class LumaConsole : UdonSharpBehaviour
     public void SetFader(int index, float value, bool released)
     {
         if (!MayOperate()) return;
-        if (index < 8 || index >= 100) { int g = index % 100; groupLevel[g] = value; if (value > 0) groupOff[g] = false; }
+        if (index >= 130)
+        {
+            if (index < 140 && index != 135 && index != 137 && Mathf.Abs(value - 0.5f) < 0.03f) value = 0.5f; // the middle is easy to find again
+            for (int i = 0; i < Groups; i++)
+            {
+                if (!Works(i)) continue;
+                if (index < 140) groupTune[i * 8 + index - 130] = (byte)Mathf.RoundToInt(value * 254);
+                else if (part == 0) { groupLevel[i] = value; if (value > 0) groupOff[i] = false; }
+                else partLevel[i * 3 + part - 1] = (byte)Mathf.RoundToInt(value * 254);
+            }
+        }
+        else if (index < 8 || index >= 100) {
+            int g = index % 100;
+            bool together = Together(g);
+            for (int i = 0; i < Groups; i++)
+            {
+                if (i != g && !(together && picked[i])) continue;
+                groupLevel[i] = value;
+                if (value > 0) groupOff[i] = false;
+            }
+        }
         else if (index == 8) { master = value; blackout = false; }
         else if (index == 9) haze = value * 2;
-        else if (index == 10) { for (int i = 0; i < Groups; i++) if (selected < 0 || selected == i) groupSpeed[i] = value * 3; }
+        else if (index == 10) { for (int i = 0; i < Groups; i++) if (Works(i)) groupSpeed[i] = value * 3; }
         else strobe = value < 0.03f ? 0 : value * 20;
         SendSoon(released);
     }

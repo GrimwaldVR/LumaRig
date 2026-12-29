@@ -160,6 +160,64 @@ namespace LumaRig.EditorTools
             d.drop = 0.255f;
         }
 
+        // ---------------- double-ended bar ----------------
+        /// <summary>
+        /// Five heads with a lens on both ends hang between the arms of a bar and tumble freely. Rings around the lenses glow,
+        /// four honeycomb panels in the bar flash. Every head is its own part, so it can follow its neighbor a moment later.
+        /// </summary>
+        public static void DuoBar(FixtureDef d)
+        {
+            var m = d.body;
+            const int heads = 5; const float step = 0.212f, w = heads * step + 0.03f, y = -0.083f, bh = 0.125f, bd = 0.13f, axis = -0.345f, half = 0.165f, r = 0.079f;
+            Clamp(d, -0.36f, 0.36f);
+            // the bar: box with a sloped front edge
+            var prof = new[] { new Vector2(-bd / 2, -bh / 2), new Vector2(-bd / 2, bh * 0.3f), new Vector2(-bd * 0.36f, bh / 2), new Vector2(bd * 0.36f, bh / 2), new Vector2(bd / 2, bh * 0.3f), new Vector2(bd / 2, -bh / 2) };
+            m.Plate(V(0, y, 0), Z, Up, w - 0.02f, 0.002f, prof);
+            m.finish = F.Trim; foreach (int s in new[] { -1, 1 }) EndCap(m, V(s * w / 2, y, 0), prof, 1.05f);
+            m.finish = F.Dark; m.Fins(V(0, y + bh / 2 + 0.004f, 0), V(0.5f, 0, 0), V(0, 0, bd * 0.6f), V(0, 0.012f, 0), 20, 0.004f);
+            m.finish = F.Seam; m.Box(V(0, y - bh * 0.42f, 0), V(w * 0.98f, 0.003f, bd + 0.001f));
+            m.finish = F.Coat; Display(m, V(w * 0.405f, y + 0.002f, -bd / 2 - 0.002f), 0.095f); Sockets(m, V(w * 0.36f, y, bd / 2 - 0.001f), 0.036f);
+            for (int i = 0; i < 4; i++)
+            {
+                var p = V((i - 1.5f) * 0.187f - 0.105f, y + 0.002f, -bd / 2 - 0.0015f);
+                m.finish = F.Trim; // frame around the panel
+                foreach (int s in new[] { -1, 1 }) { m.Box(p + V(0, s * 0.0305f, -0.001f), V(0.146f, 0.005f, 0.006f)); m.Box(p + V(s * 0.0705f, 0, -0.001f), V(0.005f, 0.061f, 0.006f)); }
+                d.Move(40 + i, p); m.FrontWindow(p, 0.137f, 0.057f, LensType.Flash);
+                d.flashes.Add(new Emitter { pos = p + V(0, 0, -0.004f), dir = V(0, 0, -1), radius = 0.045f, part = 40 + i, pivot = p });
+                d.Move(0, Vector3.zero);
+            }
+            d.flashes.Add(new Emitter { pos = V(-0.105f, y, -bd / 2 - 0.01f), dir = V(0, -0.25f, -1).normalized, radius = 0.12f, part = 44 });
+            // arms between the heads
+            for (int i = 0; i <= heads; i++)
+            {
+                float x = (i - heads / 2f) * step; bool end = i == 0 || i == heads;
+                m.finish = F.Coat;
+                m.Plate(V(x, 0, 0), Z, Up, 0.022f, 0.004f, new Vector2(-0.058f, y - bh / 2 + 0.004f), new Vector2(0.058f, y - bh / 2 + 0.004f), new Vector2(0.05f, axis + 0.03f), new Vector2(0.03f, axis - 0.035f), new Vector2(-0.03f, axis - 0.035f), new Vector2(-0.05f, axis + 0.03f));
+                if (end) { float s = i == 0 ? -1 : 1; m.finish = F.Trim; m.Loft(V(x + s * 0.011f, axis, 0), X * s, 24, R(0, 0.026f), R(0.004f, 0.024f), R(0.004f, 0.0001f)); m.Screw(V(x + s * 0.011f, axis + 0.1f, 0.028f), X * s); m.Screw(V(x + s * 0.011f, axis + 0.1f, -0.028f), X * s); }
+            }
+            for (int i = 0; i < heads; i++)
+            {
+                var c = V((i - (heads - 1) / 2f) * step, axis, 0);
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Vector3 dir = Down * -s;
+                    d.Move((s < 0 ? 20 : 30) + i, c);
+                    // half a barrel: waist with cooling slots, then the lens drum with its glowing ring
+                    m.finish = F.Coat;
+                    m.Loft(c, dir, 30, R(0, r * 0.93f), R(0.016f, r * 0.93f), R(0.02f, r * 0.89f).In(F.Seam), R(0.027f, r * 0.89f), R(0.031f, r * 0.94f).In(F.Coat), R(0.039f, r * 0.94f), R(0.043f, r * 0.89f).In(F.Seam), R(0.05f, r * 0.89f), R(0.054f, r * 0.95f).In(F.Coat), R(0.085f, r), R(half - 0.004f, r), R(half, r * 0.98f));
+                    m.Lens(c + dir * half, dir, r * 0.98f, 0.5f, LensType.Ring, 0, 30);
+                    var tip = c + dir * (half + 0.0006f);
+                    m.finish = F.Barrel; m.Loft(tip, dir, 28, R(0, 0.0001f), R(0, r * 0.74f)); // dark well inside the ring
+                    m.finish = F.Trim.WithSpill(0.5f); m.Loft(tip, dir, 28, R(-0.001f, r * 0.77f), R(0.005f, r * 0.75f), R(0.005f, r * 0.7f), R(0.001f, r * 0.66f));
+                    d.Emit(tip + dir * 0.001f, r * 0.64f, dir, LensType.Glass, 0.014f);
+                }
+                d.Move(20 + i, c); m.finish = F.Steel; m.Tube(c - X * (step / 2 - 0.011f), c + X * (step / 2 - 0.011f), 0.012f, 0.012f, 12, false);
+            }
+            d.accent = new Color(0.05f, 0.85f, 1);
+            d.flash = new Color(1, 0.42f, 0.04f); d.flashLevel = 1;
+            d.drop = -axis + half + 0.01f;
+        }
+
         // ---------------- strobes ----------------
         /// <summary>Two-leg bracket: one leg up to the clamp, one folded back as a floor stand.</summary>
         static float DoubleBracket(FixtureDef d, float half, float drop)

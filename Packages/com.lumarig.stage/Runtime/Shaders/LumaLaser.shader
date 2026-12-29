@@ -49,7 +49,7 @@ Shader "LumaRig/Laser"
             // Direction (and aperture offset) of beam t for a pattern. Rest direction is -Y.
             float3 Pattern(int mode, float t, float num, float spread, float count, inout float3 src)
             {
-                float time = LRTime(), spin = LRP(_LRFx).y * time * LR_TAU;
+                float time = LRTime() * LRTuneA().z, spin = LRP(_LRFx).y * time * LR_TAU;
                 float a = (t * 2 - 1) * spread, z = 0;
                 if (mode == 1 || mode == 9) { float p = t * LR_TAU + spin; return float3(sin(spread) * cos(p), -cos(spread), sin(spread) * sin(p)); } // tunnel
                 if (mode == 2 || mode == 10) z = sin(t * LR_TAU * 1.5 + time * 2) * 0.25 * spread;                      // wave
@@ -70,8 +70,8 @@ Shader "LumaRig/Laser"
                 UNITY_INITIALIZE_OUTPUT(v2f, o);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 
-                float4 beam = LRP(_LRBeam); // half spread, length, beam count, haze response
-                int mode = (int)round(LRP(_LRFx).x);
+                float4 beam = LRBeamUse(true); // half spread, length, beam count, haze response
+                int mode = LRLaserMode(0);
                 bool sheet = abs(v.uv0.z) < 0.5, wantSheet = mode >= 8;
                 float count = max(beam.z, 1), num = v.uv0.w;
                 float t = sheet ? v.uv0.x : (count > 1.5 ? num / (mode == 1 ? count : count - 1) : 0.5);

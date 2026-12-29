@@ -17,7 +17,7 @@ namespace LumaRig.EditorTools
         static Ring R(float y, float r) { return new Ring(y, r); }
         static Ring Q(float y, float x, float z, float square) { return new Ring(y, x, z, square); }
 
-        /// <summary>How far above the origin the centre of the truss tube sits inside the clamp.</summary>
+        /// <summary>How far above the origin the center of the truss tube sits inside the clamp.</summary>
         public const float ClampHeight = 0.035f;
 
         // ---------------- shared parts ----------------
@@ -254,12 +254,13 @@ namespace LumaRig.EditorTools
 
         // ---------------- cans and spots ----------------
         /// <summary>Bracket with locking knobs. Returns the height of the tilt axis; leaves the kit on the tilting part.</summary>
-        static float Hanger(FixtureDef d, float half, float drop, float width = 0.034f)
+        public static void HangFrom(FixtureDef d) { Clamp(d, 0); }
+        static float Hanger(FixtureDef d, float half, float drop, float width = 0.034f, bool turns = true)
         {
             var m = d.body;
             Clamp(d, 0);
             float py = -0.02f - drop;
-            d.Move(1, V(0, py, 0));
+            d.Move(turns ? 1 : 0, V(0, py, 0));
             m.finish = F.Dark; m.Bracket(half + 0.014f, -0.02f, py - 0.02f, width, 0.005f);
             m.Knob(V(half + 0.017f, py, 0), X); m.Knob(V(-half - 0.017f, py, 0), -X);
             d.Move(2, V(0, py, 0));
@@ -267,7 +268,7 @@ namespace LumaRig.EditorTools
             return py;
         }
 
-        /// <summary>Flat colour frame with cut corners and a round opening, plus its clips.</summary>
+        /// <summary>Flat color frame with cut corners and a round opening, plus its clips.</summary>
         static void GelFrame(MeshKit m, Vector3 at, float half, float hole)
         {
             int n = 24;
@@ -692,7 +693,7 @@ namespace LumaRig.EditorTools
         public static void Derby(FixtureDef d)
         {
             var m = d.body;
-            Hanger(d, 0.155f, 0.09f);
+            Hanger(d, 0.155f, 0.09f, 0.034f, false); // only the lens dome below the box turns
             d.Move(0, Vector3.zero); m.finish = F.Coat;
             m.RoundBox(V(0, -0.105f, 0), V(0.3f, 0.12f, 0.28f), 0.022f);
             Vents(m, V(0, -0.1f, 0.1405f), V(0.2f, 0, 0), V(0, 0.05f, 0), 12); Display(m, V(0, -0.1f, -0.142f), 0.1f);

@@ -132,7 +132,7 @@ namespace LumaRig.EditorTools
             EditorGUILayout.EndHorizontal();
         }
 
-        /// <summary>A neon material with the colour and picture the object had.</summary>
+        /// <summary>A neon material with the color and picture the object had.</summary>
         static void Paint(GameObject g)
         {
             var r = g.GetComponent<MeshRenderer>();
@@ -220,9 +220,9 @@ namespace LumaRig.EditorTools
         static readonly string[] ShapeHints =
         {
             "A straight run. Hang it above a stage or a dance floor.", "One upright, for lights at the side of a stage.", "Two uprights and a crossbar. The simplest stage.", "Four legs, a frame and crossbars. Holds a whole stage.",
-            "A flat frame, for a pod above the crowd.", "A ring, for a centrepiece.", "Half a ring, for the back of a DJ booth.", "A curved gate for entrances and tunnels."
+            "A flat frame, for a pod above the crowd.", "A ring, for a centerpiece.", "Half a ring, for the back of a DJ booth.", "A curved gate for entrances and tunnels."
         };
-        static readonly string[] ProfileHints = { "Four tubes. The concert standard.", "Three tubes. Lighter, for bars and clubs.", "Two tubes. Flat, for low ceilings.", "One tube. For theatres and small rooms." };
+        static readonly string[] ProfileHints = { "Four tubes. The concert standard.", "Three tubes. Lighter, for bars and clubs.", "Two tubes. Flat, for low ceilings.", "One tube. For theaters and small rooms." };
 
         void TrussHead()
         {
@@ -309,10 +309,12 @@ namespace LumaRig.EditorTools
             var desk = FindObjectOfType<LumaConsole>();
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField((desk != null ? "\u2713  " : "\u25CB  ") + "Lighting desk", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField(desk == null ? "Synced. Optional: fixtures also run without it." : "Switching the size keeps names, cues and settings.", EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.LabelField(desk == null ? "Synced. Optional: fixtures also run without it." : "Switching keeps names, cues and settings.", EditorStyles.wordWrappedMiniLabel);
             int size = GUILayout.Toolbar(desk == null ? -1 : desk.large ? 1 : 0, new[] { "Small, 8 groups (3.3 m)", "Big, 16 groups (4.9 m)" });
+            int kind = desk == null ? -1 : GUILayout.Toolbar(desk.touch ? 1 : 0, new[] { "Classic, all keys in rows", "Pro Max, touch screen" });
             EditorGUILayout.EndVertical();
-            if (size >= 0 && desk == null) Selection.activeGameObject = LumaSpawner.Console(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity, null, size == 1).gameObject;
+            if (kind >= 0 && desk.touch != (kind == 1)) { Undo.RecordObject(desk, "Desk type"); desk.touch = kind == 1; ConsoleBuilder.Build(desk); }
+            if (size >= 0 && desk == null) Selection.activeGameObject = LumaSpawner.Console(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity, null, size == 1, true).gameObject;
             else if (size >= 0 && desk.large != (size == 1)) { Undo.RecordObject(desk, "Desk size"); desk.large = size == 1; ConsoleBuilder.Build(desk); }
             if (FindObjectOfType<LumaConsole>() != null)
             {
@@ -329,11 +331,11 @@ namespace LumaRig.EditorTools
             }
             Step(FindObjectOfType<LumaPanel>() != null, "Settings panel", "Lets every visitor set brightness, quality and bloom for themselves.", "Add", () => Selection.activeGameObject = LumaSpawner.Panel(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity).gameObject);
             var video = FindObjectOfType<LumaVideo>();
-            if (video == null) Step(false, "Video colours", "Optional. Lights take their colours from the video screen.", "Add", () => Selection.activeGameObject = VideoSetup.Add().gameObject);
+            if (video == null) Step(false, "Video colors", "Optional. Lights take their colors from the video screen.", "Add", () => Selection.activeGameObject = VideoSetup.Add().gameObject);
             else
             {
                 bool fixable; string trouble = VideoSetup.Problem(video, out fixable);
-                Step(trouble == null, "Video colours", trouble ?? "Set a light's Color Source to Video, or press Video on the desk.", fixable ? "Share the picture" : null, VideoSetup.ShareVizVid);
+                Step(trouble == null, "Video colors", trouble ?? "Set a light's Color Source to Video, or press Video on the desk.", fixable ? "Share the picture" : null, VideoSetup.ShareVizVid);
                 if (GUILayout.Button("Spread the picture over all lights")) VideoSetup.Fit(video);
             }
             if (GUILayout.Button("Add LED video wall")) Selection.activeGameObject = VideoSetup.AddWall(null, ViewPoint() + Vector3.up * 2.5f, Quaternion.identity, 8, 4.5f);

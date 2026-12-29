@@ -17,6 +17,7 @@ Shader "LumaRig/Console"
         #include "LumaCore.cginc"
         float4 _UdonLRConsole;   // selected group (-1 all), cue, auto cue, someone on stage
         float4 _UdonLRGroupDesk[16]; // colour, motion, pixel effect, speed
+        float4 _UdonLRScreen;    // the touch screen of this player: page, part whose colour is edited, its colour number, its slider (+ 10 = at its own setting)
         float4 _UdonLRPress;     // last pressed key, time
         float4 _UdonLRMapO;      // live stage view: w = 1 while it runs
         float4 _UdonLRPreset;    // presets of this player: which are filled (one bit each), the one in use + 1, waiting for a number to save to
@@ -39,11 +40,19 @@ Shader "LumaRig/Console"
         };
 
         float GroupLevel(int i) { return LRActive() ? _UdonLRGroups[i].x : 0.8; }
-        float3 GroupColor(int i) { float4 c = _UdonLRGroupTint[i]; if (c.a > 1.5 && LRVideoReady()) return _UdonLRVideoTex.SampleLevel(sampler_LinearClamp, float2((i % 8 + 0.5) / 8, 0.5), 2).rgb; return LRActive() && c.a > 0.5 ? GammaToLinearSpace(c.rgb) : float3(0.55, 0.6, 0.7); }
+        float3 GroupColor(int i) { float4 c = _UdonLRGroupTint[i]; if (c.a > 2.5) return LRHue(LRTime() * 0.05 + i * 0.1); if (c.a > 1.5 && LRVideoReady()) return _UdonLRVideoTex.SampleLevel(sampler_LinearClamp, float2((i % 8 + 0.5) / 8, 0.5), 2).rgb; return LRActive() && c.a > 0.5 ? GammaToLinearSpace(c.rgb) : float3(0.55, 0.6, 0.7); }
         int Lead() { return max((int)round(_UdonLRConsole.x), 0); } // group whose settings the keys show
+
+        float4 PartTint() { int i = Lead(), part = (int)round(_UdonLRScreen.y); return part == 1 ? _UdonLRGroupSecond[i] : part == 2 ? _UdonLRGroupRing[i] : part == 3 ? _UdonLRGroupFlash[i] : _UdonLRGroupTint[i]; }
 
         float Fader(int i)
         {
+            if (i >= 130) // sliders of the touch screen
+            {
+                if (!LRActive()) return i == 135 || i == 137 ? 0 : i == 140 ? 0.8 : 0.5;
+                if (i == 140) return saturate(fmod(_UdonLRScreen.w, 10));
+                return i < 134 ? _UdonLRGroupTuneA[Lead()][i - 130] : _UdonLRGroupTuneB[Lead()][i - 134];
+            }
             if (i >= 100) return LRActive() ? saturate(_UdonLRGroups[i - 100].x) : 0.8; // groups 8-15
             if (i >= 30) return _UdonLRTrussDesk.x > 0.5 ? _UdonLRTrussFader[i - 30] : 0.5; // truss console
             if (i >= 20) // settings panel
@@ -65,6 +74,14 @@ Shader "LumaRig/Console"
             if (action == 18) return _UdonLRConsole.w;
             if (action == 22) return _UdonLRPreset.z;
             if (action == 23) return abs(_UdonLRPreset.y - value - 1) < 0.5 ? 1 : ((int)round(_UdonLRPreset.x) >> (int)round(value)) & 1 ? 0.35 : 0;
+            if (action == 29) return LRActive() && abs(_UdonLRGroupLaser[Lead()].x - value) < 0.5;
+            if (action == 30) return abs(_UdonLRScreen.x - value) < 0.5;
+            if (action == 31) return abs(_UdonLRScreen.y - value) < 0.5;
+            if (action == 32) return abs((LRActive() ? _UdonLRGroupPart[Lead()].x : 0) - value) < 0.5;
+            if (action == 33) return _UdonLRScreen.w > 9.5;
+            if (action == 34) return LRFlashNow();
+            if (action == 35) return _UdonLRPicked.y;
+            if (action == 36) return LRActive() ? _UdonLRPicked.z : 0;
             if (action > 23) // truss console
             {
                 bool runs = _UdonLRTrussDesk.x > 0.5;
@@ -80,9 +97,9 @@ Shader "LumaRig/Console"
             if (action == 16) return LRUser(_UdonLRUser[2].x);
             if (!LRActive()) return action == 1 && value < 0 ? 1 : 0;
             float4 desk = _UdonLRGroupDesk[Lead()];
-            if (action == 1) return abs(_UdonLRConsole.x - value) < 0.5;
+            if (action == 1) return value < 0 ? _UdonLRConsole.x < -0.5 : LRPicked((int)round(value));
             if (action == 2) return _UdonLRGroups[(int)value].x > 0.005;
-            if (action == 3) return abs(desk.x - value) < 0.5;
+            if (action == 3) return abs(_UdonLRScreen.z - value) < 0.5;
             if (action == 4) return abs(desk.y - value) < 0.5;
             if (action == 5) return abs(desk.z - value) < 0.5;
             if (action == 6) return abs(_UdonLRConsole.y - value) < 0.5;
@@ -102,7 +119,7 @@ Shader "LumaRig/Console"
             // SAVE was pressed: it and the numbers blink until one is chosen
             if (action == 22 || (action == 23 && _UdonLRPreset.z > 0.5)) return max(lit * 0.3, _UdonLRPreset.z * lerp(0.15, 1.1, step(0.5, frac(_Time.y * 2))));
             if (action == 27 || (action == 28 && _UdonLRTrussPreset.z > 0.5)) return max(lit * 0.3, _UdonLRTrussPreset.z * lerp(0.15, 1.1, step(0.5, frac(_Time.y * 2))));
-            return action < 6 || action > 9 ? lit : lit * lerp(0.12, 1.2, smoothstep(0, 1, 0.5 + 0.5 * cos(LR_TAU * _Time.y)));
+            return (action < 6 || action > 9) && action != 36 ? lit : lit * lerp(0.12, 1.2, smoothstep(0, 1, 0.5 + 0.5 * cos(LR_TAU * _Time.y)));
         }
 
         void Place(inout appdata v)
@@ -168,6 +185,7 @@ Shader "LumaRig/Console"
                 if (mode == 4) return float2(sin(a), sin(a * 2));
                 if (mode == 5) return float2(sin(a * 0.73) + sin(a * 1.37 + 2), sin(a * 0.91 + 1) + sin(a * 1.13)) * 0.5;
                 if (mode == 6) return float2(LRHash(floor(t) + seed), LRHash(floor(t) + seed + 3.3)) * 2 - 1;
+                if (mode == 7) return float2(cos(a), sin(a) * 0.35);
                 if (mode == 8) return float2(0, LRBand(0, 0) * 2 - 1);
                 return 0;
             }
@@ -301,14 +319,14 @@ Shader "LumaRig/Console"
                         tile += cyan * on * Box(float2(frac(f.x * 6), f.y), 0.5, float2(0.34, 0.24), 0.06);
                     }
                     c += tile * cell;
-                    float sel = abs(_UdonLRConsole.x - i) < 0.5 || !LRActive() && i == first;
+                    float sel = LRPicked(i) || !LRActive() && i == first;
                     c += float3(1, 0.55, 0.08) * sel * (1 - Box(f, 0.5, float2(0.46, 0.47), 0.01)) * step(0.02, abs(f.x - 0.5));
                 }
                 else if (mode == 4) // strip above the faders
                 {
                     int i = (int)clamp(floor(uv.x * 8), 0, 7) + first; float2 f = float2(frac(uv.x * 8), uv.y);
                     float cell = Box(f, 0.5, float2(0.46, 0.44), 0.02);
-                    float3 tint = GroupColor(i); float sel = abs(_UdonLRConsole.x - i) < 0.5 || _UdonLRConsole.x < -0.5;
+                    float3 tint = GroupColor(i); float sel = LRPicked(i) || _UdonLRConsole.x < -0.5;
                     c += cell * lerp(tint * 0.1, tint * 0.85, step(f.x, 0.04 + 0.92 * GroupLevel(i)) * step(f.y, 0.3));
                     c += cell * sel * float3(1, 0.5, 0.05) * step(0.9, f.y);
                 }
@@ -316,9 +334,9 @@ Shader "LumaRig/Console"
                 {
                     float2 q = float2(uv.x / 0.92, uv.y);
                     c = GammaToLinearSpace(lerp(1, LRHue(q.x), saturate((1 - q.y) * 1.1))) * 0.8;
-                    float4 use = _UdonLRGroupTint[Lead()];
+                    float4 use = PartTint();
                     float high = max(use.r, max(use.g, use.b)), low = min(use.r, min(use.g, use.b)), span = high - low;
-                    if (uv.x > 0.925) c = use.a > 0.5 ? GroupColor(Lead()) : 0.03;
+                    if (uv.x > 0.925) c = use.a > 1.5 ? LRHue(LRTime() * 0.1) : use.a > 0.5 ? GammaToLinearSpace(use.rgb) : 0.03;
                     else if (use.a > 0.5 && use.a < 1.5 && high > 0.01)
                     {
                         float hue = span < 0.001 ? 0 : high == use.r ? frac((use.g - use.b) / span / 6 + 1) : high == use.g ? (2 + (use.b - use.r) / span) / 6 : (4 + (use.r - use.g) / span) / 6;

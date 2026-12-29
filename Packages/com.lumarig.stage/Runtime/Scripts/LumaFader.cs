@@ -5,7 +5,7 @@ using VRC.Udon.Common;
 
 /// <summary>
 /// A big console fader. Press and hold to grab it, then move your hand (VR) or look up and down (desktop); let go to release.
-/// The object's Y axis is the direction of travel. The cap itself is moved by the console shader.
+/// On desktop a slider that lies flat follows where you look. The object's Y axis is the direction of travel. The cap itself is moved by the console shader.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 [AddComponentMenu("LumaRig/Console Fader")]
@@ -14,8 +14,8 @@ public class LumaFader : UdonSharpBehaviour
     public LumaConsole console;
     [Tooltip("Set for faders of the personal settings panel.")] public LumaPanel panel;
     [Tooltip("Set for faders of the truss console.")] public LumaTrussDesk truss;
-    [Tooltip("0-7 groups, 8 master, 9 haze, 10 speed, 11 strobe, 108-115 groups 8-15. 20-26 settings panel, 30-33 truss console.")] public int index = 0;
-    [Tooltip("Travel in metres.")] public float travel = 0.3f;
+    [Tooltip("0-7 groups, 8 master, 9 haze, 10 speed, 11 strobe, 108-115 groups 8-15. 20-26 settings panel, 30-33 truss console. 130-137 and 140 sliders on the touch screen.")] public int index = 0;
+    [Tooltip("Travel in meters.")] public float travel = 0.3f;
 
     private bool grabbed, inVR;
     private HandType hand = HandType.RIGHT;
@@ -46,6 +46,8 @@ public class LumaFader : UdonSharpBehaviour
         grabbed = true;
     }
 
+    void OnDisable() { grabbed = false; } // its page was closed
+
     void Update()
     {
         if (grabbed) Send(false);
@@ -60,7 +62,7 @@ public class LumaFader : UdonSharpBehaviour
 
     private float Current() { return Mathf.Clamp01(startValue + (Point() - startPoint) / travel); }
 
-    // Where the player points along the track, in metres.
+    // Where the player points along the track, in meters.
     private float Point()
     {
         VRCPlayerApi me = Networking.LocalPlayer;

@@ -34,8 +34,8 @@ namespace LumaRig.EditorTools
             var v = Object.FindObjectOfType<LumaVideo>();
             if (v == null)
             {
-                var go = new GameObject("LumaRig Video Colours");
-                Undo.RegisterCreatedObjectUndo(go, "Add video colours");
+                var go = new GameObject("LumaRig Video Colors");
+                Undo.RegisterCreatedObjectUndo(go, "Add video colors");
                 if (parent != null) go.transform.SetParent(parent, false);
                 v = go.AddUdonSharpComponent<LumaVideo>();
             }
@@ -53,7 +53,7 @@ namespace LumaRig.EditorTools
                 Vector3 p = f.transform.position, q = new Vector3(Vector3.Dot(p, t.right), Vector3.Dot(p, t.up), Vector3.Dot(p, t.forward));
                 low = any ? Vector3.Min(low, q) : q; high = any ? Vector3.Max(high, q) : q; any = true;
             }
-            Undo.RecordObject(t, "Fit video colours");
+            Undo.RecordObject(t, "Fit video colors");
             Vector3 mid = (low + high) / 2;
             t.position = t.right * mid.x + t.up * mid.y + t.forward * mid.z;
             t.localScale = new Vector3(Mathf.Max(high.x - low.x, 1) + 0.6f, Mathf.Max(high.y - low.y, 1) + 0.6f, Mathf.Max(high.z - low.z, 0.5f));
@@ -124,7 +124,7 @@ namespace LumaRig.EditorTools
                 return "On VideoTXL's Screen Manager, turn on 'Set Global VideoTex' for one of its render textures.";
             }
             if (kind == Player.ProTV) return "On ProTV's TVManager, turn on 'Global Video Texture' if you have not yet. This cannot be checked from here.";
-            return "This player does not share its picture. Drag the object that shows the video into 'Screen' on the LumaRig Video Colours object.";
+            return "This player does not share its picture. Drag the object that shows the video into 'Screen' on the LumaRig Video Colors object.";
         }
 
         public static void ShareVizVid()
@@ -149,7 +149,7 @@ namespace LumaRig.EditorTools
             if (live == null || live.colours == null || live.reader == null) return;
             var active = RenderTexture.active;
             try { live.Tick(Mathf.Min(passed, 0.9f)); }
-            catch (System.Exception e) { next = double.MaxValue; Debug.LogWarning("[LumaRig] The preview of the video colours stopped until scripts are compiled again: " + e.Message); } // once, not every frame
+            catch (System.Exception e) { next = double.MaxValue; Debug.LogWarning("[LumaRig] The preview of the video colors stopped until scripts are compiled again: " + e.Message); } // once, not every frame
             RenderTexture.active = active;
         }
     }

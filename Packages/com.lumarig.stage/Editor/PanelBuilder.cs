@@ -63,7 +63,7 @@ namespace LumaRig.EditorTools
             UdonSharpEditorUtility.CopyProxyToUdon(panel);
         }
 
-        /// <summary>Keys on the name plates of a row of single lights: dimmer, brighter, colour. One mesh for the row.</summary>
+        /// <summary>Keys on the name plates of a row of single lights: dimmer, brighter, color. One mesh for the row.</summary>
         /// <param name="plates">Middle of the keys on every plate, in the space of the row.</param>
         /// <param name="firstKey">Numbers from 1000 up, so they never match a key elsewhere.</param>
         public static void BuildBooths(Transform row, string name, System.Collections.Generic.IList<LumaFixture> lights, System.Collections.Generic.IList<Vector3> plates, Quaternion facing, Labels labels, int firstKey)

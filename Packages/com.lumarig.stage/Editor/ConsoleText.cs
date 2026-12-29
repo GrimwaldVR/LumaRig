@@ -9,7 +9,7 @@ namespace LumaRig.EditorTools
     /// <summary>The texts on the desk that change while the world runs: group names, which are typed in VRChat, and who the lights follow.</summary>
     public static partial class ConsoleBuilder
     {
-        const float Pixel = 0.001f; // metres per canvas unit
+        const float Pixel = 0.001f; // meters per canvas unit
 
         static RectTransform Sheet(Job j, string name, Vector3 pos, Quaternion rot, float w, float h)
         {
@@ -104,21 +104,21 @@ namespace LumaRig.EditorTools
             j.console.personText = Write(Area(sheet, "Name", 0, 0, w * 0.94f, h * 0.8f), "On stage: nobody", 40, new Color(0.85f, 0.7f, 1));
         }
 
-        /// <summary>Colour sheet with its collider.</summary>
+        /// <summary>Color sheet with its collider.</summary>
         static void ColourSheet(Job j, float u, float v, float w, float h)
         {
             Vector3 up = j.tilt * Vector3.forward;
             Screen(j.m, 6, j.At(u, v, 0.006f), Vector3.right * w / 2, up * h / 2);
-            // the last twelfth of the screen shows the colour in use
+            // the last twelfth of the screen shows the color in use
             float sheet = w * 0.92f;
-            var g = new GameObject("Colour Sheet", typeof(BoxCollider));
+            var g = new GameObject("Color Sheet", typeof(BoxCollider));
             g.transform.SetParent(j.root, false);
             g.transform.localPosition = j.At(u - (w - sheet) / 2, v, 0.0072f); g.transform.localRotation = Quaternion.LookRotation(j.tilt * Vector3.down, up);
             var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(sheet, h, 0.02f); box.isTrigger = true;
             var pad = g.AddUdonSharpComponent<LumaColorPad>();
             pad.console = j.console; pad.size = new Vector2(sheet, h);
             UdonSharpEditorUtility.CopyProxyToUdon(pad);
-            Reach(pad, "Hold and pick a colour");
+            Reach(pad, "Hold and pick a color");
         }
 
         // ---------------- performer button ----------------

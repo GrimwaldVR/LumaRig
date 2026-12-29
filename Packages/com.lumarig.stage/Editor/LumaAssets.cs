@@ -9,7 +9,7 @@ namespace LumaRig.EditorTools
     public static class LumaAssets
     {
         public const string Root = "Assets/LumaRig";
-        const string Version = "0.8.4", VersionFile = Root + "/Meshes/version.txt";
+        const string Version = "0.8.5-beta", VersionFile = Root + "/Meshes/version.txt";
 
         /// <summary>True when the generated meshes were made by an older LumaRig.</summary>
         public static bool Outdated { get { return AssetDatabase.IsValidFolder(Root + "/Meshes") && (!File.Exists(VersionFile) || File.ReadAllText(VersionFile) != Version); } }
@@ -43,6 +43,8 @@ namespace LumaRig.EditorTools
         public static Material Blacklight { get { return Material("LumaRig/Blacklight Surface", "Luma Blacklight Surface"); } }
         public static Material Neon(string name, Color color) { return Material("LumaRig/Neon Paint", "Luma Neon " + name, m => m.color = color); }
         public static Material Laser { get { return Material("LumaRig/Laser", "Luma Laser"); } }
+        public static Material LaserWeb { get { return Material("LumaRig/Laser Web", "Luma Laser Web"); } }
+        public static Material LaserBloom { get { return Material("LumaRig/Laser Bloom", "Luma Laser Bloom"); } }
         public static Material Dots { get { return Material("LumaRig/Dots", "Luma Dots"); } }
         public static Material Body { get { return Material("LumaRig/Fixture Body", "Luma Body"); } }
         /// <summary>Same housings, better lit, for close-up display.</summary>

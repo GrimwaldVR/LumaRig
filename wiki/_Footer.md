@@ -1,0 +1,1 @@
+[LumaRig](https://github.com/GrimwaldVR/LumaRig) by Grimwald · [Get it](https://grimwaldvr.github.io/LumaRig/) · [Report a problem](https://github.com/GrimwaldVR/LumaRig/issues/new/choose) · Not affiliated with VRChat

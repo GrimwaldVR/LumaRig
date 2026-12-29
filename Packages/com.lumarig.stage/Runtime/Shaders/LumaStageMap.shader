@@ -60,22 +60,22 @@ Shader "LumaRig/Stage Map"
             bool gone = false;
             if (kind < 10)
             {
-                float2 pt = LRPanTilt(v.uv3.y);
-                float4 beam = LRP(_LRBeam);
+                float2 pt = LRPanTilt(v.uv3.y, v.uv3.w);
+                float4 beam = LRBeamUse(false);
                 float scale = length(unity_ObjectToWorld._m01_m11_m21), r0 = v.uv2.w * scale, k = tan(clamp(beam.x, 0.002, 1.2)), len = beam.y * scale;
                 float3 dir = v.uv2.xyz;
                 if (v.uv0.y > -1.5) // one line of a laser fan
                 {
-                    float a = v.uv0.y * beam.x + (abs(LRP(_LRFx).y) > 0.001 ? sin(LRP(_LRFx).y * LRTime() * LR_TAU) * beam.x * 0.3 : 0);
+                    float a = v.uv0.y * beam.x + (abs(LRSpin()) > 0.001 ? sin(LRSpin() * LRTime() * LR_TAU) * beam.x * 0.3 : 0);
                     dir = float3(sin(a), -cos(a), 0); k = 0.001; r0 = 0.02;
                 }
                 float3 src = mul(unity_ObjectToWorld, float4(LRMovePos(v.uv1.xyz, v.uv3.xyz, v.uv3.w, pt), 1)).xyz;
                 float3 axis = normalize(mul((float3x3)unity_ObjectToWorld, LRMoveDir(dir, v.uv3.w, pt)));
                 float level = LRLevel(v.uv0.z);
-                color = LRColor(v.uv0.z) * level;
+                color = LRPartColor(v.uv0.z, v.uv3.w) * level;
                 color *= 1.5 / (1 + max(color.r, max(color.g, color.b))); // bright lights stay coloured
                 // the group you are working on shows whole beams and where they land, all other lights a short pointer
-                bool chosen = LRActive() && _UdonLRConsole.x > -0.5, mine = chosen && abs(_UdonLRConsole.x - LRGroup()) < 0.5, full = mine || show;
+                bool chosen = LRActive() && _UdonLRConsole.x > -0.5, mine = chosen && LRPicked(LRGroup()), full = mine || show;
                 o.mark = mine;
                 if (chosen && !mine && !show) color *= 0.3;
                 float hit = axis.y < -0.02 ? (_UdonLRMapY.w - src.y) / axis.y : 1e5;

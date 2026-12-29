@@ -39,7 +39,9 @@ jobs:
               gh release upload "$tag" "$zip"
             fi
           else
-            gh release create "$tag" "$zip" --target "$GITHUB_SHA" --title "LumaRig $version" --notes-file notes.md
+            # A version such as 0.8.5-beta is marked as a pre-release, and "Latest" stays on the last finished one.
+            kind=""; case "$version" in *-*) kind="--prerelease --latest=false" ;; esac
+            gh release create "$tag" "$zip" $kind --target "$GITHUB_SHA" --title "LumaRig $version" --notes-file notes.md
           fi
 
       # The page may only be published from the default branch, so that runs as its own workflow.

@@ -26,7 +26,12 @@ Shader "LumaRig/Fixture Body"
         };
         void Place(inout appdata v)
         {
-            float2 pt = LRPanTilt(v.uv3.y);
+            float2 pt = LRPanTilt(v.uv3.y, v.uv3.w);
+            [branch] if (LRIsBloom(v.uv3.w))
+            {
+                v.vertex.xyz = LRBloomPos(v.vertex.xyz, v.uv3.xyz, v.uv3.w); v.normal = LRBloomDir(v.normal, v.uv3.w);
+                return;
+            }
             v.vertex.xyz = LRMovePos(v.vertex.xyz, v.uv3.xyz, v.uv3.w, pt);
             v.normal = LRMoveDir(v.normal, v.uv3.w, pt);
         }
@@ -68,7 +73,9 @@ Shader "LumaRig/Fixture Body"
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1));
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 bool lens = v.uv0.x > 0.5 && v.uv0.x < 1.5;
-                if (lens || v.uv0.z > 0) o.light.rgb = LRUser(_UdonLRUser[1].z) * LRColor(lens ? v.uv0.y : 0.5) * LRLevel(lens ? v.uv0.y : 0.5);
+                float part = v.uv3.w;
+                if (part > 39.5 && part < 44.5) o.light.rgb = LRUser(_UdonLRUser[1].z) * LRFlashLight(part);
+                else if (lens || v.uv0.z > 0) o.light.rgb = LRUser(_UdonLRUser[1].z) * LRPartColor(lens ? v.uv0.y : 0.5, part) * LRLevel(lens ? v.uv0.y : 0.5);
                 o.light.a = v.uv0.z;
                 o.kind = float2(v.uv0.x, v.uv0.w);
                 o.surface = v.uv1;
@@ -78,11 +85,13 @@ Shader "LumaRig/Fixture Body"
                 o.surface.z = lerp(v.uv1.z, housing.w, coat);
                 o.surface.w = lerp(v.uv1.w, lerp(v.uv1.w, 0.1, housing.w), coat);
                 float4 accent = LRP(_LRAccent);
-                float show = accent.w * LRUser(_UdonLRUser[0].y) * LRUser(_UdonLRUser[1].z);
-                if (LRActive()) show *= _UdonLRMaster.y * (LRGrouped() ? _UdonLRGroups[LRGroup()].x : 1);
+                float show = accent.w * LRShow() * LRUser(_UdonLRUser[1].z);
                 float3 back = GammaToLinearSpace(accent.rgb);
                 if (LRFromVideo()) back = LRVideoColor(0.5, LRP(_LRAudio).w > 7.5) * max(back.r, max(back.g, back.b));
+                float3 picked;
+                if (LRSecond(0.5, picked)) back = picked; else back *= LRSecondLevel();
                 o.accent = float4(back, show);
+                if (part > 19.5 && part < 39.5) { o.accent = LRRingLight(part); o.accent.w *= LRUser(_UdonLRUser[1].z); } // glowing rings
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }
@@ -131,6 +140,18 @@ Shader "LumaRig/Fixture Body"
                                            albedo = lerp(0.45, 0.2, r); metal = 0.8; rough = 0.2; glow = light * (0.12 + 0.5 * exp(-rd * rd * 4) + 2.6 * coil); }
                     else if (type < 6.5) { float2 c = frac(q * 80) - 0.5; float dot1 = lerp(smoothstep(0.36, 0.26, max(abs(c.x), abs(c.y))), 0.4, saturate((abs(ddx(q.x)) + abs(ddy(q.y)) + abs(ddx(q.y)) + abs(ddy(q.x))) * 80 - 0.4));                                                   // LED board behind glass, size in metres
                                            albedo = lerp(0.03, float3(0.42, 0.4, 0.22), dot1); glow = light * (0.18 + 0.9 * dot1); }
+                    else if (type > 10.5) {                                                                                                                                               // flash panel: amber lamps behind a wire honeycomb, size in metres
+                        float2 g = q / 0.0165, s = float2(1, 1.7320508);
+                        float2 ga = g - s * floor(g / s + 0.5), gb = g - s * 0.5; gb -= s * floor(gb / s + 0.5);
+                        float2 c = dot(ga, ga) < dot(gb, gb) ? ga : gb, ac = abs(c);
+                        float hex = max(ac.x, dot(ac, float2(0.5, 0.8660254))), far = saturate((abs(ddx(q.x)) + abs(ddy(q.y)) + abs(ddx(q.y)) + abs(ddy(q.x))) * 60 - 0.4);
+                        float open = lerp(smoothstep(0.47, 0.41, hex), 0.8, far);
+                        float2 dome = c + slant * 0.3;
+                        n = normalize(n + (tx * c.x + ty * c.y) * inv * 1.1 * (1 - far));
+                        glow = light * open * (0.35 + 1.3 * exp(-dot(dome, dome) * 9));
+                        albedo = lerp(float3(0.02, 0.02, 0.02), float3(0.85, 0.36, 0.03) * lerp(1, 0.55 + 0.45 * exp(-dot(dome, dome) * 14), 1 - far), open); metal = open * 0.35; rough = 0.22; }
+                    else if (type > 9.5) {                                                                                                                                                // glowing ring around a lens, stays on between flashes
+                        albedo = 0.62; rough = 0.4; glow = i.accent.rgb * i.accent.w * (1.1 + 0.5 * nv) + light * 0.05; }
                     else if (type > 8.5) {                                                                                                                                                // colour strobe, size in metres
                         float far = saturate((abs(ddx(q.x)) + abs(ddy(q.y)) + abs(ddx(q.y)) + abs(ddy(q.x))) * 60 - 0.4);                                                              // melts into its average far away instead of flickering
                         float2 g = q * float2(48, 62), c = frac(g) - 0.5;

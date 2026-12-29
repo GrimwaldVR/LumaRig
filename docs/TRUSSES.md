@@ -4,7 +4,7 @@ A truss can hang on cables and rise, sink, lean and tilt, with every light on it
 
 ![Truss pods above a VRChat stage in four shapes: high, V, stairs and low](images/moving-trusses.jpg)
 
-*This page describes version 0.8.4.*
+*This page describes version 0.8.5-beta.*
 
 ## The truss console
 

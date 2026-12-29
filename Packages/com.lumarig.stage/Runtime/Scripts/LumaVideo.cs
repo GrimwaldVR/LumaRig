@@ -3,27 +3,27 @@ using UnityEngine;
 using VRC.SDKBase;
 
 /// <summary>
-/// Lets lights take their colours from the video screen. It shrinks the picture to 32 x 32 colours on the graphics card;
+/// Lets lights take their colors from the video screen. It shrinks the picture to 32 x 32 colors on the graphics card;
 /// every light then reads the spot that matches where it hangs. This box marks the area the picture is spread over:
 /// its left edge is the left of the picture, seen from the audience. Use one per world.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
-[AddComponentMenu("LumaRig/Video Colours")]
+[AddComponentMenu("LumaRig/Video Colors")]
 public class LumaVideo : UdonSharpBehaviour
 {
     [Header("Where the picture comes from")]
     [Tooltip("Leave empty for video players that share their picture, such as VizVid, VideoTXL and ProTV. Otherwise the Render Texture your player draws to.")] public Texture picture;
     [Tooltip("For players without a Render Texture: the screen object that shows the video.")] public Renderer screen;
     [Tooltip("Name of the picture in the screen's shader.")] public string screenProperty = "_MainTex";
-    [Tooltip("Only for a picture or screen set above: tick it when colours look washed out and the picture is upside down (AVPro streams).")] public bool rawStream = false;
-    [Tooltip("Moving test colours while no video plays. Off: lights show their own colour instead.")] public bool demoPicture = true;
+    [Tooltip("Only for a picture or screen set above: tick it when colors look washed out and the picture is upside down (AVPro streams).")] public bool rawStream = false;
+    [Tooltip("Moving test colors while no video plays. Off: lights show their own color instead.")] public bool demoPicture = true;
 
     [Header("Look")]
     [Range(0, 2), Tooltip("Seconds until a light has followed a change in the picture.")] public float smoothing = 0.2f;
-    [Range(1, 4), Tooltip("Higher values turn pale pictures into stronger light colours.")] public float vivid = 1.8f;
+    [Range(1, 4), Tooltip("Higher values turn pale pictures into stronger light colors.")] public float vivid = 1.8f;
     [Range(0, 1), Tooltip("How much dark scenes dim the lights.")] public float followBrightness = 0.7f;
-    [Range(0, 1), Tooltip("Black bars and dark corners of the video: lights there show the colour of the whole picture, this bright compared to it. 0 = they go dark.")] public float fillDark = 0.8f;
-    [Range(0, 1), Tooltip("1 = every light reads its own small spot. 0 = all lights share the colour of the whole picture.")] public float detail = 0.75f;
+    [Range(0, 1), Tooltip("Black bars and dark corners of the video: lights there show the color of the whole picture, this bright compared to it. 0 = they go dark.")] public float fillDark = 0.8f;
+    [Range(0, 1), Tooltip("1 = every light reads its own small spot. 0 = all lights share the color of the whole picture.")] public float detail = 0.75f;
 
     [HideInInspector] public RenderTexture colours;
     [HideInInspector] public Material reader;

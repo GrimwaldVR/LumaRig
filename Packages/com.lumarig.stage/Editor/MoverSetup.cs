@@ -71,7 +71,7 @@ namespace LumaRig.EditorTools
         }
 
         const float Winch = 0.27f; // height of a winch
-        /// <summary>How much higher than its middle the edge gets when it leans, in metres.</summary>
+        /// <summary>How much higher than its middle the edge gets when it leans, in meters.</summary>
         static float Lift(LumaMover m, LumaTruss t)
         {
             Vector3 size = t.transform.lossyScale;
@@ -81,7 +81,7 @@ namespace LumaRig.EditorTools
         /// <summary>The least the middle of a truss keeps to the ceiling, so no edge runs into a winch.</summary>
         static float Headroom(LumaMover m, LumaTruss t) { return Winch + 0.45f + Lift(m, t); }
 
-        /// <summary>Metres up to the ceiling. Without one the winches hang in the air, well above the highest point of the truss.</summary>
+        /// <summary>Meters up to the ceiling. Without one the winches hang in the air, well above the highest point of the truss.</summary>
         static float Ceiling(LumaTruss t)
         {
             Physics.SyncTransforms();
@@ -121,7 +121,7 @@ namespace LumaRig.EditorTools
         static void Hang(LumaMover mover, LumaTruss t, float roof)
         {
             var old = t.transform.Find(Holder); if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
-            // Cables and winches are measured in metres, so the holder undoes the scale of the truss.
+            // Cables and winches are measured in meters, so the holder undoes the scale of the truss.
             Vector3 size = t.transform.lossyScale;
             var holder = new GameObject(Holder); holder.transform.SetParent(t.transform, false);
             holder.transform.localScale = new Vector3(1 / Mathf.Max(Mathf.Abs(size.x), 0.001f), 1 / Mathf.Max(Mathf.Abs(size.y), 0.001f), 1 / Mathf.Max(Mathf.Abs(size.z), 0.001f));

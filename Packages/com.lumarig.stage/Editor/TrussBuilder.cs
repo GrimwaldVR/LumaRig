@@ -137,7 +137,7 @@ namespace LumaRig.EditorTools
             foreach (var c in chords) m.Tube(a + side * c.x + up * c.y, b + side * c.x + up * c.y, tube, tube, TubeSides, chords.Length == 1);
             if (chords.Length < 2) return;
 
-            // sections of about two metres, each framed at both ends and joined by couplers
+            // sections of about two meters, each framed at both ends and joined by couplers
             int sections = Mathf.Max(1, Mathf.RoundToInt(len / 2f));
             float part = len / sections;
             int faces = chords.Length == 2 ? 1 : chords.Length, bays = Mathf.Max(1, Mathf.RoundToInt((part - 0.16f) / (s * 1.55f)));

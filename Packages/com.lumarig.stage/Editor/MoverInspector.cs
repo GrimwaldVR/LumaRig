@@ -14,8 +14,8 @@ namespace LumaRig.EditorTools
             serializedObject.Update();
 
             if (targets.Length == 1) Reach((LumaMover)target);
-            Field("down", "How far it can sink below the place where it hangs now, in metres.");
-            Field("up", "How far it can rise above that place, in metres. It always stops below a ceiling.");
+            Field("down", "How far it can sink below the place where it hangs now, in meters.");
+            Field("up", "How far it can rise above that place, in meters. It always stops below a ceiling.");
             Field("lean", "The most it can lean or tilt, in degrees. 0 keeps it level.");
 
             bool desk = FindObjectOfType<LumaTrussDesk>() != null;

@@ -42,8 +42,8 @@ v2f vert(appdata v)
     UNITY_INITIALIZE_OUTPUT(v2f, o);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 
-    float4 beam = LRP(_LRBeam);
-    float2 pt = LRPanTilt(v.uv3.y);
+    float4 beam = LRBeamUse(false);
+    float2 pt = LRPanTilt(v.uv3.y, v.uv3.w);
     float scale = length(unity_ObjectToWorld._m01_m11_m21);
     float3 src = mul(unity_ObjectToWorld, float4(LRMovePos(v.uv1.xyz, v.uv3.xyz, v.uv3.w, pt), 1)).xyz;
     float3 axis = normalize(mul((float3x3)unity_ObjectToWorld, LRMoveDir(v.uv2.xyz, v.uv3.w, pt)));
@@ -57,7 +57,13 @@ v2f vert(appdata v)
     float level = 0;
     float3 color = 0;
     int lamps = (int)round(v.uv0.z);
-    if (lamps == 0) { level = LRLevel(v.uv1.w); color = LRColor(v.uv1.w) * level; }
+    float soft = beam.z, air = beam.w, gobo = LRP(_LRFx).x;
+    if (v.uv3.w > 39.5) // flash panels: one wide soft cone for all of them
+    {
+        color = LRFlashLight(v.uv3.w) * 3; level = max(color.r, max(color.g, color.b));
+        k = 1.5; len = min(len, 11 * scale); soft = 1; air *= 0.35; gobo = 0;
+    }
+    else if (lamps == 0) { level = LRLevel(v.uv1.w); color = LRPartColor(v.uv1.w, v.uv3.w) * level; }
     else for (int n = 0; n < lamps; n++) // merged cone: the light of all its lamps together
     {
         float idx = lerp(v.uv1.w, v.uv0.w, n / max(lamps - 1.0, 1)), l = LRLevel(idx);
@@ -98,8 +104,8 @@ v2f vert(appdata v)
     o.src = float4(src, r0);
     o.axis = float4(axis, k);
     o.side = float4(side, len);
-    o.color = float4(color, beam.z);
-    o.fx = float4(LRP(_LRFx).xy, beam.w, v.uv0.y > 0.5 ? flare : -1);
+    o.color = float4(color, soft);
+    o.fx = float4(gobo, LRSpin(), air, v.uv0.y > 0.5 ? flare : -1);
     o.quad = v.vertex.xz;
     o.block = LRBlockData();
     return o;

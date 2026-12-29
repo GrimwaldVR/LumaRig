@@ -11,12 +11,12 @@ using VRC.SDKBase;
 public class LumaMover : UdonSharpBehaviour
 {
     [Header("Way")]
-    [Range(0, 20), Tooltip("Metres below the place where the truss hangs in the scene. Stay well above people's heads.")] public float down = 3;
-    [Range(0, 20), Tooltip("Metres above the place where the truss hangs in the scene.")] public float up = 1;
+    [Range(0, 20), Tooltip("Meters below the place where the truss hangs in the scene. Stay well above people's heads.")] public float down = 3;
+    [Range(0, 20), Tooltip("Meters above the place where the truss hangs in the scene.")] public float up = 1;
     [Range(0, 45), Tooltip("How far it leans, in degrees. 0 keeps it level.")] public float lean = 16;
 
     [Header("Show")]
-    [Tooltip("Still: stays where it is. Wave: up and down all the time. Shapes: goes through a row of shapes together with its neighbours.")] public LumaMoverShow show = LumaMoverShow.Shapes;
+    [Tooltip("Still: stays where it is. Wave: up and down all the time. Shapes: goes through a row of shapes together with its neighbors.")] public LumaMoverShow show = LumaMoverShow.Shapes;
     [Range(3, 60), Tooltip("Seconds one movement takes. Slow looks heavy, and heavy looks real.")] public float moveSeconds = 11;
     [Range(0, 120), Tooltip("Seconds it waits before the next shape.")] public float holdSeconds = 6;
     [Range(0, 1), Tooltip("Its place in the row, 0 left to 1 right. Decides its part in a shape.")] public float place = 0.5f;
@@ -24,12 +24,12 @@ public class LumaMover : UdonSharpBehaviour
     // written by the editor, see MoverSetup
     [HideInInspector] public Transform[] cables;
     [HideInInspector] public Transform winches;
-    [HideInInspector] public float roof = 4; // metres from the truss at its place in the scene to the winches
+    [HideInInspector] public float roof = 4; // meters from the truss at its place in the scene to the winches
 
     // for the screen of the truss console
-    [HideInInspector] public float half = 1;    // half its width in metres
+    [HideInInspector] public float half = 1;    // half its width in meters
     [HideInInspector] public bool round;
-    [HideInInspector] public int group = -1;    // whose colour it shows
+    [HideInInspector] public int group = -1;    // whose color it shows
 
     private Transform me;
     private Vector3 homeWorld;
@@ -96,7 +96,7 @@ public class LumaMover : UdonSharpBehaviour
     /// <summary>One shape after the other.</summary>
     public Vector3 LoopPose(float time)
     {
-        time = Mathf.Max(0, time - place * 0.8f); // neighbours start a moment apart, like real motors
+        time = Mathf.Max(0, time - place * 0.8f); // neighbors start a moment apart, like real motors
         float cycle = Mathf.Max(1, moveSeconds + holdSeconds);
         int step = Mathf.FloorToInt(time / cycle);
         float k = Mathf.Clamp01((time - step * cycle) / Mathf.Max(moveSeconds, 1));
@@ -136,7 +136,7 @@ public class LumaMover : UdonSharpBehaviour
         Setup();
         shown = pose;
         me.localRotation = homeTurn * Quaternion.Euler(pose.y * lean, 0, pose.z * lean);
-        me.position = homeWorld + Vector3.up * (pose.x * (down + up) - down); // metres, whatever the scale of the truss
+        me.position = homeWorld + Vector3.up * (pose.x * (down + up) - down); // meters, whatever the scale of the truss
         for (int i = 0; i < tops.Length; i++)
         {
             Transform cable = cables[i];

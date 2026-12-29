@@ -1,14 +1,14 @@
 # Lights and trusses
 
-All 62 stage lights and 8 truss shapes that come with LumaRig for VRChat. Many are modelled after real stage equipment, without brands or logos.
+All 65 stage lights and 8 truss shapes that come with LumaRig for VRChat. Many are modelled after real stage equipment, without brands or logos.
 
-[Moving Heads](#moving-heads-11) (11) · [Spotlights](#spotlights-10) (10) · [Floods](#floods-5) (5) · [Bars and Pixels](#bars-and-pixels-5) (5) · [Blinders and Strobes](#blinders-and-strobes-13) (13) · [Effects and Spinners](#effects-and-spinners-7) (7) · [Lasers](#lasers-11) (11) · [Trusses](#trusses)
+[Moving Heads](#moving-heads-12) (12) · [Spotlights](#spotlights-10) (10) · [Floods](#floods-5) (5) · [Bars and Pixels](#bars-and-pixels-5) (5) · [Blinders and Strobes](#blinders-and-strobes-13) (13) · [Effects and Spinners](#effects-and-spinners-7) (7) · [Lasers](#lasers-13) (13) · [Trusses](#trusses)
 
-Each light shows its housing on the left and its beam in a room on the right. The numbers are what a new light starts with; colour, width, reach, pattern and movement can all be changed. You find the same pictures in Unity, under **Tools > LumaRig**.
+Each light shows its housing on the left and its beam in a room on the right. The numbers are what a new light starts with; color, width, reach, pattern and movement can all be changed. You find the same pictures in Unity, under **Tools > LumaRig**.
 
 <sub>Preview renders made with the package's own models and shaders.</sub>
 
-## Moving Heads (11)
+## Moving Heads (12)
 
 <table>
 <tr>
@@ -16,7 +16,7 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Spot%20Head.jpg" height="150" alt="Spot Head: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Spot%20Head%20Light.jpg" height="150" alt="Spot Head: its light in a room"><br><b>Spot Head</b><br>Gobo projector with a crisp edge<br><sub>1 beam, 16° wide, reaches 25 m</sub></td>
 </tr>
 <tr>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Wash%20Head.jpg" height="150" alt="Wash Head: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Wash%20Head%20Light.jpg" height="150" alt="Wash Head: its light in a room"><br><b>Wash Head</b><br>Wide soft colour with a 19-lens face<br><sub>1 beam, 38° wide, reaches 18 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Wash%20Head.jpg" height="150" alt="Wash Head: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Wash%20Head%20Light.jpg" height="150" alt="Wash Head: its light in a room"><br><b>Wash Head</b><br>Wide soft color with a 19-lens face<br><sub>1 beam, 38° wide, reaches 18 m</sub></td>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Bee-Eye%20Head.jpg" height="150" alt="Bee-Eye Head: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Bee-Eye%20Head%20Light.jpg" height="150" alt="Bee-Eye Head: its light in a room"><br><b>Bee-Eye Head</b><br>19 separate pixel beams from one head<br><sub>19 beams, 5° wide, reaches 22 m</sub></td>
 </tr>
 <tr>
@@ -28,12 +28,12 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Spider.jpg" height="150" alt="Spider: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Spider%20Light.jpg" height="150" alt="Spider: its light in a room"><br><b>Spider</b><br>Two bars that open and close against each other<br><sub>8 beams, 4° wide, reaches 20 m</sub></td>
 </tr>
 <tr>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Duo%20Beam%20Bar.jpg" height="150" alt="Duo Beam Bar: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Duo%20Beam%20Bar%20Light.jpg" height="150" alt="Duo Beam Bar: its light in a room"><br><b>Duo Beam Bar</b><br>Five heads that shine out of both ends<br><sub>10 beams, 4.5° wide, reaches 25 m</sub></td>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Scanner.jpg" height="150" alt="Scanner: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Scanner%20Light.jpg" height="150" alt="Scanner: its light in a room"><br><b>Scanner</b><br>Fast mirror under an angular hood<br><sub>1 beam, 9° wide, reaches 22 m</sub></td>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Roller%20Scanner.jpg" height="150" alt="Roller Scanner: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Roller%20Scanner%20Light.jpg" height="150" alt="Roller Scanner: its light in a room"><br><b>Roller Scanner</b><br>Six-sided body with a rolling mirror drum<br><sub>1 beam, 14° wide, reaches 22 m</sub></td>
 </tr>
 <tr>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Roller%20Scanner.jpg" height="150" alt="Roller Scanner: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Roller%20Scanner%20Light.jpg" height="150" alt="Roller Scanner: its light in a room"><br><b>Roller Scanner</b><br>Six-sided body with a rolling mirror drum<br><sub>1 beam, 14° wide, reaches 22 m</sub></td>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Scanner%20Bar.jpg" height="150" alt="Scanner Bar: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Scanner%20Bar%20Light.jpg" height="150" alt="Scanner Bar: its light in a room"><br><b>Scanner Bar</b><br>Three mirrors on one bar, the middle one swings opposite<br><sub>3 beams, 8° wide, reaches 18 m</sub></td>
-<td valign="top" width="50%"></td>
 </tr>
 </table>
 
@@ -136,15 +136,15 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/LED%20Strobe.jpg" height="150" alt="LED Strobe: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/LED%20Strobe%20Light.jpg" height="150" alt="LED Strobe: its light in a room"><br><b>LED Strobe</b><br>Wide LED panel in four segments<br><sub>4 beams, 95° wide, reaches 16 m</sub></td>
 </tr>
 <tr>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Colour%20Strobe.jpg" height="150" alt="Colour Strobe: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Colour%20Strobe%20Light.jpg" height="150" alt="Colour Strobe: its light in a room"><br><b>Colour Strobe</b><br>White flash lines over a glowing colour reflector<br><sub>1 beam, 90° wide, reaches 16 m</sub></td>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Slim%20Strobe.jpg" height="150" alt="Slim Strobe: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Slim%20Strobe%20Light.jpg" height="150" alt="Slim Strobe: its light in a room"><br><b>Slim Strobe</b><br>Half-metre strip, stacks into rows<br><sub>6 beams, 85° wide, reaches 12 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Color%20Strobe.jpg" height="150" alt="Color Strobe: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Color%20Strobe%20Light.jpg" height="150" alt="Color Strobe: its light in a room"><br><b>Color Strobe</b><br>White flash lines over a glowing color reflector<br><sub>1 beam, 90° wide, reaches 16 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Slim%20Strobe.jpg" height="150" alt="Slim Strobe: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Slim%20Strobe%20Light.jpg" height="150" alt="Slim Strobe: its light in a room"><br><b>Slim Strobe</b><br>Half-meter strip, stacks into rows<br><sub>6 beams, 85° wide, reaches 12 m</sub></td>
 </tr>
 <tr>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Cap%20Strobe.jpg" height="150" alt="Cap Strobe: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Cap%20Strobe%20Light.jpg" height="150" alt="Cap Strobe: its light in a room"><br><b>Cap Strobe</b><br>Small flash cap for trusses and ceilings<br><sub>1 beam, 110° wide, reaches 8 m</sub></td>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Retro%20Lamp.jpg" height="150" alt="Retro Lamp: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Retro%20Lamp%20Light.jpg" height="150" alt="Retro Lamp: its light in a room"><br><b>Retro Lamp</b><br>Big show lamp with a glowing bowl<br><sub>1 beam, 48° wide, reaches 10 m</sub></td>
 </tr>
 <tr>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Honeycomb%20Octo.jpg" height="150" alt="Honeycomb Octo: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Honeycomb%20Octo%20Light.jpg" height="150" alt="Honeycomb Octo: its light in a room"><br><b>Honeycomb Octo</b><br>Octagon with a coloured honeycomb glow and a warm cross<br><sub>1 beam, 70° wide, reaches 15 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Honeycomb%20Octo.jpg" height="150" alt="Honeycomb Octo: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Honeycomb%20Octo%20Light.jpg" height="150" alt="Honeycomb Octo: its light in a room"><br><b>Honeycomb Octo</b><br>Octagon with a colored honeycomb glow and a warm cross<br><sub>1 beam, 70° wide, reaches 15 m</sub></td>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Honeycomb%20Tri.jpg" height="150" alt="Honeycomb Tri: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Honeycomb%20Tri%20Light.jpg" height="150" alt="Honeycomb Tri: its light in a room"><br><b>Honeycomb Tri</b><br>Triangle version<br><sub>1 beam, 70° wide, reaches 14 m</sub></td>
 </tr>
 <tr>
@@ -170,7 +170,7 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 <table>
 <tr>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Mirror%20Ball.jpg" height="150" alt="Mirror Ball: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Mirror%20Ball%20Light.jpg" height="150" alt="Mirror Ball: its light in a room"><br><b>Mirror Ball</b><br>Turning ball with dots on every surface<br><sub>Dots up to 14 m away</sub></td>
-<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Derby.jpg" height="150" alt="Derby: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Derby%20Light.jpg" height="150" alt="Derby: its light in a room"><br><b>Derby</b><br>Rotating fan of coloured fingers<br><sub>12 beams, 3° wide, reaches 12 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Derby.jpg" height="150" alt="Derby: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Derby%20Light.jpg" height="150" alt="Derby: its light in a room"><br><b>Derby</b><br>Rotating fan of colored fingers<br><sub>12 beams, 3° wide, reaches 12 m</sub></td>
 </tr>
 <tr>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Spinner.jpg" height="150" alt="Spinner: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Spinner%20Light.jpg" height="150" alt="Spinner: its light in a room"><br><b>Spinner</b><br>Two rings of beams, always turning<br><sub>13 beams, 4° wide, reaches 16 m</sub></td>
@@ -192,7 +192,7 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 
 </details>
 
-## Lasers (11)
+## Lasers (13)
 
 <table>
 <tr>
@@ -217,6 +217,10 @@ Each light shows its housing on the left and its beam in a room on the right. Th
 </tr>
 <tr>
 <td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Wave%20Sheet.jpg" height="150" alt="Wave Sheet: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Wave%20Sheet%20Light.jpg" height="150" alt="Wave Sheet: its light in a room"><br><b>Wave Sheet</b><br>Rippling liquid sky<br><sub>100° spread, reaches 30 m</sub></td>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Laser%20Star.jpg" height="150" alt="Laser Star: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Laser%20Star%20Light.jpg" height="150" alt="Laser Star: its light in a room"><br><b>Laser Star</b><br>Beams that jump between mirrors on turning arms<br><sub>24 beams over 104 mirrors, 4.3 m wide, hangs 4.6 m down</sub></td>
+</tr>
+<tr>
+<td valign="top" width="50%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Laser%20Bloom.jpg" height="150" alt="Laser Bloom: housing"> <img src="../Packages/com.lumarig.stage/Editor/Previews/Laser%20Bloom%20Light.jpg" height="150" alt="Laser Bloom: its light in a room"><br><b>Laser Bloom</b><br>Twelve lasers on swinging arms<br><sub>12 lasers with 6 beams each, opens to 4.7 m, hangs 4.4 m down</sub></td>
 <td valign="top" width="50%"></td>
 </tr>
 </table>
@@ -244,7 +248,7 @@ Pick a shape and a section, then set the size. Every shape works with every sect
 </tr>
 <tr>
 <td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Truss%20Rectangle%20Square.jpg" width="100%" alt="Rectangle truss"><br><b>Rectangle</b><br>A flat frame, for a pod above the crowd.</td>
-<td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Truss%20Circle%20Square.jpg" width="100%" alt="Circle truss"><br><b>Circle</b><br>A ring, for a centrepiece.</td>
+<td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Truss%20Circle%20Square.jpg" width="100%" alt="Circle truss"><br><b>Circle</b><br>A ring, for a centerpiece.</td>
 <td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Truss%20HalfCircle%20Square.jpg" width="100%" alt="Half Circle truss"><br><b>Half Circle</b><br>Half a ring, for the back of a DJ booth.</td>
 <td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Truss%20Arch%20Square.jpg" width="100%" alt="Arch truss"><br><b>Arch</b><br>A curved gate for entrances and tunnels.</td>
 </tr>
@@ -257,6 +261,6 @@ Pick a shape and a section, then set the size. Every shape works with every sect
 <td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Section%20Square.jpg" width="100%" alt="Square truss section"><br><b>Square</b><br>Four tubes. The concert standard.</td>
 <td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Section%20Triangle.jpg" width="100%" alt="Triangle truss section"><br><b>Triangle</b><br>Three tubes. Lighter, for bars and clubs.</td>
 <td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Section%20Ladder.jpg" width="100%" alt="Ladder truss section"><br><b>Ladder</b><br>Two tubes. Flat, for low ceilings.</td>
-<td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Section%20Pipe.jpg" width="100%" alt="Pipe truss section"><br><b>Pipe</b><br>One tube. For theatres and small rooms.</td>
+<td valign="top" width="25%"><img src="../Packages/com.lumarig.stage/Editor/Previews/Section%20Pipe.jpg" width="100%" alt="Pipe truss section"><br><b>Pipe</b><br>One tube. For theaters and small rooms.</td>
 </tr>
 </table>

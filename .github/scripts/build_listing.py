@@ -28,7 +28,7 @@ title = "LumaRig: free Unity stage lighting package for VRChat worlds"
 about = "LumaRig is a free Unity package for VRChat world creators: volumetric stage lights, moving heads, lasers, trusses and a synced lighting desk, with AudioLink support."
 pictures = [("stage", "Festival stage in VRChat with volumetric lights, lasers and blinders"), ("venue-club", "VRChat club with stage lights and a mirror ball"),
             ("venue-arena", "VRChat concert stage with video wall and follow spots"), ("venue-warehouse", "VRChat warehouse with rows of beam lights"),
-            ("venue-theatre", "VRChat theatre with warm and cool front light"), ("console", "Synced lighting desk with faders and live screens")]
+            ("venue-theatre", "VRChat theater with warm and cool front light"), ("console", "Synced lighting desk with faders and live screens")]
 show = "".join(f'<img class="shot" src="{name}.jpg" alt="{alt}" width="1600" height="{900 if name == "console" else 850}" loading="lazy">' for name, alt in pictures)
 newest = max((p for v in versions.values() for p in v["versions"].values()), key=lambda p: [int(x) if x.isdigit() else 0 for x in p["version"].split(".")])["version"]
 facts = json.dumps({"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "LumaRig", "description": about, "applicationCategory": "DeveloperApplication",
@@ -48,14 +48,14 @@ code{{background:#1a1e2c;padding:.3rem .6rem;border-radius:.3rem;font-size:.8em;
 <a class="add" href="{add}">Add to VCC</a>
 <p>Nothing happens? In the Creator Companion, open Settings, then Packages, and add this address:<br><code>{base}/index.json</code></p>
 <h2>What is LumaRig?</h2>
-<p>LumaRig is a tool for people who build VRChat worlds. You add it to your Unity project through the Creator Companion and hang stage lights in your own club, concert hall or theatre. It is not a world itself. Worlds such as <a href="https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230">LumaRig - Arena Demo Stage</a> are demos, where you can try the lights and the desk before you install anything.</p>
+<p>LumaRig is a tool for people who build VRChat worlds. You add it to your Unity project through the Creator Companion and hang stage lights in your own club, concert hall or theater. It is not a world itself. Worlds such as <a href="https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230">LumaRig - Arena Demo Stage</a> are demos, where you can try the lights and the desk before you install anything.</p>
 <h2>What is in it</h2>
-<ul><li>62 stage lights: moving heads, spots, blinders, strobes, pixel bars, scanners, lasers and mirror balls</li>
+<ul><li>65 stage lights: moving heads, spots, blinders, strobes, pixel bars, scanners, lasers and mirror balls</li>
 <li>Beams that stop at walls and light up avatars</li><li>Truss builder for stages, towers, rings and roofs</li>
-<li>Lighting desk that is synced for everyone, with keys sized for VR hands</li><li>Lights that follow AudioLink, the video screen, or the performer on stage</li>
-<li>Finished venues to start from: festival, club, warehouse, arena and theatre</li></ul>
+<li>Lighting desk with a touch screen, synced for everyone, with keys sized for VR hands</li><li>Lights that follow AudioLink, the video screen, or the performer on stage</li>
+<li>Finished venues to start from: festival, club, warehouse, arena and theater</li></ul>
 {show}
 <p><small>Preview renders made with the package's own models and shaders.</small></p>
-<p><a href="https://github.com/{owner}/{repo}">Manual, licence and source on GitHub</a></p></body></html>""", encoding="utf-8")
+<p><a href="https://github.com/{owner}/{repo}">Manual, license and source on GitHub</a> · <a href="https://github.com/{owner}/{repo}/wiki">Wiki</a></p></body></html>""", encoding="utf-8")
 (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{base}/</loc></url></urlset>')
 print("versions:", ", ".join(v for p in versions.values() for v in p["versions"]))

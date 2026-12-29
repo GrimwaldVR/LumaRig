@@ -3,7 +3,7 @@ using UnityEngine;
 using VRC.SDKBase;
 
 /// <summary>
-/// Lets visitors try one light: brightness and colour, on keys next to it. Everyone sees the same.
+/// Lets visitors try one light: brightness and color, on keys next to it. Everyone sees the same.
 /// It only runs when a key is pressed. For lights that are not in a group of the desk.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
@@ -11,7 +11,7 @@ using VRC.SDKBase;
 public class LumaBooth : UdonSharpBehaviour
 {
     public LumaFixture fixture;
-    [Tooltip("The Colour key steps through these, then back to the light's own colour.")] public Color[] colours = new Color[]
+    [Tooltip("The Color key steps through these, then back to the light's own color.")] public Color[] colours = new Color[]
     {
         Color.white, new Color(1f, 0.6f, 0.25f), new Color(1f, 0.05f, 0.05f), new Color(1f, 0.1f, 0.6f),
         new Color(0.45f, 0.1f, 1f), new Color(0.05f, 0.2f, 1f), new Color(0f, 0.9f, 1f), new Color(0.1f, 1f, 0.2f)
@@ -44,7 +44,7 @@ public class LumaBooth : UdonSharpBehaviour
         fixture.Apply();
     }
 
-    /// <summary>Dimmer, Brighter or Colour.</summary>
+    /// <summary>Dimmer, Brighter or Color.</summary>
     public void Press(string action, int key)
     {
         Setup();
@@ -52,7 +52,7 @@ public class LumaBooth : UdonSharpBehaviour
         VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRPress"), new Vector4(key, Time.timeSinceLevelLoad, 0, 0)); // the key dips, for this player
         if (action == "Dimmer") level = Mathf.Max(level - 1, 0);
         else if (action == "Brighter") level = Mathf.Min(level + 1, levels.Length - 1);
-        else if (action == "Colour") { colour++; if (colour >= colours.Length) colour = -1; }
+        else if (action == "Color" || action == "Colour") { colour++; if (colour >= colours.Length) colour = -1; }
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         RequestSerialization();
         Show();

@@ -18,11 +18,12 @@ namespace LumaRig.EditorTools
         static readonly Color Amber = new Color(1, 0.55f, 0.12f), Cyan = new Color(0.15f, 0.7f, 1), Violet = new Color(0.65f, 0.35f, 1), Green = new Color(0.2f, 1, 0.45f), Red = new Color(1, 0.08f, 0.06f), White = new Color(0.9f, 0.93f, 1);
 
         // action numbers shared with LumaConsole.shader
-        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform", "Dimmer", "Brighter", "Colour", "SavePreset", "Preset", "Shape", "Truss", "TrussStop", "TrussSave", "TrussPreset" };
+        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform", "Dimmer", "Brighter", "Color", "SavePreset", "Preset", "Shape", "Truss", "TrussStop", "TrussSave", "TrussPreset", "Laser", "Page", "Part", "Band", "PartOwn", "Flash", "Multi", "AllOff" };
 
         class Job
         {
-            public LumaConsole console; public LumaPanel panel; public LumaBooth booth; public LumaTrussDesk truss; public Transform root; public Vector3 origin = Front; public MeshKit m = new MeshKit(); public Labels labels; public int keys;
+            public LumaConsole console; public LumaPanel panel; public LumaBooth booth; public LumaTrussDesk truss; public Transform root; /// <summary>Keys lie flat on the touch screen.</summary>
+            public bool glass; public Vector3 origin = Front; public MeshKit m = new MeshKit(); public Labels labels; public int keys;
             public Quaternion tilt = Quaternion.Euler(-Slope, 0, 0);
             /// <summary>Point on the desk: across, up the slope, above the surface.</summary>
             public Vector3 At(float u, float v, float h) { return origin + tilt * new Vector3(u, h, v); }
@@ -38,10 +39,10 @@ namespace LumaRig.EditorTools
             var j = new Job { console = console, root = root.transform };
             j.labels = new Labels(root.transform);
 
-            // desks with other cues or colours look different, so they need a model of their own
+            // desks with other cues or colors look different, so they need a model of their own
             uint mark = 2166136261;
             foreach (char ch in string.Join("|", console.cueNames) + "|" + string.Join("|", System.Array.ConvertAll(console.palette, x => x.ToString()))) mark = unchecked((mark ^ ch) * 16777619);
-            string variant = (console.large ? " Big" : "") + " " + mark.ToString("x8");
+            string variant = (console.touch ? " Touch" : "") + (console.large ? " Big" : "") + " " + mark.ToString("x8");
 
             console.nameFields = new UnityEngine.UI.InputField[console.large ? 16 : 8]; console.nameTexts = new UnityEngine.UI.Text[console.nameFields.Length];
             if (console.large) Wing(j);
@@ -49,7 +50,8 @@ namespace LumaRig.EditorTools
             Body(j, HalfWidth, !console.large, true);
             Groups(j, -1.545f, first);
             Masters(j);
-            Programmer(j);
+            console.pages = null;
+            if (console.touch) TouchScreen(j, variant); else Programmer(j);
             Monitors(j, first);
             Branding(j, HalfWidth, !console.large, true);
 
@@ -180,13 +182,13 @@ namespace LumaRig.EditorTools
         {
             var m = j.m; int id = j.keys++; float room = warning != null ? w * 0.3f : 0; // room for the warning triangle
             // dark well, then the lit cap
-            m.tag = Vector4.zero; m.finish = F.Seam; m.Box(j.At(u, v, 0.001f), new Vector3(w + 0.006f, 0.003f, h + 0.006f), j.tilt);
-            Vector3 c = j.At(u, v, 0.012f), n = j.tilt * Vector3.up, x = Vector3.right, y = j.tilt * Vector3.forward;
-            m.tag = new Vector4(3, action, value, id); m.travel = n * 0.009f; m.finish = new F(color.r, color.g, color.b, 0, 0.35f);
+            m.tag = Vector4.zero; m.finish = F.Seam; if (!j.glass) m.Box(j.At(u, v, 0.001f), new Vector3(w + 0.006f, 0.003f, h + 0.006f), j.tilt);
+            Vector3 c = j.At(u, v, j.glass ? 0.0085f : 0.012f), n = j.tilt * Vector3.up, x = Vector3.right, y = j.tilt * Vector3.forward;
+            m.tag = new Vector4(3, action, value, id); m.travel = n * (j.glass ? 0.0015f : 0.009f); m.finish = new F(color.r, color.g, color.b, 0, 0.35f);
             m.local = p => new Vector2(Vector3.Dot(p - c, x) / w + 0.5f, Vector3.Dot(p - c, y) / h + 0.5f);
-            m.RoundBox(c, new Vector3(w, 0.024f, h), 0.006f, j.tilt);
+            m.RoundBox(c, new Vector3(w, j.glass ? 0.006f : 0.024f, h), j.glass ? 0.0025f : 0.006f, j.tilt);
             m.local = null; m.travel = Vector3.zero; m.tag = Vector4.zero;
-            if (label.Length > 0) j.labels.Add(label, j.At(u + room / 2, v, 0.0275f), Quaternion.LookRotation(-n, y), w * 0.88f - room, h * 0.7f, Color.white);
+            if (label.Length > 0) j.labels.Add(label, j.At(u + room / 2, v, j.glass ? 0.0135f : 0.0275f), Quaternion.LookRotation(-n, y), w * 0.88f - room, h * 0.7f, Color.white);
             if (warning != null) Triangle(j, u - w / 2 + room * 0.68f, v, h * 0.4f);
 
             var g = new GameObject(Actions[action] + " " + (label.Length > 0 ? label : value.ToString()), typeof(BoxCollider));
@@ -197,7 +199,7 @@ namespace LumaRig.EditorTools
             var b = g.AddUdonSharpComponent<LumaButton>();
             b.console = j.console; b.panel = j.panel; b.booth = j.booth; b.truss = j.truss; b.action = Actions[action]; b.value = value; b.keyId = id;
             UdonSharpEditorUtility.CopyProxyToUdon(b);
-            Reach(b, hint ?? warning ?? (label.Length > 0 ? label : "Colour"));
+            Reach(b, hint ?? warning ?? (label.Length > 0 ? label : "Color"));
         }
 
         /// <summary>Glowing warning triangle on top of a key.</summary>
@@ -241,11 +243,16 @@ namespace LumaRig.EditorTools
             m.tag = new Vector4(6, index, 1, 0); m.finish = new F(color.r, color.g, color.b, 0, 0.3f); m.Box(j.At(u, low, 0.0487f), new Vector3(0.07f, 0.004f, 0.006f), j.tilt);
             m.travel = Vector3.zero; m.tag = Vector4.zero;
 
+            Grab(j, j.At(u, low, 0.022f), Quaternion.LookRotation(j.tilt * Vector3.down, up), index, label, travel, 0.125f, 0.044f);
+        }
+
+        /// <summary>The part of a fader that is held. Y runs along the track.</summary>
+        static void Grab(Job j, Vector3 at, Quaternion rot, int index, string label, float travel, float wide, float thick)
+        {
             var g = new GameObject("Fader " + label, typeof(BoxCollider));
             g.transform.SetParent(j.root, false);
-            g.transform.localPosition = j.At(u, low, 0.022f);
-            g.transform.localRotation = Quaternion.LookRotation(j.tilt * Vector3.down, up); // Y runs along the track
-            var box = g.GetComponent<BoxCollider>(); box.center = new Vector3(0, travel / 2, 0); box.size = new Vector3(0.125f, travel + 0.08f, 0.044f); box.isTrigger = true;
+            g.transform.localPosition = at; g.transform.localRotation = rot;
+            var box = g.GetComponent<BoxCollider>(); box.center = new Vector3(0, travel / 2, 0); box.size = new Vector3(wide, travel + 0.08f, thick); box.isTrigger = true;
             var f = g.AddUdonSharpComponent<LumaFader>();
             f.console = j.console; f.panel = j.panel; f.truss = j.truss; f.index = index; f.travel = travel;
             UdonSharpEditorUtility.CopyProxyToUdon(f);
@@ -288,32 +295,33 @@ namespace LumaRig.EditorTools
         {
             const float a = -0.095f, b = 0.905f;
             var c = j.console;
-            Row(j, a, b, 0.1f, 0.115f, "CUES (press again to turn off)", 6, c.cueNames, 0, Amber);
+            Row(j, a, b, 0.095f, 0.1f, "CUES (press again to turn off)", 6, c.cueNames, 0, Amber);
 
             var tones = new List<Color> { new Color(0.45f, 0.47f, 0.5f) }; tones.AddRange(c.palette);
-            // own colour, the palette, and the video screen
+            // own color, the palette, and the video screen
             const float wide = 0.13f; float each = (b - a - wide) / tones.Count;
-            Heading(j, a, 0.319f, "COLOUR");
-            for (int i = 0; i < tones.Count; i++) Key(j, a + each * (i + 0.5f), 0.25f, each - 0.012f, 0.1f, i == 0 ? "Own" : "", 3, i - 1, tones[i]);
-            Key(j, b - wide / 2, 0.25f, wide - 0.012f, 0.1f, "Video", 3, 101, Cyan);
+            Heading(j, a, 0.294f, "COLOR");
+            for (int i = 0; i < tones.Count; i++) Key(j, a + each * (i + 0.5f), 0.232f, each - 0.012f, 0.083f, i == 0 ? "Own" : "", 3, i - 1, tones[i]);
+            Key(j, b - wide / 2, 0.232f, wide - 0.012f, 0.083f, "Video", 3, 101, Cyan);
 
             string[] moves = { "Own", "Still", "Sweep", "Nod", "Circle", "Eight", "Ballyhoo", "Snap", "Bounce", "Follow" }; float[] numbers = { -1, 0, 1, 2, 3, 4, 5, 6, 8, 9 };
-            Heading(j, a, 0.541f, "MOTION");
-            for (int i = 0; i < 10; i++) { float w = (b - a) / 5; Key(j, a + w * (i % 5 + 0.5f), i < 5 ? 0.48f : 0.385f, w - 0.012f, 0.083f, moves[i], 4, numbers[i], Cyan); }
+            Heading(j, a, 0.496f, "MOTION");
+            for (int i = 0; i < 10; i++) { float w = (b - a) / 5; Key(j, a + w * (i % 5 + 0.5f), i < 5 ? 0.44f : 0.358f, w - 0.012f, 0.072f, moves[i], 4, numbers[i], Cyan); }
 
-            Row(j, a, b, 0.6f, 0.083f, "PIXELS", 5, new[] { "Own", "Chase", "Wave", "Sparkle", "Centre", "Meter", "Ripple" }, 0, Violet);
+            Row(j, a, b, 0.553f, 0.072f, "PIXELS", 5, new[] { "Own", "Chase", "Wave", "Sparkle", "Center", "Meter", "Ripple" }, 0, Violet);
+            Row(j, a, b, 0.665f, 0.072f, "LASERS", 29, new[] { "Own", "Fan", "Tunnel", "Wave", "Cross", "Burst", "Web", "Sheet", "All" }, 0, Green);
 
             float q = (b - a) / 6;
-            Key(j, a + q * 0.5f, 0.745f, q - 0.012f, 0.12f, "BLACKOUT", 8, 0, Red); Key(j, a + q * 1.5f, 0.745f, q - 0.012f, 0.12f, "STROBE", 9, 8, White);
-            Key(j, a + q * 2.5f, 0.745f, q - 0.012f, 0.12f, "AUTO CUE", 7, 12, Green); Key(j, a + q * 3.5f, 0.745f, q - 0.012f, 0.12f, "ALL GROUPS", 1, -1, Amber);
-            Key(j, a + q * 4.5f, 0.745f, q - 0.012f, 0.12f, "Clear", 13, 0, Amber); Key(j, a + q * 5.5f, 0.745f, q - 0.012f, 0.12f, "Less strobe (me)", 11, 0, Green);
+            Key(j, a + q * 0.5f, 0.778f, q - 0.012f, 0.082f, "BLACKOUT", 8, 0, Red); Key(j, a + q * 1.5f, 0.778f, q - 0.012f, 0.082f, "STROBE", 9, 8, White);
+            Key(j, a + q * 2.5f, 0.778f, q - 0.012f, 0.082f, "AUTO CUE", 7, 12, Green); Key(j, a + q * 3.5f, 0.778f, q - 0.012f, 0.082f, "ALL GROUPS", 1, -1, Amber);
+            Key(j, a + q * 4.5f, 0.778f, q - 0.012f, 0.082f, "Clear", 13, 0, Amber); Key(j, a + q * 5.5f, 0.778f, q - 0.012f, 0.082f, "Less strobe (me)", 11, 0, Green);
 
             // follower lights: who they are on, and one key to switch them
-            Heading(j, a, 0.932f, "FOLLOWER LIGHTS", 0.4f);
-            PersonField(j, a + 0.345f, 0.868f, 0.66f, 0.088f); Key(j, a + 0.845f, 0.868f, 0.298f, 0.09f, "FOLLOW", 10, 0, Violet);
+            Heading(j, a, 0.93f, "FOLLOWER LIGHTS", 0.4f);
+            PersonField(j, a + 0.345f, 0.875f, 0.66f, 0.078f); Key(j, a + 0.845f, 0.875f, 0.298f, 0.08f, "FOLLOW", 10, 0, Violet);
 
-            // colour sheet above the masters
-            Heading(j, 0.985f, 0.932f, "PICK A COLOUR");
+            // color sheet above the masters
+            Heading(j, 0.985f, 0.932f, "PICK A COLOR");
             ColourSheet(j, 1.285f, 0.775f, 0.62f, 0.265f);
 
             // presets: every player keeps five of their own
