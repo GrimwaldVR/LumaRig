@@ -220,7 +220,7 @@ namespace LumaRig.EditorTools
             Clamp(d, -w * 0.22f, w * 0.22f);
             m.RoundBox(V(0, -0.062f, 0), V(w * 0.55f, 0.086f, Mathf.Min(depth, 0.24f)), 0.016f);
             m.finish = F.Seam; m.Box(V(0, -0.078f, 0), V(w * 0.551f, 0.003f, Mathf.Min(depth, 0.24f) * 0.9f)); m.finish = F.Coat;
-            Display(m, V(0, -0.055f, -Mathf.Min(depth, 0.24f) / 2 - 0.002f), 0.11f);
+            Display(m, V(bars == 1 ? 0 : 0.08f, -0.055f, -Mathf.Min(depth, 0.24f) / 2 - 0.002f), bars == 1 ? 0.11f : 0.1f);
             Sockets(m, V(0, -0.055f, Mathf.Min(depth, 0.24f) / 2 - 0.001f), 0.034f);
             d.Move(1, V(0, py, 0));
             m.finish = F.Dark; m.Tube(V(0, -0.1f, 0), V(0, -0.118f, 0), 0.075f, 0.075f, 24);
@@ -415,7 +415,7 @@ namespace LumaRig.EditorTools
             Clamp(d, -0.18f, 0.18f);
             m.finish = F.Steel; m.Loft(V(-0.62f, -0.035f, 0), X, 12, Q(0, 0.001f, 0.001f, 4.5f), Q(0, 0.018f, 0.018f, 4.5f), Q(1.24f, 0.018f, 0.018f, 4.5f), Q(1.24f, 0.001f, 0.001f, 4.5f));
             m.finish = F.Rubber; m.RoundBox(V(-0.62f, -0.035f, 0), V(0.014f, 0.042f, 0.042f), 0.004f); m.RoundBox(V(0.62f, -0.035f, 0), V(0.014f, 0.042f, 0.042f), 0.004f);
-            m.finish = F.Coat; m.RoundBox(V(0, -0.085f, 0), V(0.2f, 0.06f, 0.11f), 0.01f); Display(m, V(0, -0.085f, -0.057f), 0.09f); Sockets(m, V(0, -0.085f, 0.054f), 0.034f);
+            m.finish = F.Coat; m.RoundBox(V(0, -0.085f, 0), V(0.2f, 0.06f, 0.11f), 0.01f); Display(m, V(-0.047f, -0.085f, -0.057f), 0.085f); Sockets(m, V(0, -0.085f, 0.054f), 0.034f);
             var pivot = V(0, -0.2f, 0);
             const float r = 0.088f;
             for (int i = 0; i < 4; i++)
@@ -540,6 +540,7 @@ namespace LumaRig.EditorTools
             Clamp(d, -0.3f, 0.3f);
             float y = -0.075f;
             foreach (int s in new[] { -1, 1 }) { m.finish = F.Steel; m.Tube(V(s * 0.3f, -0.015f, 0), V(s * 0.3f, y + 0.02f, 0), 0.005f, 0.005f, 8); m.finish = F.Dark; Collar(m, V(s * 0.3f, y, 0), 0.027f, 0.016f); }
+            m.finish = F.Coat; m.RoundBox(V(0.3f, -0.0355f, 0), V(0.1f, 0.03f, 0.026f), 0.004f); // driver
             d.Move(2, V(0, y, 0));
             for (int i = 0; i < 16; i++) { float x = -0.48f + i * 0.06f; m.GlowTube(V(x, y, 0), V(x + 0.06f, y, 0), 0.023f, i / 15f); }
             foreach (int s in new[] { -1, 1 })
@@ -696,7 +697,7 @@ namespace LumaRig.EditorTools
             Hanger(d, 0.155f, 0.09f, 0.034f, false); // only the lens dome below the box turns
             d.Move(0, Vector3.zero); m.finish = F.Coat;
             m.RoundBox(V(0, -0.105f, 0), V(0.3f, 0.12f, 0.28f), 0.022f);
-            Vents(m, V(0, -0.1f, 0.1405f), V(0.2f, 0, 0), V(0, 0.05f, 0), 12); Display(m, V(0, -0.1f, -0.142f), 0.1f);
+            Vents(m, V(0, -0.1f, 0.1405f), V(0.2f, 0, 0), V(0, 0.05f, 0), 12); Display(m, V(0.085f, -0.1f, -0.142f), 0.09f);
             m.finish = F.Dark; m.Loft(V(0, -0.163f, 0), Down, 28, R(0, 0.136f), R(0.006f, 0.136f), R(0.006f, 0.128f), R(0.0f, 0.127f));
             d.Move(1, V(0, -0.18f, 0));
             m.finish = F.Trim; m.Loft(V(0, -0.16f, 0), Down, 28, R(0, 0.125f), R(0.012f, 0.122f), R(0.035f, 0.11f), R(0.06f, 0.082f), R(0.075f, 0.045f), R(0.08f, 0.0001f));

@@ -112,6 +112,29 @@ namespace LumaRig.EditorTools
             j.console.personText = Write(Area(sheet, "Name", 0, 0, w * 0.94f, h * 0.8f), "On stage: nobody", 40, new Color(0.85f, 0.7f, 1));
         }
 
+        /// <summary>Where the picked groups point. Hold and move, like the color sheet.</summary>
+        static void AimPad(Job j, float u, float v, float side)
+        {
+            Vector3 up = j.tilt * Vector3.forward, at = j.At(u, v, 0.0068f);
+            Screen(j.m, 11, at, Vector3.right * side / 2, up * side / 2);
+            var g = new GameObject("Aim Pad", typeof(BoxCollider)); g.transform.SetParent(j.root, false);
+            g.transform.localPosition = at; g.transform.localRotation = Quaternion.LookRotation(j.tilt * Vector3.down, up);
+            var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(side, side, 0.02f); box.isTrigger = true;
+            var pad = g.AddUdonSharpComponent<LumaColorPad>(); pad.console = j.console; pad.size = new Vector2(side, side); pad.aim = true;
+            UdonSharpEditorUtility.CopyProxyToUdon(pad);
+            Reach(pad, "Hold and move: where the lights point");
+        }
+
+        /// <summary>What you grab in the model of the stage. The shader draws it, this is only its collider.</summary>
+        static void Ball(Job j)
+        {
+            var g = new GameObject("Model Ball", typeof(SphereCollider)); g.transform.SetParent(j.root, false); g.transform.localPosition = j.console.modelAt + Vector3.up * 0.1f;
+            var ball = g.GetComponent<SphereCollider>(); ball.radius = 0.06f; ball.isTrigger = true;
+            var pad = g.AddUdonSharpComponent<LumaColorPad>(); pad.console = j.console; pad.ball = true; UdonSharpEditorUtility.CopyProxyToUdon(pad);
+            Reach(pad, "Hold and move the ball. Mouse wheel: back and front");
+            j.console.modelBall = g; g.SetActive(false);
+        }
+
         /// <summary>Color sheet with its collider.</summary>
         static void ColourSheet(Job j, float u, float v, float w, float h)
         {

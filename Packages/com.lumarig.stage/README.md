@@ -4,7 +4,7 @@
 
 Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds.
 Public worlds that use it must credit **LumaRig by Grimwald**. LumaRig itself may not be sold. See `LICENSE.md`.
-Version 0.8.5-beta.2, for PC worlds on Unity 2022.3.22f1.
+Version 0.8.5-beta.3, for PC worlds on Unity 2022.3.22f1.
 
 ## Install
 
@@ -95,7 +95,7 @@ Every key is explained, with a numbered picture, in the [desk guide](https://git
 A console with live screens, in two sizes and two layouts. Pick both under **Setup > Lighting desk**; switching keeps names, cues and settings. Stand on the side with the armrest.
 
 - **Size:** the small one is 3.3 m wide and has eight groups. The big one is 4.9 m wide and adds a fader wing, for sixteen groups.
-- **Layout:** the **Pro Max** has a touch screen with six pages (Color, Lasers, Move, Pixels, Sound, Presets). The **Classic** has all keys in rows, and fewer settings. Desks from older versions stay Classic until you switch them.
+- **Layout:** the **Pro Max** has a touch screen with seven pages (Show, Color, Lasers, Move, Pixels, Sound, Presets). The **Classic** has all keys in rows, and fewer settings. Desks from older versions stay Classic until you switch them.
 
 What both have:
 
@@ -113,6 +113,11 @@ What both have:
 
 Only on the Pro Max:
 
+- **Show page:** 24 ready-made looks for calm parts, grooves, build-ups and drops. They know which groups are washes, moving beams, lasers, strobes or pixels. Lights on faces stay as they are.
+- **AUTOPILOT** listens to AudioLink, finds the tempo and picks the looks by itself. More under [Autopilot](#autopilot).
+- **Speed:** HALF, NORMAL or DOUBLE for everything that moves, and **SMOOTH** for heads that float in their own time.
+- **Aim pad** on the Move page: TURN swings all picked lights together, SPOT points them at one place, 3D opens a model of your stage with a ball to put where they should point.
+- **STROBE** strobes while you hold it. The strobe fader is for a strobe that stays on.
 - **MULTI** picks several groups, and faders, On keys and pages then work on all of them.
 - **ALL OFF** switches every group off; a second press brings back the ones that were on. **FLASH** gives full light while you hold it.
 - Sliders for beams, width, size and speed. Those with a mark leave the fixture as it is set when they are in the **middle**.
@@ -123,13 +128,28 @@ To sort lights into groups, select them, choose a group in the **Fixtures** tab 
 Everyone sees the same state. Tick **Restricted** on the console to limit it to the instance owner and named operators.
 The whole desk is one mesh and one material, and its labels are a second one. Keys, meters and screens read the show state on the GPU. The logo and "Designed by Grimwald" are cut into the model itself, so every desk carries the credit the license asks for.
 
+## Autopilot
+
+Needs AudioLink in the scene. Turn it on with **AUTOPILOT** on the Show page of the Pro Max desk.
+
+- **Tempo:** it finds the beats per minute within about 5 to 20 seconds and shows them on the desk. Heads, pixel effects, lasers and strobes then turn around on the beat, and looks change on the beat.
+- **Bass hits** bring every lit group to full. People with **Less strobe** see a soft pulse.
+- **Kind of music:** EDM gets build-ups and drops, a band steady looks, an orchestra soft swells without hits. The half lit key shows what it hears. Press EDM, BAND or ORCHESTRA to choose it yourself, and again to let it find out. For a show with a known song, choose before it starts.
+- Picking a look by hand keeps it for 40 seconds, then the autopilot goes on.
+- The looks need to know what hangs in each group. Setup fills that in, so press **Update models** once in scenes made with an older version.
+
+## Light on trusses and avatars (test)
+
+- **Setup > Stage glow:** trusses take the color of the lamps around them, live and without real lights.
+- **Setup > Light Volumes** appears when [VRC Light Volumes](https://github.com/REDSIM/VRCLightVolumes) 3.0 or newer is in the project. Avatars and materials that support it then take the light of the show. How strong is set with **Intensity** on the LumaRig Light Volume object.
+
 ## Moving trusses
 
 Straight trusses, rectangles, circles and half circles can hang on cables and move up and down, with everything that hangs on them. They can also lean and tilt. The [truss guide](https://github.com/GrimwaldVR/LumaRig/blob/main/docs/TRUSSES.md) has pictures.
 
 1. Select the truss and press **Hang on cables, so it can move**. The winches go to the ceiling above it, or a bit above its highest point when there is none.
 2. On its **Moving Truss** component, set how far it may go **Down** and **Up** from its place in the scene, and how far it may **Lean**. Blue boxes in the Scene view show both ends. Keep the lowest point well above people's heads: nobody can move it lower in VRChat.
-3. **Setup > Truss console > Add** gives you a console for up to eight trusses: six shapes, AUTO, STOP, faders for height, lean, tilt and speed, and five presets for every player. Setup shows **Connect** when you add or remove a truss later.
+3. **Setup > Truss console > Add** gives you a console for up to eight groups of trusses (choose the **Group** on the Moving Truss component): six shapes, AUTO, STOP, faders for height, lean, tilt and speed, and five presets for every player. Setup shows **Connect** when you add or remove a truss later.
 
 Without the console, trusses move by themselves. **Show** on the component picks how: still, a wave, or one shape after the other.
 

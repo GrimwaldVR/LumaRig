@@ -2,7 +2,7 @@
 
 **LumaRig is a free Unity package for VRChat world creators.** It gives you volumetric stage lights, lasers, trusses and a synced lighting desk. No DMX, no extra software.
 
-> This wiki describes **0.8.5-beta**. Parts that are new in it are marked **(beta)**.
+> This wiki describes **0.8.5-beta.3**. Parts that are new in it are marked **(beta)**.
 
 ## Start here
 

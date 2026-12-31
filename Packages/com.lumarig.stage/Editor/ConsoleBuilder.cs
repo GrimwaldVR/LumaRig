@@ -18,7 +18,7 @@ namespace LumaRig.EditorTools
         static readonly Color Amber = new Color(1, 0.55f, 0.12f), Cyan = new Color(0.15f, 0.7f, 1), Violet = new Color(0.65f, 0.35f, 1), Green = new Color(0.2f, 1, 0.45f), Red = new Color(1, 0.08f, 0.06f), White = new Color(0.9f, 0.93f, 1);
 
         // action numbers shared with LumaConsole.shader
-        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform", "Dimmer", "Brighter", "Color", "SavePreset", "Preset", "Shape", "Truss", "TrussStop", "TrussSave", "TrussPreset", "Laser", "Page", "Part", "Band", "PartOwn", "Flash", "Multi", "AllOff", "LessGlare", "MySpot", "SpotColor", "Signal" };
+        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform", "Dimmer", "Brighter", "Color", "SavePreset", "Preset", "Shape", "Truss", "TrussStop", "TrussSave", "TrussPreset", "Laser", "Page", "Part", "Band", "PartOwn", "Flash", "Multi", "AllOff", "LessGlare", "MySpot", "SpotColor", "Signal", "AimMode", "AimCenter", "Pilot", "Scheme", "NextLook", "Model", "Music", "Rate", "Smooth" };
 
         class Job
         {
@@ -33,7 +33,7 @@ namespace LumaRig.EditorTools
         public static void Build(LumaConsole console)
         {
             for (int i = console.transform.childCount - 1; i >= 0; i--) Undo.DestroyObjectImmediate(console.transform.GetChild(i).gameObject);
-            console.Grow();
+            console.Grow(); KnowGroups(console);
             var root = new GameObject("Desk");
             root.transform.SetParent(console.transform, false);
             var j = new Job { console = console, root = root.transform };
@@ -54,6 +54,7 @@ namespace LumaRig.EditorTools
             if (console.touch) TouchScreen(j, variant); else Programmer(j);
             Monitors(j, first);
             Clock(j);
+            Ball(j);
             console.callText = null;
             if (console.performerDesk != null) CallSign(j);
             Branding(j, HalfWidth, !console.large, true);

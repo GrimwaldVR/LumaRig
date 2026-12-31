@@ -208,11 +208,12 @@ namespace LumaRig.EditorTools
                     f.group = -1; f.phase = i * 0.13f; f.audioAmount = 0; f.length = Mathf.Min(f.length, d.kind == LightKind.MirrorBall || d.kind == LightKind.Dots ? 4 : 6);
                     f.angle = Mathf.Min(f.angle, 60);
                     if (f.strobe > 0) f.strobe = 1;
-                    if (d.bloom) { f.transform.localScale = Vector3.one * 0.38f; f.length = 16; }
+                    if (d.bloom) { f.transform.localScale = Vector3.one * 0.38f; f.length = 7; }
                     else if (d.web != null) { f.transform.localScale = Vector3.one * 0.38f; f.length = 6; } // 4.3 m wide, the booth is half of that
                     else if (d.kind == LightKind.Laser) { f.angle = Mathf.Min(f.angle, 34); f.tilt = -18; f.length = 6; }
                     else if (d.category == "Blinders and Strobes") { f.tilt = 48; f.intensity *= 0.5f; f.haze *= 0.4f; } // look the visitor in the eye
                     else if (d.motion == LumaMotion.Still || d.motion == LumaMotion.FollowTarget) { f.tilt = -24; f.motion = LumaMotion.Still; }
+                    if (d.category == "Moving Heads" && d.id.EndsWith(" Head")) f.pan = 38; // turned a little, so the side of the housing shows too
                     f.panSize = Mathf.Min(f.panSize, 30); f.tiltSize = d.bloom ? d.tiltSize : Mathf.Min(f.tiltSize, 16);
                     if (f.motion == LumaMotion.Snap && !d.bloom) f.speed = 0.4f;
                     // one color per row: what differs is the shape of the light. Visitors change the color with a key.
@@ -242,6 +243,25 @@ namespace LumaRig.EditorTools
             ConsoleBuilder.CreditTile(root, new Vector3(-15.9f, 0, -3.5f), Quaternion.Euler(0, -24, 0), true);
             LightBlocking.Measure(true);
             Selection.activeGameObject = root.gameObject;
+        }
+        /// <summary>The scene has a showcase without a booth for every light, from an earlier version.</summary>
+        public static bool ShowcaseIsOld
+        {
+            get
+            {
+                var go = GameObject.Find("LumaRig Light Showcase"); if (go == null) return false;
+                var there = new HashSet<string>();
+                foreach (var f in go.GetComponentsInChildren<LumaFixture>()) there.Add(f.gameObject.name);
+                foreach (var d in FixtureLibrary.All) if (!there.Contains(d.name)) return true;
+                return false;
+            }
+        }
+        /// <summary>Builds the booths again. The world itself and everything outside the showcase stay.</summary>
+        public static void UpdateShowcase()
+        {
+            var old = GameObject.Find("LumaRig Light Showcase");
+            Showcase();
+            if (GameObject.Find("LumaRig Light Showcase") != old) UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
         }
         static readonly Dictionary<string, Color> Colors = new Dictionary<string, Color> { { "Moving Heads", Cyan }, { "Spotlights", new Color(1, 0.8f, 0.55f) }, { "Floods", Orange }, { "Bars and Pixels", Pink }, { "Effects and Spinners", Violet } };
         static Material Canvas { get { return LumaAssets.Plain("Canvas", new Color(0.5f, 0.5f, 0.52f), 0.05f, new Color(0.05f, 0.05f, 0.055f)); } }

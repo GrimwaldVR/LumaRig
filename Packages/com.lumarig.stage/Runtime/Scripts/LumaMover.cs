@@ -21,6 +21,10 @@ public class LumaMover : UdonSharpBehaviour
     [Range(0, 120), Tooltip("Seconds it waits before the next shape.")] public float holdSeconds = 6;
     [Range(0, 1), Tooltip("Its place in the row, 0 left to 1 right. Decides its part in a shape.")] public float place = 0.5f;
 
+    [Header("Truss console")]
+    [Range(0, 8), Tooltip("Trusses with the same number move together, on one key of the truss console. 0: the console picks a number.")] public int deskGroup = 0;
+    [Tooltip("Tilts the other way than the rest of its group, so a left and a right truss move like two wings.")] public bool mirror = false;
+
     // written by the editor, see MoverSetup
     [HideInInspector] public Transform[] cables;
     [HideInInspector] public Transform winches;
@@ -30,6 +34,7 @@ public class LumaMover : UdonSharpBehaviour
     [HideInInspector] public float half = 1;    // half its width in meters
     [HideInInspector] public bool round;
     [HideInInspector] public int group = -1;    // whose color it shows
+    [HideInInspector] public float order = -1;  // place of its group among groups that move like wings, -1 = simply its own place
 
     private Transform me;
     private Vector3 homeWorld;
@@ -93,10 +98,12 @@ public class LumaMover : UdonSharpBehaviour
         return LoopPose(time);
     }
 
+    private float Turn() { if (order < 0) return place; return order; }
+
     /// <summary>One shape after the other.</summary>
     public Vector3 LoopPose(float time)
     {
-        time = Mathf.Max(0, time - place * 0.8f); // neighbors start a moment apart, like real motors
+        time = Mathf.Max(0, time - Turn() * 0.8f); // neighbors start a moment apart, like real motors
         float cycle = Mathf.Max(1, moveSeconds + holdSeconds);
         int step = Mathf.FloorToInt(time / cycle);
         float k = Mathf.Clamp01((time - step * cycle) / Mathf.Max(moveSeconds, 1));
@@ -113,7 +120,7 @@ public class LumaMover : UdonSharpBehaviour
 
     public Vector3 WavePose(float time)
     {
-        float a = (time / (moveSeconds * 1.6f) - place * 0.3f) * Mathf.PI * 2;
+        float a = (time / (moveSeconds * 1.6f) - Turn() * 0.3f) * Mathf.PI * 2;
         return new Vector3(0.5f + 0.5f * Mathf.Sin(a), 0.35f, 0.6f * Mathf.Cos(a));
     }
 
@@ -126,7 +133,7 @@ public class LumaMover : UdonSharpBehaviour
         if (shape == 1) return new Vector3(Mathf.Abs(side), 0.2f, side);                   // V
         if (shape == 2) return WavePose(time);
         if (shape == 3) return new Vector3(1 - Mathf.Abs(side) * 0.85f, 0.4f, -side);      // roof
-        if (shape == 4) return new Vector3(place, 0.3f, 0.8f);                             // stairs
+        if (shape == 4) return new Vector3(Turn(), 0.3f, 0.8f);                            // stairs
         return Vector3.zero;                                                               // low and level
     }
 

@@ -16,7 +16,9 @@ The winches sit at the ceiling above the truss. Without a ceiling they hang in t
 
 ![Truss console](https://raw.githubusercontent.com/GrimwaldVR/LumaRig/main/docs/images/truss-console.jpg)
 
-**Setup > Truss console > Add** gives you a console for up to eight trusses, separate from the lighting desk. It has six shapes, AUTO, STOP, faders for height, lean, tilt and speed, and five presets for every player.
+**Setup > Truss console > Add** gives you a console for up to eight trusses or groups of trusses, separate from the lighting desk. It has six shapes, AUTO, STOP, faders for height, lean, tilt and speed, and five presets for every player.
+
+More than eight, or two that should move as one? Give them the same **Group** on their Moving Truss component. **Mirror** tilts one the other way, like a pair of wings.
 
 Did you add or remove a truss later? Press **Connect** in Setup.
 

@@ -11,6 +11,7 @@ What is coming, in rough order. No dates: this is a free-time project. Have an i
 - [x] Test the desk in VR: dragging faders, picking colors, typing names
 - [x] Test sync between players
 - [ ] Test sync with late joiners
+- [ ] Confirm in VRChat: the autopilot with several people
 - [ ] Confirm in VRChat: moving trusses and the truss console with several people
 - [x] Good frame rate in VR on stage
 - [ ] Measure frame rates in a full instance
@@ -18,13 +19,13 @@ What is coming, in rough order. No dates: this is a free-time project. Have an i
 
 ## Next
 
-- [ ] **VRC Light Volumes:** chosen lights feed it, so avatars with a compatible shader get proper shading
+- [x] **VRC Light Volumes:** avatars with a compatible shader take the light of the show. In the beta as a test
 - [x] Public demo world
-- [ ] **Ready-made looks:** a page of looks for calm parts, grooves, build-ups and drops, that know which lights are washes, beams, lasers or strobes
-- [ ] **Autopilot:** listens to the music and picks the looks, for worlds where nobody runs the desk
-- [ ] **Tap tempo and bars,** so changes land on the beat
+- [x] **Ready-made looks:** a page of looks for calm parts, grooves, build-ups and drops, that know which lights are washes, beams, lasers or strobes
+- [x] **Autopilot:** listens to the music, finds its tempo and picks the looks, for worlds where nobody runs the desk
+- [ ] **Tap tempo,** for people who run the desk by hand
 - [ ] **MIDI:** put the keys and faders of the desk on a real controller
-- [ ] Truss groups, so any number of moving trusses fits on the truss console
+- [x] Truss groups, so any number of moving trusses fits on the truss console
 - [ ] Export your own rigs as prefabs
 
 ## Later

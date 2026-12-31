@@ -18,7 +18,23 @@ Leave **Autogain** on in the AudioLink panel. Without AudioLink, lights pulse at
 
 The **Sound** page of the Pro Max does the same for a whole group, while the world runs. **Runs from light to light** needs different **Phase** values on the lights, which **Spread > Movement wave** sets.
 
-**Good starting points**
+## Autopilot (beta)
+
+Press **AUTOPILOT** on the **Show** page, and the desk runs the show.
+
+| | |
+|---|---|
+| **Tempo** | Found in about 5 to 20 seconds, and shown on the desk. Movement, pixels, lasers and changes follow it |
+| **Bass hits** | All lit groups go to full |
+| **EDM** | Build-ups, drops and hard hits |
+| **BAND** | Steady looks, softer hits, no drops |
+| **ORCHESTRA** | No hits. The light swells with the volume |
+
+It finds out the kind of music by itself; the half lit key shows what it hears. Do you know the song? Press the right key before it starts. Press it again to go back to automatic.
+
+It works best when the world plays the music loud enough for AudioLink. People who are sensitive to flashing light can use **Less strobe**: bass hits become soft pulses for them.
+
+## Good starting points
 
 - Blinders and strobes: bass, amount 1
 - Beams and spots: low mids, amount 0.5

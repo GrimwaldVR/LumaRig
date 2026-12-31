@@ -9,7 +9,7 @@ namespace LumaRig.EditorTools
     public static class LumaAssets
     {
         public const string Root = "Assets/LumaRig";
-        const string Version = "0.8.5-beta.2 e", VersionFile = Root + "/Meshes/version.txt";
+        const string Version = "0.8.6 i", VersionFile = Root + "/Meshes/version.txt";
 
         /// <summary>True when the generated meshes were made by an older LumaRig.</summary>
         public static bool Outdated { get { return AssetDatabase.IsValidFolder(Root + "/Meshes") && (!File.Exists(VersionFile) || File.ReadAllText(VersionFile) != Version); } }
@@ -57,7 +57,7 @@ namespace LumaRig.EditorTools
 
         public static Material Plain(string name, Color color, float gloss, Color? glow = null)
         {
-            return Material("Standard", "Luma " + name, m => { m.color = color; m.SetFloat("_Glossiness", gloss); if (glow.HasValue) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", glow.Value); } });
+            return Material("Standard", "Luma " + name, m => { m.color = color; m.SetFloat("_Glossiness", gloss); if (glow.HasValue) { m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive; m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", glow.Value); } });
         }
 
         public static Mesh Mesh(string name, System.Func<Mesh> build, bool rebuild = false)
@@ -80,7 +80,7 @@ namespace LumaRig.EditorTools
         static void Overwrite(Mesh old, Mesh m)
         {
             string name = old.name;
-            old.Clear();
+            old.Clear(false); // with true, UVs that the new shape does not have would stay behind as garbage
             old.indexFormat = m.indexFormat;
             old.vertices = m.vertices; old.normals = m.normals; old.tangents = m.tangents; old.colors32 = m.colors32;
             for (int i = 0; i < 4; i++) { var uv = new List<Vector4>(); m.GetUVs(i, uv); if (uv.Count > 0) old.SetUVs(i, uv); }

@@ -259,7 +259,7 @@ namespace LumaRig.EditorTools
             Action<string, string, string, Action<FixtureDef>> add = (category, name, hint, make) =>
             {
                 var d = new FixtureDef { category = category, name = name, hint = hint, id = name };
-                make(d); d.Finish(); list.Add(d);
+                make(d); d.Finish(); Engraving.Mark(d); list.Add(d);
             };
 
             // ---------------- moving heads ----------------

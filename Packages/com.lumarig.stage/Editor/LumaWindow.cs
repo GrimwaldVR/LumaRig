@@ -56,6 +56,7 @@ namespace LumaRig.EditorTools
             Texture2D t;
             if (pictures.TryGetValue(name, out t) && t != null) return t;
             t = AssetDatabase.LoadAssetAtPath<Texture2D>("Packages/com.lumarig.stage/Editor/Previews/" + name + ".jpg");
+            if (t == null) t = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/LumaRig Scenes/Previews/" + name + ".jpg"); // scenes of your own
             pictures[name] = t;
             return t;
         }
@@ -301,6 +302,15 @@ namespace LumaRig.EditorTools
         void Setup()
         {
             if (LumaAssets.Outdated) Step(false, "New models available", "Rebuilds the models, updates this scene and deletes old models nobody uses. Settings are kept.", "Update models", () => LumaSpawner.UpgradeScene());
+            var glow = FindObjectOfType<LumaGlow>();
+            Step(glow != null, "Stage glow (test)", glow != null ? "Trusses take the color of the lamps around them." : "Optional. Trusses take the color of the lamps around them, live and without real lights.", "Make trusses glow", () => GlowSetup.Add());
+            if (glow != null && GUILayout.Button("Take the stage glow away", EditorStyles.miniButton)) { GlowSetup.Remove(); GUIUtility.ExitGUI(); }
+#if LUMARIG_LIGHT_VOLUMES
+            string volume = VolumeSetup.Problem(); bool hasVolume = VolumeSetup.Find() != null;
+            Step(volume == null, "Light Volumes (test)", volume ?? "Avatars and materials with light volumes take the light of the show. How strong: Intensity on '" + VolumeSetup.Name + "'.", "Light up avatars", VolumeSetup.Add);
+            if (hasVolume && glow != null && !VolumeSetup.Automatic(VolumeSetup.Find(), glow) && GUILayout.Button("Fit the light volume to the room again", EditorStyles.miniButton)) VolumeSetup.Fit();
+            if (hasVolume && GUILayout.Button("Take the light volume away", EditorStyles.miniButton)) { VolumeSetup.Remove(); GUIUtility.ExitGUI(); }
+#endif
             var suns = LumaSpawner.Suns(); bool own = LumaSpawner.DepthLight() != null;
             Step(own, "Depth light", own ? "Invisible, and lets beams stop at walls and light up avatars. Keep it in the scene." : suns.Count > 0 ? "Beams need one to stop at walls and avatars. '" + suns[0].name + "' does that job now, but its shadows cost far more than this invisible light." : "Beams need it to stop at walls and light up avatars.", "Generate depth light", LumaSpawner.AddDepthLight);
             if (own && suns.Count > 0) Step(false, "Sun shadows", "'" + suns[0].name + "' casts shadows, so every light and truss is drawn once more. A dark venue does not need them.", "Turn its shadows off", () => { foreach (var l in LumaSpawner.Suns()) { Undo.RecordObject(l, "Turn off sun shadows"); l.shadows = LightShadows.None; EditorUtility.SetDirty(l); } });
@@ -311,6 +321,7 @@ namespace LumaRig.EditorTools
             LightBlocking.Auto = EditorGUILayout.ToggleLeft("Measure added and moved fixtures automatically", LightBlocking.Auto);
             if (DemoBuilder.ArenaIsOld) Step(false, "Arena demo", "Brings it up to date: nine lasers, sixteen groups with the big desk, and number plates that match the groups. Only what is missing is added, and your own objects stay.", "Update this arena", DemoBuilder.UpdateArena);
             else if (DemoBuilder.ArenaPodsStill) Step(false, "Moving pods", "The three round trusses above the band hang on cables and move with their lights. A truss console next to the lighting desk controls them. Everything else stays as it is.", "Make the pods move", DemoBuilder.MovePods);
+            if (DemoBuilder.ShowcaseIsOld) Step(false, "Light showcase", "There are lights without a booth. This builds all booths again. Your world settings and everything outside the showcase stay, changes you made inside it are lost.", "Update this showcase", DemoBuilder.UpdateShowcase);
             RoomStep();
             var desk = FindObjectOfType<LumaConsole>();
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
@@ -337,8 +348,8 @@ namespace LumaRig.EditorTools
             if (FindObjectOfType<LumaMover>() != null)
             {
                 var trussDesk = FindObjectOfType<LumaTrussDesk>();
-                if (trussDesk != null && !ConsoleBuilder.Connected(trussDesk)) Step(false, "Truss console", "A moving truss was added, removed or moved to another place.", "Connect", () => ConsoleBuilder.Build(trussDesk));
-                else Step(trussDesk != null, "Truss console", trussDesk != null ? "Moves up to eight trusses that hang on cables." : "A console of its own for the trusses on cables: shapes, height, lean and speed. Without it they move by themselves.", "Add", () => { if (!DemoBuilder.AddArenaTrussDesk()) Selection.activeGameObject = LumaSpawner.TrussDesk(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity).gameObject; });
+                if (trussDesk != null && !ConsoleBuilder.Connected(trussDesk)) Step(false, "Truss console", "A moving truss was added, removed, moved to another place or put in another group.", "Connect", () => ConsoleBuilder.Build(trussDesk));
+                else Step(trussDesk != null, "Truss console", trussDesk != null ? "Moves the trusses that hang on cables, in up to eight groups. Select a truss to choose its group." : "A console of its own for the trusses on cables: shapes, height, lean and speed. Without it they move by themselves.", "Add", () => { if (!DemoBuilder.AddArenaTrussDesk()) Selection.activeGameObject = LumaSpawner.TrussDesk(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity).gameObject; });
             }
             Step(FindObjectOfType<LumaPanel>() != null, "Settings panel", "Lets every visitor set brightness, quality and bloom for themselves.", "Add", () => Selection.activeGameObject = LumaSpawner.Panel(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity).gameObject);
             var video = FindObjectOfType<LumaVideo>();

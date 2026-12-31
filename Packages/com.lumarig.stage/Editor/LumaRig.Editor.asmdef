@@ -8,7 +8,9 @@
         "VRC.Udon",
         "Unity.TextMeshPro",
         "Unity.Postprocessing.Runtime",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "red.sim.LightVolumesUdon",
+        "red.sim.LightVolumesEditor"
     ],
     "includePlatforms": [
         "Editor"
@@ -19,6 +21,12 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "red.sim.lightvolumes",
+            "expression": "3.0.0",
+            "define": "LUMARIG_LIGHT_VOLUMES"
+        }
+    ],
     "noEngineReferences": false
 }

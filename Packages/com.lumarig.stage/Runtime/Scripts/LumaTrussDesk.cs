@@ -22,8 +22,10 @@ public class LumaTrussDesk : UdonSharpBehaviour
     [Tooltip("Only the instance owner and the names below.")] public bool restricted = false;
     [Tooltip("VRChat display names.")] public string[] operators = new string[0];
 
-    [Tooltip("The trusses it moves, from left to right. Filled in by Tools > LumaRig > Setup.")] public LumaMover[] trusses = new LumaMover[0];
-    [HideInInspector] public int[] rows; // which row each truss hangs in, 0 = the nearest. Trusses behind each other are drawn apart
+    [Tooltip("One truss of every group: the others of the group follow it. Filled in by Tools > LumaRig > Setup.")] public LumaMover[] trusses = new LumaMover[0];
+    [HideInInspector] public LumaMover[] all; // every truss it moves
+    [HideInInspector] public int[] groups;    // the group each of them belongs to, 0 to 7
+    [HideInInspector] public int[] rows;      // which row each of them hangs in, 0 = the nearest. Trusses behind each other are drawn apart
     [HideInInspector] public Text statusText;
     [HideInInspector] public Text detailText;
 
@@ -55,10 +57,13 @@ public class LumaTrussDesk : UdonSharpBehaviour
     private int held = -1; // fader in the hand of this player
     private float heldValue;
 
-    private Vector4[] screen = new Vector4[Most * 3];
-    private Vector4[] views = new Vector4[Most]; // a list of its own: Unity never lets a shader list grow, not even after an older LumaRig in another world
+    private Vector4[] screen = new Vector4[Most * 3]; // 0-7 where a group is, 8-15 where it goes
+    public const int Drawn = 32; // trusses on the screen. More than that still move
+    private Vector4[] parts = new Vector4[Drawn], kinds = new Vector4[Drawn], views = new Vector4[Drawn]; // lists of their own: Unity never lets a shader list grow, not even after an older LumaRig in another world
     private float floorY, scaleY;
-    private int idTruss, idView, idDesk, idFader, idPreset, idPress;
+    private float[] signs; // -1 tilts against the first truss of its group
+    private int drawn;
+    private int idTruss, idPart, idKind, idView, idParts, idDesk, idFader, idPreset, idPress;
 
     private string[] presets = new string[PresetSlots]; // this player's own
     private int activePreset = -1;
@@ -73,19 +78,35 @@ public class LumaTrussDesk : UdonSharpBehaviour
         if (ready) return;
         ready = true;
         idTruss = VRCShader.PropertyToID("_UdonLRTruss");
-        idView = VRCShader.PropertyToID("_UdonLRTrussView");
+        idPart = VRCShader.PropertyToID("_UdonLRTrussPart");
+        idKind = VRCShader.PropertyToID("_UdonLRTrussKind");
+        idView = VRCShader.PropertyToID("_UdonLRTrussSpot");
+        idParts = VRCShader.PropertyToID("_UdonLRTrussParts");
         idDesk = VRCShader.PropertyToID("_UdonLRTrussDesk");
         idFader = VRCShader.PropertyToID("_UdonLRTrussFader");
         idPreset = VRCShader.PropertyToID("_UdonLRTrussPreset");
         idPress = VRCShader.PropertyToID("_UdonLRPress");
         count = Mathf.Min(trusses.Length, Most);
+        if (all == null || all.Length == 0 || groups == null || groups.Length != all.Length)
+        {
+            // a console from before there were groups
+            all = trusses; groups = new int[all.Length];
+            for (int i = 0; i < groups.Length; i++) groups[i] = i;
+        }
+        signs = new float[all.Length];
+        for (int i = 0; i < all.Length; i++)
+        {
+            signs[i] = 1;
+            if (all[i] == null || groups[i] >= count || trusses[groups[i]] == null) continue;
+            if (all[i].mirror != trusses[groups[i]].mirror) signs[i] = -1;
+            all[i].Take();
+        }
         Clock();
         bool loops = count > 0;
         for (int i = 0; i < count; i++)
         {
             busy[i] = true;
-            if (trusses[i] == null) { loops = false; continue; }
-            trusses[i].Take();
+            if (trusses[i] == null) continue; // a number nobody uses
             int show = (int)trusses[i].show;
             if (show != Loops) loops = false;
             if (received) continue;
@@ -167,7 +188,7 @@ public class LumaTrussDesk : UdonSharpBehaviour
             }
             if (there && mode[i] == Stands && p == pose[i] && placed[i]) busy[i] = false;
             pose[i] = p; placed[i] = true;
-            trusses[i].Place(p);
+            for (int k = 0; k < all.Length; k++) if (groups[k] == i && all[k] != null) all[k].Place(new Vector3(p.x, p.y, p.z * signs[k]));
         }
         if (any) Show();
     }
@@ -333,7 +354,7 @@ public class LumaTrussDesk : UdonSharpBehaviour
         Vector3 sum = Vector3.zero; int n = 0;
         for (int i = 0; i < count; i++)
         {
-            if (selected >= 0 && selected != i) continue;
+            if (trusses[i] == null || (selected >= 0 && selected != i)) continue;
             if (mode[i] == Stands) sum += goal[i]; else sum += pose[i]; // where it goes, or where it is while it moves by itself
             n++;
         }
@@ -445,40 +466,47 @@ public class LumaTrussDesk : UdonSharpBehaviour
     private void Plan()
     {
         Vector3 right = transform.right;
-        float left = 1e6f, far = -1e6f, low = 1e6f, high = -1e6f;
-        for (int i = 0; i < count; i++)
+        float left = 1e6f, far = -1e6f, low = 1e6f, high = -1e6f, ring = 0;
+        drawn = Mathf.Min(all.Length, Drawn);
+        int lines = 1;
+        bool split = rows != null && rows.Length == all.Length;
+        for (int i = 0; i < drawn; i++)
         {
-            if (trusses[i] == null) continue;
-            Vector3 home = trusses[i].Home(); float x = Vector3.Dot(home, right), half = trusses[i].half;
+            if (all[i] == null) continue;
+            Vector3 home = all[i].Home(); float x = Vector3.Dot(home, right), half = all[i].half;
             left = Mathf.Min(left, x - half); far = Mathf.Max(far, x + half);
-            low = Mathf.Min(low, home.y - trusses[i].down); high = Mathf.Max(high, home.y + trusses[i].up);
+            low = Mathf.Min(low, home.y - all[i].down); high = Mathf.Max(high, home.y + all[i].up);
+            if (all[i].round) ring = Mathf.Max(ring, half * 0.3f);
+            if (split) lines = Mathf.Max(lines, rows[i] + 1);
         }
         if (left > far) return;
         // one row fills the screen. More rows get a view each, the nearest at the bottom left
-        int lines = 1;
-        if (rows != null && rows.Length >= count && count > 0) lines = rows[count - 1] + 1;
         int across = 1, up = 1;
-        if (lines > 1) across = 2;
-        if (lines > 2) { up = 2; across = (lines + 1) / 2; }
+        while (across * up < lines) { if (across <= up) across++; else up++; }
         floorY = low - 3.4f;
-        float top = high + 1.2f, wide = 2.9f / across, tall = 1.6f / up;
-        float spare = 0.15f;
-        if (lines > 1)
-        {
-            // room for the numbers above the highest place, whatever the scale
-            spare = 0.19f; top = high; if (up > 1) floorY = low - 1.4f;
-            for (int i = 0; i < count; i++) if (trusses[i] != null && trusses[i].round) top = Mathf.Max(top, high + trusses[i].half * 0.3f);
-        }
+        float top = high + 1.2f, wide = 2.9f / across, tall = 1.6f / up, spare = 0.15f;
+        // room for the numbers above the highest place, whatever the scale
+        if (lines > 1) { spare = 0.19f; top = high + ring; if (up > 1) floorY = low - 1.4f; }
         scaleY = Mathf.Min((tall - spare) / Mathf.Max(top - floorY, 1), wide * (lines > 1 ? 0.9f : 1) / Mathf.Max(far - left, 1));
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < drawn; i++)
         {
-            if (trusses[i] == null) continue;
-            Vector3 home = trusses[i].Home(); float round = 0;
-            if (trusses[i].round) round = 1;
-            screen[i] = new Vector4((Vector3.Dot(home, right) - (left + far) / 2) * scaleY, 0, 0, 0);
-            if (lines > 1) views[i] = new Vector4(((rows[i] % across) - (across - 1) * 0.5f) * wide, (rows[i] / across) * (tall + 0.04f), wide * 0.48f, tall);
-            else views[i] = Vector4.zero;
-            screen[Most * 2 + i] = new Vector4(trusses[i].half * scaleY, (home.y - trusses[i].down - floorY) * scaleY, (home.y + trusses[i].up - floorY) * scaleY, trusses[i].group + round * 100);
+            views[i] = Vector4.zero; parts[i] = Vector4.zero; kinds[i] = new Vector4(-1, 0, 1, 99);
+            if (all[i] == null) continue;
+            Vector3 home = all[i].Home(); float round = 0;
+            if (all[i].round) round = 1;
+            int line = 0; if (lines > 1) line = rows[i];
+            parts[i] = new Vector4((Vector3.Dot(home, right) - (left + far) / 2) * scaleY, all[i].half * scaleY, (home.y - all[i].down - floorY) * scaleY, (home.y + all[i].up - floorY) * scaleY);
+            if (lines > 1) views[i] = new Vector4(((line % across) - (across - 1) * 0.5f) * wide, (line / across) * (tall + 0.04f), wide * 0.48f, tall);
+            // a group carries its number once in every view, above its middle
+            float sum = 0; int n = 0; bool first = true;
+            for (int k = 0; k < drawn; k++)
+            {
+                if (all[k] == null || groups[k] != groups[i] || (lines > 1 && rows[k] != line)) continue;
+                if (k < i) first = false;
+                sum += Vector3.Dot(all[k].Home() - home, right); n++;
+            }
+            float label = 99; if (first) label = sum / n * scaleY;
+            kinds[i] = new Vector4(groups[i], all[i].group + round * 100, signs[i], label);
         }
     }
 
@@ -489,15 +517,16 @@ public class LumaTrussDesk : UdonSharpBehaviour
         for (int i = 0; i < count; i++)
         {
             if (trusses[i] == null) continue;
-            Vector4 way = screen[Most * 2 + i]; float turn = trusses[i].lean * Mathf.Deg2Rad;
+            float turn = trusses[i].lean * Mathf.Deg2Rad;
             Vector3 p = pose[i], g = goal[i];
             if (mode[i] != Stands) g = p;
             else if (busy[i]) moves = 1;
-            screen[i] = new Vector4(screen[i].x, Mathf.Lerp(way.y, way.z, p.x), p.y * turn, p.z * turn);
-            screen[Most + i] = new Vector4(Mathf.Lerp(way.y, way.z, g.x), g.y * turn, g.z * turn, (g - p).magnitude);
+            screen[i] = new Vector4(0, p.x, p.y * turn, p.z * turn);
+            screen[Most + i] = new Vector4(g.x, g.y * turn, g.z * turn, (g - p).magnitude);
         }
         VRCShader.SetGlobalVectorArray(idTruss, screen);
-        VRCShader.SetGlobalVectorArray(idView, views);
+        VRCShader.SetGlobalVectorArray(idPart, parts); VRCShader.SetGlobalVectorArray(idKind, kinds); VRCShader.SetGlobalVectorArray(idView, views);
+        VRCShader.SetGlobalFloat(idParts, drawn);
         VRCShader.SetGlobalVector(idDesk, new Vector4(count, selected, shape, moves));
         VRCShader.SetGlobalVector(idFader, new Vector4(GetFader(30), GetFader(31), GetFader(32), GetFader(33)));
         int filled = 0, bit = 1;
@@ -527,6 +556,6 @@ public class LumaTrussDesk : UdonSharpBehaviour
             else if (shape == 6) text = "AUTO";
             statusText.text = text;
         }
-        if (detailText != null) detailText.text = "Faders move: " + (selected < 0 ? "all trusses" : "truss " + (selected + 1));
+        if (detailText != null) detailText.text = "Faders move: " + (selected < 0 ? "all groups" : "group " + (selected + 1));
     }
 }

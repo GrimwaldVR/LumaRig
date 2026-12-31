@@ -23,8 +23,11 @@ Shader "LumaRig/Console"
         float4 _UdonLRPreset;    // presets of this player: which are filled (one bit each), the one in use + 1, waiting for a number to save to
 
         // the truss console, see LumaTrussDesk.cs. Sizes in half heights of its screen, measured from the stage up
-        float4 _UdonLRTruss[24];   // 0-7 where it is: across, height, lean, tilt. 8-15 where it goes: height, lean, tilt, how far that is. 16-23: half width, lowest, highest, group + 100 when round
-        float4 _UdonLRTrussView[8]; // the part of the screen its row is drawn in: middle, stage, half width, height. 0 = the whole screen
+        float4 _UdonLRTruss[24];   // 0-7 where a group is: unused, height 0 to 1, lean, tilt. 8-15 where it goes: height, lean, tilt, how far that is
+        float4 _UdonLRTrussPart[32]; // every truss: across, half width, lowest, highest place
+        float4 _UdonLRTrussKind[32]; // its group on this console, its lights + 100 when round, 1 or -1 when it tilts the other way, how far beside it the number of its group stands (99 = no number)
+        float _UdonLRTrussParts;     // how many
+        float4 _UdonLRTrussSpot[32]; // the part of the screen its row is drawn in: middle, stage, half width, height. 0 = the whole screen
         float4 _UdonLRTrussDesk;   // number of trusses, the one on the faders (-1 all), shape, on their way
         float4 _UdonLRTrussFader;  // height, lean, tilt, speed
         float4 _UdonLRTrussPreset; // like _UdonLRPreset
@@ -36,6 +39,10 @@ Shader "LumaRig/Console"
         float4 _UdonLRCall; // signal from a performer: colour (sRGB), 0 none, 1 noticed, 2 new
         // A bit more than once a second, and slow and soft for players who asked for less strobe.
         float CallNow() { return _UdonLRCall.w < 1.5 ? 0.45 : _UdonLRLocal.x > 0.5 ? 0.55 + 0.35 * sin(_Time.y * 2) : lerp(0.12, 1, smoothstep(-0.25, 0.25, sin(_Time.y * 8))); }
+
+        float4 _UdonLRShow; // the Show page: color scheme (-1 = the look's own), 1 while the autopilot flies, its mood, 1 while this player has the model open
+        float4 _UdonLRMusic; // kind of music the autopilot hears, the one picked by hand (0 = by itself): 1 EDM, 2 band, 3 orchestra. z: speed + 1, w: heads float
+        float4 _UdonLRPad; // aim pad of the picked group: across, up (0 to 1), 1 = one spot
 
         struct appdata
         {
@@ -93,6 +100,15 @@ Shader "LumaRig/Console"
             if (action == 35) return _UdonLRPicked.y;
             if (action == 36) return LRActive() ? _UdonLRPicked.z : 0;
             if (action == 37) return _UdonLRUser[2].w; // less glare, on the settings panel
+            if (action == 41) return abs(_UdonLRPad.z - value) < 0.5;
+            if (action == 42) return LRActive() && _UdonLRPad.z < 0.5 && distance(_UdonLRPad.xy, 0.5) < 0.004;
+            if (action == 43) return _UdonLRShow.y;
+            if (action == 44) return LRActive() && abs(_UdonLRShow.x - value) < 0.5;
+            if (action == 45) return 0;
+            if (action == 49) return LRActive() ? _UdonLRMusic.w : 0;
+            if (action == 48) return LRActive() && abs(_UdonLRMusic.z - 1 - value) < 0.5;
+            if (action == 47) return !LRActive() ? 0 : _UdonLRMusic.y > 0.5 ? abs(_UdonLRMusic.y - value) < 0.5 : abs(_UdonLRMusic.x - value) < 0.5 ? 0.45 : 0; // half lit: heard by itself
+            if (action == 46) return _UdonLRShow.w;
             if (action == 38) return abs(_UdonLRBackstage.x - value) < 0.5;
             if (action == 39) return abs((_UdonLRBackstageColor.y > 0.5 ? _UdonLRBackstageColor.x : -1) - value) < 0.5;
             if (action == 40) return abs(_UdonLRBackstage.y - 1 - value) < 0.5;
@@ -234,25 +250,29 @@ Shader "LumaRig/Console"
                 float2 whole = float2((uv.x - 0.5) * 2 * aspect, uv.y * 2 - 0.3); px *= 2; // 0 is the stage
                 float2 p = whole; float line_ = 0;
                 float3 c = float3(0.004, 0.006, 0.011) + float3(0.008, 0.01, 0.026) * uv.y, amber = float3(1, 0.5, 0.06), steel = float3(0.2, 0.24, 0.3);
-                bool runs = _UdonLRTrussDesk.x > 0.5; int count = runs ? (int)round(_UdonLRTrussDesk.x) : 3; float chosen = runs ? _UdonLRTrussDesk.y : -1;
+                bool runs = _UdonLRTrussDesk.x > 0.5; int count = runs ? min((int)round(_UdonLRTrussParts), 32) : 3; float chosen = runs ? _UdonLRTrussDesk.y : -1;
                 c += float3(0.02, 0.09, 0.13) * step(p.y, 0) * Line(frac(p.x / (1 - p.y * 1.6) * 4) - 0.5, 0.01, 0.04) + float3(0.05, 0.5, 0.75) * 0.6 * Line(p.y, 0.003, px);
                 [loop] for (int i = 0; i < count; i++)
                 {
                     // without a running world: three rings as an example
-                    float4 now = runs ? _UdonLRTruss[i] : float4((i - 1) * 0.82, 0.85 + 0.22 * sin(LRTime() * 0.5 - i), 0.1, 0.18 * cos(LRTime() * 0.5 - i));
-                    float4 goal = runs ? _UdonLRTruss[i + 8] : 0, info = runs ? _UdonLRTruss[i + 16] : float4(0.3, 0.55, 1.15, 100);
-                    float around = info.w > 50, wide = info.x; int group = (int)round(info.w - around * 100);
-                    bool mine = chosen < -0.5 || abs(chosen - i) < 0.5;
-                    float4 view = runs ? _UdonLRTrussView[i] : 0; p = whole - view.xy;
+                    float4 part = runs ? _UdonLRTrussPart[i] : float4((i - 1) * 0.82, 0.3, 0.55, 1.15), kind = runs ? _UdonLRTrussKind[i] : float4(i, 100, 1, 0);
+                    int desk = (int)round(kind.x); if (desk < 0) continue;
+                    float4 now = runs ? _UdonLRTruss[desk] : float4(0, 0.5 + 0.37 * sin(LRTime() * 0.5 - i), 0.1, 0.18 * cos(LRTime() * 0.5 - i));
+                    float4 goal = runs ? _UdonLRTruss[desk + 8] : 0;
+                    now = float4(part.x, lerp(part.z, part.w, now.y), now.z, now.w * kind.z); goal = float4(lerp(part.z, part.w, goal.x), goal.y, goal.z * kind.z, goal.w);
+                    float around = kind.y > 50, wide = part.y; int group = (int)round(kind.y - around * 100);
+                    bool mine = chosen < -0.5 || abs(chosen - desk) < 0.5;
+                    float4 view = runs ? _UdonLRTrussSpot[i] : 0; p = whole - view.xy;
                     if (view.w > 0)
                     {
                         if (abs(p.x) > view.z || p.y < -0.01 || p.y > view.w) continue;
                         line_ = max(line_, Line(p.y, 0.003, px)); // the stage of this row
                     }
+                    if (kind.w < 50) c += (mine ? amber : steel * 2) * Digit(desk + 1, (p - float2(now.x + kind.w, now.y + 0.105 + max(kind.w * sin(now.w), 0) + around * (0.03 + wide * 0.3))) / 0.05, px / 0.05); // number above it
                     float2 away = p - float2(now.x, 0); float near = abs(away.x) / max(wide, 0.01);
                     if (near > 1.9) continue;
                     // its way, with an end at the lowest and the highest point
-                    float way = Line(away.x, 0.0015, px) * step(info.y, p.y) * step(p.y, info.z) + step(near, 0.16) * (Line(p.y - info.y, 0.002, px) + Line(p.y - info.z, 0.002, px));
+                    float way = Line(away.x, 0.0015, px) * step(part.z, p.y) * step(p.y, part.w) + step(near, 0.16) * (Line(p.y - part.z, 0.002, px) + Line(p.y - part.w, 0.002, px));
                     c += float3(0.05, 0.5, 0.75) * 0.35 * way;
                     float2 q = TrussAt(p, float3(now.xy, now.w));
                     // cables
@@ -274,8 +294,6 @@ Shader "LumaRig/Console"
                     }
                     float body = Line(TrussLine(q, now.z, wide, around), 0.011, px);
                     c = lerp(c, mine ? amber : steel * 1.6, body);
-                    // number above it
-                    c += (mine ? amber : steel * 2) * Digit(i + 1, (p - float2(now.x, now.y + 0.105 + around * (0.03 + wide * 0.3))) / 0.05, px / 0.05);
                 }
                 c += float3(0.05, 0.5, 0.75) * 0.45 * line_;
                 return c;
@@ -370,6 +388,23 @@ Shader "LumaRig/Console"
                     return c;
                 }
                 else if (mode == 7) c = TrussScreen(uv, aspect, px);
+                else if (mode == 11) // aim pad. LumaColorPad.cs reads the same square
+                {
+                    float2 at = LRActive() ? _UdonLRPad.xy : 0.5, p = uv - at; float spot = step(0.5, _UdonLRPad.z);
+                    c = float3(0.003, 0.007, 0.014) + float3(0.004, 0.016, 0.03) * (Line(frac(uv.x * 8 + 0.5) - 0.5, 0.012, px * 8) + Line(frac(uv.y * 8 + 0.5) - 0.5, 0.012, px * 8));
+                    c += float3(0.02, 0.12, 0.2) * (Line(uv.x - 0.5, 0.002, px) + Line(uv.y - 0.5, 0.002, px));
+                    float2 e = abs(uv - 0.5) - 0.3333; float stage = max(e.x, e.y);
+                    c += spot * (float3(0.05, 0.4, 0.6) * Line(stage, 0.003, px) + float3(0.004, 0.02, 0.035) * step(stage, 0)); // the stage, the crowd is below it
+                    float3 tone = lerp(float3(0.1, 0.8, 1), float3(1, 0.5, 0.08), spot);
+                    for (int k = -2; k <= 2; k++) // five beams, as they stand to each other
+                    {
+                        float2 from = float2(0.5 + k * 0.16, 0.97), to = spot > 0.5 ? at : float2(from.x + (at.x - 0.5) * 1.2, at.y - 0.02), w = to - from, v = uv - from;
+                        float h = saturate(dot(v, w) / max(dot(w, w), 1e-4)); c += tone * 0.16 * Line(length(v - w * h), 0.004 + 0.012 * h, px) * (0.4 + 0.6 * h);
+                    }
+                    float d = length(p);
+                    c += tone * (Line(d - 0.045, 0.006, px) * 1.2 + Line(d, 0.012, px) * 1.4 + exp(-d * 18) * 0.25);
+                    return LRActive() && _UdonLRShow.w > 0.5 ? c * 0.12 + float3(0.002, 0.012, 0.018) : c; // steps back while the model rises from it
+                }
                 else if (mode == 10) return float3(0.004, 0.009, 0.016) + float3(0.02, 0.16, 0.28) * smoothstep(0.9, 1, max(abs(uv.x - 0.5) * 2.06, abs(uv.y - 0.5) * 2.2)) * 0.35; // clock
                 else if (mode == 9) // call sign on the lighting desk
                 {

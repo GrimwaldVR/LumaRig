@@ -67,6 +67,10 @@ namespace LumaRig.EditorTools
         // Console parts replace the lens data with their own: kind and three values, travel, and where a point sits on the part.
         public Vector4? tag; public Vector3 travel; public System.Func<Vector3, Vector2> local;
 
+        /// <summary>For scenery: fill this in to get pictures wrapped around round parts, in meters. By the number of the point.</summary>
+        public Dictionary<int, Vector2> wrap;
+        static float Around(float radius) { float c = radius * Mathf.PI * 2; return c < 0.7f ? c : Mathf.Max(1, Mathf.RoundToInt(c)); } // big ones close without a seam
+
         int Vert(Vector3 p, Vector3 n)
         {
             verts.Add(p); normals.Add(n);
@@ -107,7 +111,7 @@ namespace LumaRig.EditorTools
         /// <summary>Flat quad. Points run clockwise when seen from the side the normal points to.</summary>
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
         {
-            Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+            Vector3 n = Vector3.Cross((b - a) * 1000, (c - a) * 1000).normalized; // in mm: Unity calls very short vectors zero
             int i = Vert(a, n); Vert(b, n); Vert(c, n); Vert(d, n);
             Tri(i, i + 1, i + 2); Tri(i, i + 2, i + 3);
         }
@@ -215,7 +219,7 @@ namespace LumaRig.EditorTools
                     Vector3 around = (p[i, b] - p[i, a]) + (p[i + 1, b] - p[i + 1, a]);
                     seg[i, k] = Vector3.Cross(around, p[i + 1, k] - p[i, k]).normalized;
                 }
-            var keep = finish;
+            var keep = finish; float widest = 0, run = 0; foreach (var ring in rings) widest = Mathf.Max(widest, Mathf.Max(ring.x, ring.z));
             for (int i = 0; i < n - 1; i++)
             {
                 if (rings[i].finish.HasValue) finish = rings[i].finish.Value;
@@ -226,8 +230,12 @@ namespace LumaRig.EditorTools
                     Vector3 m = seg[i, k], a = m, b = m;
                     if (i > 0 && Vector3.Dot(m, seg[i - 1, k]) > 0.72f) a = (m + seg[i - 1, k]).normalized;
                     if (i < n - 2 && Vector3.Dot(m, seg[i + 1, k]) > 0.72f) b = (m + seg[i + 1, k]).normalized;
-                    Vert(p[i, k], a); Vert(p[i + 1, k], b);
+                    int at = Vert(p[i, k], a); Vert(p[i + 1, k], b);
+                    if (wrap == null) continue;
+                    if (Mathf.Abs(rings[i].y - rings[i + 1].y) < 1e-4f) for (int e = 0; e < 2; e++) { Vector3 q = p[i + e, k] - origin; wrap[at + e] = new Vector2(Vector3.Dot(q, u), Vector3.Dot(q, v)); } // a lid
+                    else { float x = Around(widest) * k / sides; wrap[at] = new Vector2(x, run); wrap[at + 1] = new Vector2(x, run + Vector3.Distance(p[i, 0], p[i + 1, 0])); }
                 }
+                run += Vector3.Distance(p[i, 0], p[i + 1, 0]);
                 for (int k = 0; k < sides; k++)
                 {
                     int q = first + k * 2;
@@ -251,9 +259,10 @@ namespace LumaRig.EditorTools
         {
             sides = Sides(sides, 4);
             int n = path.Count, first = verts.Count, rows = closed ? n + 1 : n;
-            Vector3 u = Vector3.zero;
+            Vector3 u = Vector3.zero; float run = 0;
             for (int i = 0; i < rows; i++)
             {
+                if (i > 0) run += Vector3.Distance(path[i % n], path[i - 1]);
                 Vector3 prev = closed ? path[(i + n - 1) % n] : path[Mathf.Max(i - 1, 0)], next = closed ? path[(i + 1) % n] : path[Mathf.Min(i + 1, n - 1)], dir = (next - prev).normalized, v;
                 if (i == 0) Basis(dir, out u, out v);
                 u = (u - dir * Vector3.Dot(u, dir)).normalized; // carry the frame along so the tube never twists
@@ -261,7 +270,7 @@ namespace LumaRig.EditorTools
                 for (int k = 0; k <= sides; k++)
                 {
                     float t = k * Mathf.PI * 2 / sides; Vector3 r = u * Mathf.Cos(t) + v * Mathf.Sin(t);
-                    Vert(path[i % n] + r * radius, r);
+                    int at = Vert(path[i % n] + r * radius, r); if (wrap != null) wrap[at] = new Vector2(Around(radius) * k / sides, run);
                 }
             }
             for (int i = 0; i < rows - 1; i++)

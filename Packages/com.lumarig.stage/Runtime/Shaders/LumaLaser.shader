@@ -49,7 +49,7 @@ Shader "LumaRig/Laser"
             // Direction (and aperture offset) of beam t for a pattern. Rest direction is -Y.
             float3 Pattern(int mode, float t, float num, float spread, float count, inout float3 src)
             {
-                float time = LRTime() * LRTuneA().z, spin = LRP(_LRFx).y * time * LR_TAU;
+                float time = LRSongTime() * LRTuneA().z, spin = LRP(_LRFx).y * time * LR_TAU;
                 float a = (t * 2 - 1) * spread, z = 0;
                 if (mode == 1 || mode == 9) { float p = t * LR_TAU + spin; return float3(sin(spread) * cos(p), -cos(spread), sin(spread) * sin(p)); } // tunnel
                 if (mode == 2 || mode == 10) z = sin(t * LR_TAU * 1.5 + time * 2) * 0.25 * spread;                      // wave

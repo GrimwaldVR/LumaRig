@@ -12,7 +12,11 @@ namespace LumaRig.EditorTools
     public static partial class DemoBuilder
     {
         public class Venue { public string name, text; public System.Action make; public Vector3 spawn; }
-        public static readonly Venue[] Venues =
+        /// <summary>The demos, and scenes of your own if a script adds them.</summary>
+        public static readonly Venue[] Venues = Everything();
+        static partial void AddScenes(List<Venue> list);
+        static Venue[] Everything() { var list = new List<Venue>(Demos()); AddScenes(list); return list.ToArray(); }
+        static Venue[] Demos() { return new[]
         {
             new Venue { name = "Festival", make = Stage, spawn = new Vector3(0, 0.1f, -13), text = "Outdoor-style main stage with roof, towers and a crowd area. Shows most fixture types at once." },
             new Venue { name = "Club", make = Club, spawn = new Vector3(0, 0.1f, -7.6f), text = "Ring over the dance floor, angled trusses around it, light lines in the ceiling. Side lights take their color from the screen." },
@@ -20,7 +24,7 @@ namespace LumaRig.EditorTools
             new Venue { name = "Arena", make = Arena, spawn = new Vector3(0, 0.1f, -20.5f), text = "Three arches, pods, a video wall and a runway to a second stage. Follow spots track whoever performs." },
             new Venue { name = "Theater", make = Theatre, spawn = new Vector3(0, 0.1f, -9.6f), text = "Small stage where faces matter: warm and cool front light, back light, side light and a colored backdrop." },
             new Venue { name = "Light showcase", make = Showcase, spawn = new Vector3(70, 0.1f, -5), text = "Every fixture in its own booth, with its name and keys to try its brightness and color." }
-        };
+        }; }
 
         public static void Build(Venue v, bool newScene)
         {

@@ -13,7 +13,7 @@ namespace LumaRig.EditorTools
         static readonly Color[] LogoColors = { new Color(0.95f, 0.97f, 1), new Color(0.1f, 0.78f, 1), new Color(0.56f, 0.3f, 1), new Color(1, 0.18f, 0.56f) };
 
         /// <summary>Reads the shapes in ConsoleLettering.</summary>
-        class Cut
+        internal class Cut
         {
             readonly byte[] data; int at;
             public Cut(string text) { data = Convert.FromBase64String(text); }

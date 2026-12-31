@@ -31,9 +31,16 @@ Switch any time in Setup. Names, cues and settings stay. Desks from older versio
 
 **Only a few groups on:** press **ALL OFF**, then **On** for the ones you want. Pressing ALL OFF again brings back the ones that were on before.
 
-**FLASH** gives full light while you hold it.
+**FLASH** gives full light while you hold it. **STROBE** strobes while you hold it.
 
 ## The pages
+
+### Show
+![Show page](https://raw.githubusercontent.com/GrimwaldVR/LumaRig/main/docs/images/page-show.jpg)
+
+Ready-made looks for calm parts, grooves, build-ups and drops, colors for all of them, and the speed of everything that moves. **SMOOTH** lets the heads float instead of moving to the beat.
+
+**AUTOPILOT** picks the looks by itself. See [Music and AudioLink](Music-and-AudioLink).
 
 ### Color
 ![Color page](https://raw.githubusercontent.com/GrimwaldVR/LumaRig/main/docs/images/page-color.jpg)
@@ -48,7 +55,7 @@ One row of patterns for all lasers, and sliders for beams, width and speed. More
 ### Move
 ![Move page](https://raw.githubusercontent.com/GrimwaldVR/LumaRig/main/docs/images/page-move.jpg)
 
-How moving lights move, how fast and how far.
+How moving lights move, how fast and how far. The pad points them: **TURN** swings them together, **SPOT** aims them at one place, **3D** opens a model of your stage with a ball to aim with.
 
 ### Pixels
 ![Pixels page](https://raw.githubusercontent.com/GrimwaldVR/LumaRig/main/docs/images/page-pixels.jpg)

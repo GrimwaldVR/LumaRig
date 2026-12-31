@@ -18,14 +18,18 @@ fixture.Apply();                    // after changing any field
 
 | Action | Value |
 |---|---|
-| Cue, CueOff, AutoCue | Number of the cue, 0, seconds between cues |
+| Cue, CueOff, AutoCue | Number of the cue (100 to 123: the looks of the Show page, column by column), 0, seconds between cues |
 | Select, Toggle | Group, from 0 |
 | Color | Palette entry, -1 own, 101 video, 102 rainbow, 103 music |
 | Motion | -1 own, 0 still, 1 sweep, 2 nod, 3 circle, 4 eight, 5 ballyhoo, 6 snap, 7 spin, 8 bounce, 9 follow |
 | Pixels | 0 own, 1 chase, 2 wave, 3 sparkle, 4 center, 5 meter, 6 ripple |
 | Laser | 0 own, 1 fan, 2 tunnel, 3 wave, 4 cross, 5 burst, 6 web, 7 sheet, 8 all |
 | Blackout, AllOff, Clear, Follow | 0 |
-| Strobe | Flashes per second when it switches on |
+| Strobe | Flashes per second. Lasts until the player who called it lets go of the use button, so for a lasting strobe call `console.SetFader(11, 0.4f, true);` (1 = 20 a second) |
+| Pilot | 0, on and off |
+| Music | 1 EDM, 2 band, 3 orchestra. The same again: by itself |
+| Rate | 0 half, 1 normal, 2 double speed |
+| Smooth | 0, on and off |
 
 A desk that is **Restricted** ignores calls from players who may not use it.
 

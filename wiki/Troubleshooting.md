@@ -15,6 +15,11 @@ Turn on **Always Refresh** in the effects menu of the Scene view, or press Play.
 - AudioLink needs to hear your player. Its own panel shows whether it does.
 - Press **Level the sound** in Setup.
 
+## The autopilot does the wrong thing
+- It shows no BPM: AudioLink hears nothing, or the music has no clear beat.
+- It is too quiet or too wild for the song: press **EDM**, **BAND** or **ORCHESTRA** yourself.
+- Looks light the wrong lamps: press **Update models**, and keep one kind of light in each group.
+
 ## Follow spots are dark
 **FOLLOW** on the desk is off, or nobody is in the stage area.
 

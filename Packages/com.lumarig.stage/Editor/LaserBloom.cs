@@ -10,7 +10,7 @@ namespace LumaRig.EditorTools
     public static class LaserBloom
     {
         const float Hinge = 1.4f, Depth = -0.16f, Swing = 0.96f; const int Arms = 12;
-        static readonly Vector3 Hub = new Vector3(0, -2.05f, -0.3f);
+        public static readonly Vector3 Hub = new Vector3(0, -2.05f, -0.3f);
         static readonly F Black = new F(0.045f, 0.045f, 0.05f, 0.6f, 0.38f), Brass = new F(0.85f, 0.55f, 0.18f, 1, 0.28f), Tube = new F(0.02f, 0.02f, 0.023f, 0.2f, 0.22f);
         static Vector3 V(float x, float y, float z) { return new Vector3(x, y, z); }
 

@@ -53,6 +53,19 @@ namespace LumaRig.EditorTools
             float floor = desk.transform.position.y;
             foreach (var a in Object.FindObjectsOfType<LumaStageArea>()) floor = Mathf.Max(floor, a.transform.position.y - Mathf.Abs(a.transform.lossyScale.y) / 2);
 
+            // the square of the aim pad: the stage and half as much again around it
+            Vector3 lowest = Vector3.zero, highest = Vector3.zero; bool stage = false;
+            var marks = new List<Vector3>();
+            foreach (var a in Object.FindObjectsOfType<LumaStageArea>()) for (int i = 0; i < 4; i++) marks.Add(Corner(a, i));
+            if (marks.Count == 0) foreach (var f in fixtures) marks.Add(f.transform.position);
+            foreach (var p in marks)
+            {
+                var q = new Vector3(Vector3.Dot(p, right), 0, Vector3.Dot(p, ahead));
+                lowest = stage ? Vector3.Min(lowest, q) : q; highest = stage ? Vector3.Max(highest, q) : q; stage = true;
+            }
+            Vector3 half = Vector3.Max((highest - lowest) / 2, new Vector3(2, 0, 2)) * 1.5f, heart = (highest + lowest) / 2;
+            desk.aimMiddle = right * heart.x + ahead * heart.z + Vector3.up * (floor + 1.1f); desk.aimRight = right * half.x; desk.aimAhead = ahead * half.z;
+
             var lines = new List<KeyValuePair<Vector3, Vector3>>();
             var ways = new List<Vector3>(); // both ends of the way of moving trusses, so they never leave the screen
             foreach (var t in Object.FindObjectsOfType<LumaTruss>())
@@ -73,6 +86,15 @@ namespace LumaRig.EditorTools
             foreach (var a in Object.FindObjectsOfType<LumaStageArea>()) for (int i = 0; i < 4; i++) points.Add(Corner(a, i));
 
             points.AddRange(ways);
+            // the model above the desk shows the same: everything that hangs, stands or shows video, and a meter around it
+            {
+                Vector3 a = Vector3.one * 1e9f, b = -a; var all = new List<Vector3>(points); all.AddRange(marks);
+                var wall = Wall(); if (wall != null) { all.Add(wall.bounds.min); all.Add(wall.bounds.max); }
+                foreach (var p in all) { var q = new Vector3(Vector3.Dot(p, right), p.y, Vector3.Dot(p, ahead)); a = Vector3.Min(a, q); b = Vector3.Max(b, q); }
+                Undo.RecordObject(desk, "Stage model");
+                desk.modelFocus = right * ((a.x + b.x) / 2) + ahead * ((a.z + b.z) / 2) + Vector3.up * floor; desk.modelHalf = new Vector3((b.x - a.x) / 2 + 1, Mathf.Max(b.y - floor, 2) + 0.6f, (b.z - a.z) / 2 + 1);
+                desk.groupBall = new byte[0]; desk.Grow(); // the balls wait above the middle of the stage
+            }
             Vector3 middle = Vector3.zero; foreach (var p in points) middle += p / points.Count;
             float left = 1e9f, far = -1e9f, low = 1e9f, high = -1e9f, near = 1e9f, deep = -1e9f;
             foreach (var p in points)
@@ -90,6 +112,7 @@ namespace LumaRig.EditorTools
             UdonSharpEditorUtility.CopyProxyToUdon(desk); EditorUtility.SetDirty(desk);
 
             var m = new MeshKit();
+            foreach (var side in new[] { Vector3.left, Vector3.right, Vector3.forward, Vector3.back, Vector3.down }) Square(m, new Vector4(19, 0, 0, 0), side, Vector4.zero, Vector4.zero); // first, so it is behind everything
             var deck = new Color(0.03f, 0.13f, 0.19f);
             // floor grid, one line every two meters or more
             float every = Mathf.Max(2, Mathf.Ceil((far - left) / 16));
@@ -104,6 +127,14 @@ namespace LumaRig.EditorTools
             Video(m, right);
             foreach (var l in lines) Line(m, l.Key, l.Value, 0.008f, Steel);
             for (int i = -1; i < 16; i++) Square(m, new Vector4(12, i, 0, 0), Vector4.zero, Vector4.zero, Vector4.zero); // people the lights follow
+            // only in the model: its frame, the ball, the line below it and where that meets the floor
+            for (int i = 0; i < 4; i++)
+            {
+                float x = i == 0 || i == 3 ? -1 : 1, z = i < 2 ? -1 : 1, x2 = i < 2 ? 1 : -1, z2 = i == 0 || i == 3 ? -1 : 1; var frame = new Color(0.04f, 0.16f, 0.23f);
+                Line(m, new Vector3(x, 0, z), new Vector3(x2, 0, z2), 0, frame * 1.6f, 17); Line(m, new Vector3(x, 1, z), new Vector3(x2, 1, z2), 0, frame * 0.5f, 17); Line(m, new Vector3(x, 0, z), new Vector3(x, 1, z), 0, frame * 0.7f, 17);
+            }
+            for (int i = 0; i < 4; i++) Square(m, new Vector4(18, i, 0, 0), Vector4.zero, Vector4.zero, Vector4.zero); // the light it is made of
+            for (int k = 16; k >= 14; k--) Square(m, new Vector4(k, 0, 0, 0), Vector4.zero, Vector4.zero, Vector4.zero);
 
             // the name depends on the content, so scenes never share a drawing
             uint mark = 2166136261;
@@ -113,7 +144,7 @@ namespace LumaRig.EditorTools
             GameObject go = child != null ? child.gameObject : null;
             if (go == null) { go = new GameObject("Scenery", typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(desk.stageScreen, false); }
             go.GetComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh(name, () => m.ToMesh(name, new Bounds(Vector3.zero, Vector3.one * 2)), true);
-            Plain(go.GetComponent<MeshRenderer>());
+            Plain(go.GetComponent<MeshRenderer>()); go.GetComponent<MeshRenderer>().sortingOrder = 1; // the backdrop of the model comes first, then trusses, then lights
         }
 
         static readonly Color Steel = new Color(0.055f, 0.06f, 0.075f);
@@ -128,19 +159,25 @@ namespace LumaRig.EditorTools
             var go = child != null ? child.gameObject : null;
             if (go == null) { go = new GameObject(Part, typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(t.transform, false); }
             go.GetComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh(name, () => m.ToMesh(name, new Bounds(Vector3.zero, Vector3.one * 120)));
-            Plain(go.GetComponent<MeshRenderer>());
+            Plain(go.GetComponent<MeshRenderer>()); go.GetComponent<MeshRenderer>().sortingOrder = 2;
         }
 
         static Vector3 At(Vector3 middle, Vector3 right, Vector3 ahead, float x, float y, float z) { Vector3 p = middle + right * x + ahead * z; p.y = y; return p; }
 
         static Vector3 Corner(LumaStageArea a, int i) { return a.transform.TransformPoint(new Vector3(i == 0 || i == 3 ? -0.5f : 0.5f, -0.5f, i < 2 ? -0.5f : 0.5f)); }
 
-        /// <summary>The LED wall, or the screen the lights take their colors from.</summary>
+        /// <summary>The largest LED wall, or the screen the lights take their colors from.</summary>
+        static Renderer Wall()
+        {
+            var video = Object.FindObjectOfType<LumaVideo>(); if (video != null && video.screen != null) return video.screen;
+            Renderer wall = null; foreach (var r in Object.FindObjectsOfType<MeshRenderer>()) if (r.sharedMaterial != null && r.sharedMaterial.shader != null && r.sharedMaterial.shader.name == "LumaRig/Video Wall" && (wall == null || r.bounds.size.sqrMagnitude > wall.bounds.size.sqrMagnitude)) wall = r;
+            return wall;
+        }
+
+        /// <summary>That wall as a picture.</summary>
         static void Video(MeshKit m, Vector3 right)
         {
-            var video = Object.FindObjectOfType<LumaVideo>();
-            Renderer wall = video != null ? video.screen : null;
-            if (wall == null) foreach (var r in Object.FindObjectsOfType<MeshRenderer>()) if (r.sharedMaterial != null && r.sharedMaterial.shader != null && r.sharedMaterial.shader.name == "LumaRig/Video Wall") { wall = r; break; }
+            var video = Object.FindObjectOfType<LumaVideo>(); var wall = Wall();
             Vector3 c, half; float up;
             if (wall != null) { c = wall.bounds.center; Vector3 e = wall.bounds.extents; up = e.y; half = right * (Mathf.Abs(right.x) * e.x + Mathf.Abs(right.z) * e.z); }
             else if (video != null) { c = video.transform.position; Vector3 s = video.transform.lossyScale; up = Mathf.Abs(s.y) / 2; half = right * Mathf.Abs(s.x) / 2; }
@@ -171,9 +208,10 @@ namespace LumaRig.EditorTools
                     Square(m, new Vector4(0, -2, at, show), b, c, p);
                     Square(m, new Vector4(2, -2, at, show), b, c, p);
                 }
-                else if (d.kind == LightKind.Laser) for (int k = 0; k < 7; k++) Square(m, new Vector4(0, k / 3f - 1, k / 6f, 1), b, c, p);
+                else if (d.kind == LightKind.Laser && !d.bloom) for (int k = 0; k < 7; k++) Square(m, new Vector4(0, k / 3f - 1, k / 6f, 1), b, c, p);
                 Square(m, new Vector4(1, -2, at, show), b, c, p);
             }
+            if (d.bloom) for (int arm = 0; arm < 12; arm++) for (int n = 0; n < 4; n++) Square(m, new Vector4(5, n, arm, 0), LaserBloom.Hub, Vector4.zero, Vector4.zero);
             // drawn at the desk, wherever the fixture hangs: the box is large enough that Unity never leaves it out
             return m.ToMesh(d.id + " Map", new Bounds(Vector3.zero, Vector3.one * 120));
         }
@@ -196,7 +234,7 @@ namespace LumaRig.EditorTools
             if (go == null) { go = new GameObject(Part, typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(f.transform, false); }
             go.GetComponent<MeshFilter>().sharedMesh = LumaAssets.Mesh(d.id + " Map", () => Lamps(d));
             var r = go.GetComponent<MeshRenderer>(); Plain(r);
-            r.sortingOrder = 1 + FixtureLibrary.All.IndexOf(d); // same kinds one after the other, so each kind is a single draw call
+            r.sortingOrder = 3 + FixtureLibrary.All.IndexOf(d); // same kinds one after the other, so each kind is a single draw call
             if (System.Array.IndexOf(f.renderers, r) < 0)
             {
                 f.renderers = new List<Renderer>(f.renderers) { r }.ToArray(); // from now on it gets the settings of the light

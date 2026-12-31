@@ -26,7 +26,7 @@
 
 ![LumaRig festival stage for VRChat with volumetric moving heads, lasers and blinders](docs/images/stage.jpg)
 
-> **Beta 0.8.5 is here:** a desk with a touch screen, moving trusses and three new lights. [What is new, and how to get it](CHANGELOG.md#085-beta).
+> **Beta 0.8.5 is here:** a desk with a touch screen, moving trusses and three new lights, and since beta 3 an autopilot that follows the music. [What is new](CHANGELOG.md#085-beta3) and [how to get it](CHANGELOG.md#085-beta).
 
 > **Early version.** LumaRig works in VRChat, a few parts still need testing. See [what works today](#what-works-today).
 
@@ -44,6 +44,7 @@ If it runs slowly, set the quality on the settings panel beside the desk to Medi
 - **Truss builder:** straight runs, towers, arches, circles and stage roofs. Pick a shape, set the size, and hang a whole row of lights at once. Every light and truss has a picture in the window.
 - **Moving trusses:** hang a truss on cables, and it rises, sinks and leans with its lights. [How it works](docs/TRUSSES.md).
 - **Lighting desk:** for eight or sixteen groups, with a touch screen, faders, cues, presets and live screens, synced for everyone. Its stage screen shows your own rig, live. [Everything it can do](docs/DESK.md).
+- **Autopilot:** nobody at the desk? It listens to the music, finds the beats per minute and picks looks for calm parts, build-ups and drops. [How it works](docs/DESK.md#show)
 - **Made for standing on stage:** all beams are drawn together at a smaller size, so being in the middle of the light costs far less than drawing them one by one.
 - **Performer tracking:** mark your stage, and follow spots track whoever is on it.
 - **Colors from the video:** lights follow whatever plays on the screen, each one the spot nearest to it.
@@ -70,9 +71,10 @@ If it runs slowly, set the quality on the settings panel beside the desk to Medi
 
 ![Big VRChat lighting desk with a fader wing and sixteen groups](docs/images/console-big.jpg)
 
-- **A touch screen with six pages:** Color, Lasers, Move, Pixels, Sound and Presets
+- **A touch screen with seven pages:** Show, Color, Lasers, Move, Pixels, Sound and Presets
 - **8 or 16 groups** with names you can type in VRChat. Pick several and change them together
-- **7 cues**, auto cue, blackout, all off, strobe and a flash key to hold
+- **24 ready-made looks** and an autopilot that knows the tempo
+- **7 cues**, auto cue, blackout, all off, and strobe and flash keys to hold
 - **5 presets of your own:** save the whole desk and bring it back with one key
 - **Any color** from the sheet, eight color keys, a rainbow, or the colors of the video, separately for beams, rings and flash panels
 - **9 motions, 6 pixel effects and 8 laser patterns**, with sliders for speed, size and width
@@ -80,6 +82,8 @@ If it runs slowly, set the quality on the settings panel beside the desk to Medi
 - **A live plan of your stage**, which turns into a view with glowing beams when you press it
 
 ![The two views of the stage screen: plan and show](docs/images/desk-stage-views.jpg)
+
+![The Show page of the desk](docs/images/page-show.jpg)
 
 The [desk guide](docs/DESK.md) explains every key, with a numbered picture. Prefer all keys in rows? The **Classic** desk is still there.
 
@@ -129,6 +133,8 @@ The [wiki](../../wiki) takes you from there step by step. The [manual](Packages/
 | Lighting desk: keys, cues, groups, names, faders, color sheet | Works in VRChat, also in VR |
 | Desk in sync between players | Works in VRChat |
 | Touch screen desk (Pro Max), MULTI, ALL OFF, FLASH | New in 0.8.5-beta, works in Unity, needs testing in VRChat |
+| Show page, autopilot, speed keys, 3D aiming | New in 0.8.5-beta.3, work in Unity, need testing in VRChat with several people |
+| VRC Light Volumes, stage glow | New in 0.8.5-beta.3 as a test |
 | Laser Bloom, Laser Star, Duo Beam Bar | New in 0.8.5-beta, work in Unity, need testing in VRChat |
 | Save your own presets on the desk | New in 0.8.5-beta, works in Unity, needs testing in VRChat |
 | Moving trusses and truss console | New in 0.8.5-beta, works in Unity, needs testing in VRChat with several people |
@@ -143,7 +149,6 @@ The [wiki](../../wiki) takes you from there step by step. The [manual](Packages/
 
 - **Quest and mobile.** They have no depth texture, which the beams rely on.
 - **DMX.** Planned, see the [roadmap](ROADMAP.md).
-- **VRC Light Volumes.** Not linked yet. Planned.
 - **Shadows of players** inside the beams.
 
 ## Flashing lights

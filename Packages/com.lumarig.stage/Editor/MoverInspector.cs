@@ -27,7 +27,38 @@ namespace LumaRig.EditorTools
                 if (kind == 2 || desk) Field("holdSeconds", "Seconds it rests between two shapes." + (desk ? " Counts for AUTO." : ""));
                 Field("place", "Its place in the row, 0 = left, 1 = right. Decides its part in a shape, for example up or down in a V. Filled in when you hang the trusses.");
             }
+            if (desk) Group();
             serializedObject.ApplyModifiedProperties();
+        }
+
+        static readonly string[] Groups = { "Automatic", "1", "2", "3", "4", "5", "6", "7", "8" };
+        /// <summary>Which key of the truss console moves it, and with whom.</summary>
+        void Group()
+        {
+            EditorGUILayout.LabelField("Truss console", EditorStyles.boldLabel);
+            var group = serializedObject.FindProperty("deskGroup"); var mirror = serializedObject.FindProperty("mirror"); bool changed = false;
+            EditorGUI.BeginChangeCheck(); EditorGUI.showMixedValue = group.hasMultipleDifferentValues;
+            int to = EditorGUILayout.Popup("Group", group.hasMultipleDifferentValues ? -1 : group.intValue, Groups); EditorGUI.showMixedValue = false;
+            if (EditorGUI.EndChangeCheck() && to >= 0) { group.intValue = to; changed = true; }
+            var d = FindObjectOfType<LumaTrussDesk>(); string with = "";
+            if (targets.Length == 1 && d != null && d.all != null && d.groups != null && d.groups.Length == d.all.Length)
+            {
+                int mine = System.Array.IndexOf(d.all, (LumaMover)target);
+                if (mine >= 0) { with = "\nNow on key " + (d.groups[mine] + 1); string others = ""; for (int i = 0; i < d.all.Length; i++) if (i != mine && d.all[i] != null && d.groups[i] == d.groups[mine]) others += (others == "" ? "" : ", ") + d.all[i].name; with += others == "" ? ", alone." : ", together with " + others + "."; }
+            }
+            EditorGUILayout.LabelField("Trusses with the same number move together. Automatic: a number of its own, as long as there are some left." + with, EditorStyles.wordWrappedMiniLabel);
+            EditorGUI.BeginChangeCheck(); EditorGUILayout.PropertyField(mirror); if (EditorGUI.EndChangeCheck()) changed = true;
+            EditorGUILayout.LabelField("Tilts the other way than the rest of its group. Tick it on the right one of a pair, and the two move like wings.", EditorStyles.wordWrappedMiniLabel);
+            if (targets.Length > 1 && d != null && GUILayout.Button("Make them wings: mirror the right half"))
+            {
+                float middle = 0; Vector3 right = d.transform.right; foreach (LumaMover m in targets) middle += Vector3.Dot(m.transform.position, right) / targets.Length;
+                serializedObject.ApplyModifiedProperties();
+                foreach (LumaMover m in targets) { Undo.RecordObject(m, "Mirror trusses"); m.mirror = Vector3.Dot(m.transform.position, right) > middle; MoverSetup.Save(m); }
+                serializedObject.Update(); changed = true;
+            }
+            if (!changed || Application.isPlaying) return;
+            serializedObject.ApplyModifiedProperties(); foreach (LumaMover m in targets) MoverSetup.Save(m);
+            EditorApplication.delayCall += ConsoleBuilder.Regroup;
         }
 
         void Field(string name, string help)

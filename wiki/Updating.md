@@ -5,6 +5,12 @@
 
 Without step 3, new keys and fixes do not show up.
 
+## From 0.8.5-beta.2 to beta.3
+
+- **Update models** adds the Show page and the new keys. It also tells the desk what kind of light hangs in each group.
+- **STROBE** now works only while you hold it. For a strobe that stays on, use the fader.
+- Did you build the Light showcase? **Update this showcase** in Setup adds what is missing.
+
 ## From 0.8.2 to 0.8.5-beta
 
 - Your desk stays **Classic**. Choose **Pro Max** in Setup if you want the touch screen.

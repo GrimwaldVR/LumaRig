@@ -4,7 +4,7 @@ One desk runs the whole show. Everyone in the instance sees the same state, and 
 
 **Try it now:** [LumaRig - Arena Demo Stage](https://vrchat.com/home/world/wrld_16e3e928-f311-4530-872b-b3e9a7979230) in VRChat has the big desk with sixteen groups. PC only.
 
-*This page describes version 0.8.5-beta.*
+*This page describes version 0.8.5-beta.3.*
 
 ![Numbered overview of the LumaRig lighting desk Pro Max for VRChat](images/desk-numbered.jpg)
 
@@ -14,7 +14,7 @@ One desk runs the whole show. Everyone in the instance sees the same state, and 
 | 2 | **Group names** | Click a name to type a new one, such as "Blinders". Everyone sees it |
 | 3 | **Select** | Picks the group that the touch screen, Speed and Clear work on |
 | 4 | **On** | Switches a group off and on. The fader keeps its place |
-| 5 | **Page tabs** | Open one of the six pages. Which page is open is up to each person |
+| 5 | **Page tabs** | Open one of the seven pages. Which page is open is up to each person |
 | 6 | **The page** | Keys and sliders for the selected group. All pages are [explained below](#the-pages) |
 | 7 | **Show keys** | BLACKOUT, ALL OFF, STROBE, FLASH |
 | 8 | **Selection keys** | ALL GROUPS, MULTI, Clear, and Less strobe for yourself |
@@ -29,7 +29,7 @@ One desk runs the whole show. Everyone in the instance sees the same state, and 
 
 | | Pro Max | Classic |
 |---|---|---|
-| Layout | Touch screen with six pages | All keys in rows |
+| Layout | Touch screen with seven pages | All keys in rows |
 | Bigger keys, more settings | Yes | |
 | Everything at a glance | | Yes |
 | MULTI, ALL OFF, FLASH, sliders, colors for rings and second beams | Yes | |
@@ -88,6 +88,29 @@ Example, only groups 2, 5 and 7: **ALL OFF**, **MULTI**, Select 2, 5 and 7, then
 | ![Move page](images/page-move.jpg) | ![Pixels page](images/page-pixels.jpg) |
 | ![Sound page](images/page-sound.jpg) | ![Presets page](images/page-presets.jpg) |
 
+### Show
+
+![Show page](images/page-show.jpg)
+
+**Looks.** Four columns, from left to right as a song goes: calm, groove, build and drop. Each look sets brightness, color, movement and effects of every group, and knows what kind of light hangs there. Light on faces, such as follow spots, stays as it is. Changes fade; a drop comes at once.
+
+**Colors for all looks.** Pick one and every look uses it. Press it again and each look has its own colors.
+
+**Speed**
+
+| Key | |
+|---|---|
+| **HALF, NORMAL, DOUBLE** | How fast heads, pixel effects, lasers and changes are, for everyone |
+| **SMOOTH** | Heads float in their own time instead of moving to the beat. Works together with the other three |
+
+**AUTOPILOT** listens to the music and picks the looks. It needs AudioLink.
+
+- It finds the beats per minute in about 5 to 20 seconds, and the desk shows them. A full round of the heads then takes about 4 beats in a drop and 8 in a groove, and looks change on the beat.
+- Every bass hit brings the lit groups to full. In between, a wave of light runs through the rig.
+- **EDM, BAND, ORCHESTRA:** the half lit key is what it hears. Press one to choose it yourself, press it again to let it find out. A quiet opening can sound like an orchestra until the beat comes in, so choose before the song starts if you know it.
+- A look you pick by hand stays for 40 seconds.
+- **NEXT LOOK** takes another one of the same column.
+
 ### Color
 
 First pick **which part**, then its color and brightness.
@@ -130,6 +153,15 @@ The Laser Bar always keeps its parallel beams. Below the keys are sliders for th
 | Spin | Turns round and round |
 | Bounce | Moves with the music |
 | Follow | Aims at the people on stage |
+
+**The pad**
+
+| Key | |
+|---|---|
+| **TURN** | The pad swings all picked lights together, and they keep their movement |
+| **SPOT** | They all point at one place on the stage |
+| **3D** | A see-through model of your stage rises from the desk. Put the ball where the lights should point. Only you see the model |
+| **CENTER** | Back to where they point by themselves |
 
 ### Pixels
 
@@ -189,7 +221,7 @@ Press the number later to bring the look back, for everyone in the instance.
 | **Blackout** | Everything off. Press it again, move the master or start a cue to come back |
 | **ALL OFF** | Every group off. The faders stay. Press it again to bring back the groups that were on |
 | **FLASH** | Full light for the selected groups while you hold it, also during a blackout |
-| **STROBE** key | Eight flashes per second, on and off |
+| **STROBE** key | Eight flashes per second while you hold it. For a strobe that stays on, use the fader |
 | **Less strobe (me)** | Turns strobes into soft pulses in time with the desk, fewer than three a second. For yourself only |
 
 > Strobes can trigger seizures in people with photosensitive epilepsy. Warn your visitors and keep **Less strobe** easy to reach.

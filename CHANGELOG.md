@@ -2,6 +2,46 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com). Versions before the first public release were development builds.
 
+## 0.8.5-beta.3
+
+**The desk can run the show by itself.** A page of ready-made looks, and an autopilot that finds the tempo and follows the music.
+
+Press **Tools > LumaRig > Setup > Update models** in every scene with a desk, or the new keys are missing.
+
+![The Show page with looks, speed and autopilot](https://raw.githubusercontent.com/GrimwaldVR/LumaRig/main/docs/images/page-show.jpg)
+
+### Please test
+
+- The autopilot with your own music: is the tempo right, and does it catch the drops?
+- Two people with the autopilot on: do both see the same?
+- The ball in the 3D model of the stage, in VR
+- Light Volumes and the stage glow, both marked **(test)** in Setup
+
+### Added
+
+- **Show page** on the Pro Max desk: 24 looks for calm parts, grooves, build-ups and drops, and ten color schemes that go with all of them. The looks know which groups are washes, beams, lasers, strobes or pixels.
+- **Autopilot:** listens to AudioLink and picks the looks.
+  - It finds the **beats per minute**. Heads, pixel effects, lasers and strobes move to them, and looks change on the beat.
+  - **Bass hits** bring all lit groups to full, and a wave of light runs through lights that cannot move.
+  - It tells **EDM, bands and orchestras** apart: drops for the first, steady looks for the second, soft swells for the third. Three keys let you choose it yourself.
+- **Speed:** HALF, NORMAL and DOUBLE for everything that moves, and **SMOOTH** for heads that float instead of moving to the beat.
+- **Aim pad** on the Move page: swing the picked lights together, or point them all at one spot. **3D** opens a see-through model of your stage above the desk, with a ball to put where the lights should point.
+- **Truss groups:** trusses with the same number move together, so more than eight fit on the truss console. **Mirror** lets a left and a right truss tilt like two wings.
+- **Light Volumes (test):** with VRC Light Volumes 3.0 or newer, avatars and materials that support it take the light of the show.
+- **Stage glow (test):** trusses take the color of the lamps around them.
+- The **LumaRig logo is engraved** on every light.
+- **Update this showcase** in Setup adds booths for lights that came later.
+
+### Changed
+
+- **STROBE is now a key to hold,** like FLASH. For a strobe that stays on, use the strobe fader.
+- Changes between looks fade. Lights that move differently afterwards go dark in the middle, so nobody sees them jump.
+
+### Fixed
+
+- Rebuilt models no longer keep broken lightmap UVs from their old shape, which could make a light bake hang.
+- Glowing materials that LumaRig makes no longer lose their glow in new projects.
+
 ## 0.8.5-beta.2
 
 Performers can see again and get a console of their own, and fixes for several people at one desk. Everything else about the beta is in [0.8.5-beta](#085-beta) below.

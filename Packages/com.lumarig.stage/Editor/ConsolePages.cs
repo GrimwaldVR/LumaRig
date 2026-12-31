@@ -1,3 +1,5 @@
+using UdonSharpEditor;
+using UnityEditor;
 using UnityEngine;
 using F = LumaRig.EditorTools.Finish;
 
@@ -9,8 +11,9 @@ namespace LumaRig.EditorTools
     /// </summary>
     public static partial class ConsoleBuilder
     {
-        static readonly string[] PageNames = { "Color", "Lasers", "Move", "Pixels", "Sound", "Presets" };
-        static readonly Color[] PageTones = { new Color(1, 0.3f, 0.65f), Green, Cyan, Violet, Amber, Amber };
+        static readonly string[] PageNames = { "Color", "Lasers", "Move", "Pixels", "Sound", "Presets", "Show" }; // the number of a page never changes, its place among the tabs may
+        static readonly int[] PageOrder = { 6, 0, 1, 2, 3, 4, 5 };
+        static readonly Color[] PageTones = { new Color(1, 0.3f, 0.65f), Green, Cyan, Violet, Amber, Amber, Green };
         const float PageLeft = -0.09f, PageRight = 0.9f;
 
         static void TouchScreen(Job desk, string variant)
@@ -26,7 +29,7 @@ namespace LumaRig.EditorTools
 
             desk.glass = true;
             float tab = (PageRight - PageLeft) / PageNames.Length;
-            for (int i = 0; i < PageNames.Length; i++) Key(desk, PageLeft + tab * (i + 0.5f), 0.883f, tab - 0.012f, 0.084f, PageNames[i], 30, i, PageTones[i], null, "Page: " + PageNames[i]);
+            for (int k = 0; k < PageNames.Length; k++) { int i = PageOrder[k]; Key(desk, PageLeft + tab * (k + 0.5f), 0.883f, tab - 0.012f, 0.084f, PageNames[i], 30, i, PageTones[i], null, "Page: " + PageNames[i]); }
             desk.glass = false;
 
             var c = desk.console; c.pages = new GameObject[PageNames.Length];
@@ -34,7 +37,7 @@ namespace LumaRig.EditorTools
             {
                 var g = new GameObject("Page " + PageNames[i]); g.transform.SetParent(desk.root, false); c.pages[i] = g;
                 var j = new Job { console = c, root = g.transform, keys = desk.keys, glass = true }; j.labels = new Labels(g.transform);
-                if (i == 0) ColourPage(j); else if (i == 1) LaserPage(j); else if (i == 2) MovePage(j); else if (i == 3) PixelPage(j); else if (i == 4) SoundPage(j); else PresetPage(j);
+                if (i == 0) ColourPage(j); else if (i == 1) LaserPage(j); else if (i == 2) MovePage(j); else if (i == 3) PixelPage(j); else if (i == 4) SoundPage(j); else if (i == 5) PresetPage(j); else ShowPage(j);
                 desk.keys = j.keys;
                 var view = new GameObject("Keys"); view.transform.SetParent(g.transform, false);
                 string name = "Console Page " + PageNames[i] + variant;
@@ -86,9 +89,18 @@ namespace LumaRig.EditorTools
 
         static void MovePage(Job j)
         {
-            Grid(j, 0.72f, 0.1f, 4, "MOVEMENT", 4, new[] { "Own", "Still", "Sweep", "Nod", "Circle", "Eight", "Ballyhoo", "Snap", "Spin", "Bounce", "Follow" }, new float[] { -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }, Cyan);
-            Slider(j, PageLeft + 0.03f, PageRight - 0.03f, 0.31f, 10, "SPEED", Cyan, false);
-            Slider(j, PageLeft + 0.03f, PageRight - 0.03f, 0.15f, 133, "SIZE OF THE MOVEMENT", Cyan);
+            Grid(j, 0.737f, 0.082f, 6, "MOVEMENT", 4, new[] { "Own", "Still", "Sweep", "Nod", "Circle", "Eight", "Ballyhoo", "Snap", "Spin", "Bounce", "Follow" }, new float[] { -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }, Cyan);
+            const float split = 0.385f, side = 0.476f;
+            Slider(j, PageLeft + 0.03f, split - 0.03f, 0.488f, 10, "SPEED", Cyan, false);
+            Slider(j, PageLeft + 0.03f, split - 0.03f, 0.345f, 133, "SIZE", Cyan);
+            Heading(j, PageLeft, 0.262f, "THE PAD", 0.4f, 0.028f);
+            float w = (split - PageLeft) / 2;
+            Key(j, PageLeft + w / 2, 0.193f, w - 0.012f, 0.092f, "TURN", 41, 0, Cyan, null, "Turn: all lights swing to the same side");
+            Key(j, PageLeft + w * 1.5f, 0.193f, w - 0.012f, 0.092f, "SPOT", 41, 1, Amber, null, "Spot: all lights meet in one place");
+            Key(j, PageLeft + w / 2, 0.1f, w - 0.012f, 0.076f, "CENTER", 42, 0, Green, null, "Center: back to where the lights point by themselves");
+            Key(j, PageLeft + w * 1.5f, 0.1f, w - 0.012f, 0.076f, "3D", 46, 0, Violet, null, "3D: a model of the stage with a ball to move. Only you see it");
+            AimPad(j, PageRight - side / 2, 0.062f + side / 2, side);
+            Heading(j, PageRight - side, 0.062f + side + 0.02f, "AIM", 0.4f, 0.028f);
         }
 
         static void PixelPage(Job j)
@@ -104,6 +116,60 @@ namespace LumaRig.EditorTools
             Grid(j, 0.7f, 0.15f, 5, "LISTENS TO", 32, new[] { "Own", "Bass", "Low mids", "High mids", "Treble" }, Count(5), Amber);
             Slider(j, PageLeft + 0.03f, PageRight - 0.03f, 0.44f, 136, "HOW STRONGLY IT REACTS", Amber);
             Slider(j, PageLeft + 0.03f, PageRight - 0.03f, 0.26f, 137, "RUNS FROM LIGHT TO LIGHT", Amber, false);
+        }
+
+        static readonly string[] Moods = { "CALM", "GROOVE", "BUILD", "DROP" };
+        static void ShowPage(Job j)
+        {
+            // a column for each mood, from left to right as a song goes
+            var c = j.console; Color[] tones = { Cyan, Green, Amber, Red }; float w = (PageRight - PageLeft) / 4; const float top = 0.737f, row = 0.066f, h = 0.057f;
+            for (int m = 0; m < 4; m++)
+            {
+                Heading(j, PageLeft + w * m, top + h / 2 + 0.018f, Moods[m], 0.22f, 0.028f);
+                for (int i = 0; i < LumaConsole.LooksPerMood; i++) { int n = m * LumaConsole.LooksPerMood + i; string name = c.Looks()[n].Split(';')[0]; Key(j, PageLeft + w * (m + 0.5f), top - i * row, w - 0.012f, h, name, 6, LumaConsole.FirstLook + n, tones[m], null, Moods[m] + ": " + name); }
+            }
+            const float colors = 0.318f; Heading(j, PageLeft, colors + 0.044f, "COLORS FOR ALL LOOKS (press again: each its own)", 0.9f, 0.028f);
+            float s = (PageRight - PageLeft) / 5;
+            for (int i = 0; i < c.Schemes().Length; i++)
+            {
+                string[] part = c.Schemes()[i].Split(';'); int first = int.Parse(part[1]);
+                Key(j, PageLeft + s * (i % 5 + 0.5f), colors - i / 5 * 0.061f, s - 0.012f, 0.052f, part[0], 44, i, first < c.palette.Length ? c.palette[first] : Violet, null, "Colors: " + part[0]);
+            }
+            Heading(j, PageLeft, 0.19f, "SPEED", 0.2f, 0.028f); string[] speeds = { "HALF", "NORMAL", "DOUBLE" };
+            for (int i = 0; i < 3; i++) Key(j, PageLeft + w * (1f + i * 0.84f), 0.19f, w * 0.84f - 0.012f, 0.052f, speeds[i], 48, i, Amber, null, "Speed of everything that moves: " + speeds[i].ToLower());
+            Key(j, PageLeft + w * 3.55f, 0.19f, w * 0.9f - 0.012f, 0.052f, "SMOOTH", 49, 0, Cyan, null, "Smooth: heads float slowly instead of moving to the beat (press again: to the beat)");
+            float at = PageLeft; string[] keys = { "AUTOPILOT", "EDM", "BAND", "ORCHESTRA", "NEXT LOOK" }; float[] wide = { 1.3f, 0.44f, 0.5f, 0.82f, 0.94f };
+            string[] hints = { "Autopilot: listens to the music, finds its tempo and picks the looks", "Music: EDM, with build-ups and drops (press again: finds out by itself)", "Music: a band, steady looks (press again: finds out by itself)", "Music: an orchestra, soft and grand, no hits (press again: finds out by itself)", "Another look of the same mood" };
+            for (int i = 0; i < 5; i++)
+            {
+                Key(j, at + w * wide[i] / 2, 0.105f, w * wide[i] - 0.012f, 0.09f, keys[i], i == 0 ? 43 : i == 4 ? 45 : 47, i == 0 || i == 4 ? 0 : i, i == 4 ? White : i == 0 ? Green : Cyan, null, hints[i]);
+                at += w * wide[i];
+            }
+        }
+
+        /// <summary>Tells the desk what kind of light hangs in each group, and where AudioLink is. True when something was new.</summary>
+        public static bool KnowGroups(LumaConsole c)
+        {
+            var count = new int[16, 6];
+            foreach (var f in Object.FindObjectsOfType<LumaFixture>()) if (!f.decoration && f.group >= 0 && f.group < 16) count[f.group, Role(f)]++;
+            var role = new int[16];
+            for (int g = 0; g < 16; g++) { role[g] = -1; int most = 0; for (int r = 0; r < 6; r++) if (count[g, r] > most) { most = count[g, r]; role[g] = r; } }
+            UdonSharp.UdonSharpBehaviour link = null; bool others = false;
+            foreach (var u in Object.FindObjectsOfType<UdonSharp.UdonSharpBehaviour>()) if (u.GetType().FullName == "AudioLink.AudioLink") { link = u; var flag = u.GetType().GetField("audioDataToggle"); others = flag != null && (bool)flag.GetValue(u); }
+            bool same = c.audioLink == link && c.keepReading == others && c.groupRole != null && c.groupRole.Length == 16; if (same) for (int g = 0; g < 16; g++) if (c.groupRole[g] != role[g]) same = false;
+            if (same) return false;
+            Undo.RecordObject(c, "Lights of the groups"); c.groupRole = role; c.audioLink = link; c.keepReading = others;
+            UdonSharpEditorUtility.CopyProxyToUdon(c); EditorUtility.SetDirty(c);
+            return true;
+        }
+        static int Role(LumaFixture f)
+        {
+            if (f.motion == LumaMotion.FollowTarget) return LumaConsole.Faces;
+            var body = f.transform.Find("Body"); var filter = body == null ? null : body.GetComponent<MeshFilter>(); var d = filter == null || filter.sharedMesh == null ? null : FixtureLibrary.All.Find(x => x.id + " Body" == filter.sharedMesh.name); if (d == null) return LumaConsole.Wash;
+            if (d.id.StartsWith("Fresnel") || d.id.StartsWith("Profile Spot") || d.id.StartsWith("Follow Spot")) return LumaConsole.Faces;
+            if (d.id.StartsWith("Wash Head") || d.id.StartsWith("Bee-Eye")) return LumaConsole.Wash;
+            if (d.id.StartsWith("Honeycomb") || d.id.StartsWith("Retro")) return LumaConsole.Pixels;
+            switch (d.category) { case "Moving Heads": case "Effects and Spinners": return LumaConsole.Beams; case "Lasers": return LumaConsole.Lasers; case "Blinders and Strobes": return LumaConsole.Strobes; case "Bars and Pixels": return LumaConsole.Pixels; default: return LumaConsole.Wash; }
         }
 
         static void PresetPage(Job j)
@@ -138,5 +204,17 @@ namespace LumaRig.EditorTools
             m.travel = Vector3.zero; m.tag = Vector4.zero;
             Grab(j, j.At(u0, v, 0.014f), Quaternion.LookRotation(j.tilt * Vector3.down, along), index, label, travel, 0.075f, 0.03f);
         }
+    }
+
+    /// <summary>Keeps the desk informed about what hangs in its groups: whenever the scene is saved or started.</summary>
+    [InitializeOnLoad]
+    static class ShowSetup
+    {
+        static ShowSetup()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += (scene, path) => Look();
+            EditorApplication.playModeStateChanged += state => { if (state == PlayModeStateChange.ExitingEditMode) Look(); };
+        }
+        static void Look() { if (!LumaAssets.Outdated) foreach (var c in Object.FindObjectsOfType<LumaConsole>()) ConsoleBuilder.KnowGroups(c); }
     }
 }

@@ -62,7 +62,7 @@ Shader "LumaRig/Laser Web"
                 int mode = LRLaserMode(1);
                 float kind = v.uv0.z, chain = v.uv3.y, chains = clamp(beam.z, 1, 32);
                 // 11 goes through all patterns, 12 and up stay on one. The first number of the spin makes it change faster or slower.
-                float hold = _Hold / (1 + saturate(abs(fx.y)) * 9) / max(LRTuneA().z, 0.02), t = LRTime() / (_UdonLRLocal.x > 0.5 ? max(hold, 8) : hold) + LRP(_LRAim).z * LR_WEBS, web = mode - 12, grown = 1;
+                float hold = _Hold / (1 + saturate(abs(fx.y)) * 9) / max(LRTuneA().z, 0.02), t = LRSongTime() / (_UdonLRLocal.x > 0.5 ? max(hold, 8) : hold) + LRP(_LRAim).z * LR_WEBS, web = mode - 12, grown = 1;
                 if (mode <= 11)
                 {
                     web = fmod(floor(t), LR_WEBS);
