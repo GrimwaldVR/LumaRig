@@ -20,6 +20,11 @@ What is coming, in rough order. No dates: this is a free-time project. Have an i
 
 - [ ] **VRC Light Volumes:** chosen lights feed it, so avatars with a compatible shader get proper shading
 - [x] Public demo world
+- [ ] **Ready-made looks:** a page of looks for calm parts, grooves, build-ups and drops, that know which lights are washes, beams, lasers or strobes
+- [ ] **Autopilot:** listens to the music and picks the looks, for worlds where nobody runs the desk
+- [ ] **Tap tempo and bars,** so changes land on the beat
+- [ ] **MIDI:** put the keys and faders of the desk on a real controller
+- [ ] Truss groups, so any number of moving trusses fits on the truss console
 - [ ] Export your own rigs as prefabs
 
 ## Later

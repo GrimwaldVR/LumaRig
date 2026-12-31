@@ -77,7 +77,7 @@ namespace LumaRig.EditorTools
             var sheet = Sheet(j, "Address", mid + new Vector3(0, -0.305f, -0.0075f), Quaternion.identity, 1.36f, 0.1f);
             sheet.gameObject.AddComponent<GraphicRaycaster>(); sheet.gameObject.AddComponent<VRC.SDK3.Components.VRCUiShape>();
             var box = Area(sheet, "Field", 0, 0, 1.34f, 0.09f);
-            var back = box.gameObject.AddComponent<Image>(); back.color = new Color(0, 0, 0, 0.35f);
+            var back = Sharp(box.gameObject.AddComponent<Image>()); back.color = new Color(0, 0, 0, 0.35f);
             var field = box.gameObject.AddComponent<InputField>();
             field.targetGraphic = back; field.lineType = InputField.LineType.SingleLine; field.navigation = new Navigation { mode = Navigation.Mode.None };
             field.textComponent = Write(Area(box, "Text", 0, 0, 1.3f, 0.075f), Address, 58, new Color(0.35f, 0.8f, 1), FontStyle.Bold);

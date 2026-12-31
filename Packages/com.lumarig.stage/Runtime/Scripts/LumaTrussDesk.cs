@@ -23,6 +23,7 @@ public class LumaTrussDesk : UdonSharpBehaviour
     [Tooltip("VRChat display names.")] public string[] operators = new string[0];
 
     [Tooltip("The trusses it moves, from left to right. Filled in by Tools > LumaRig > Setup.")] public LumaMover[] trusses = new LumaMover[0];
+    [HideInInspector] public int[] rows; // which row each truss hangs in, 0 = the nearest. Trusses behind each other are drawn apart
     [HideInInspector] public Text statusText;
     [HideInInspector] public Text detailText;
 
@@ -55,8 +56,9 @@ public class LumaTrussDesk : UdonSharpBehaviour
     private float heldValue;
 
     private Vector4[] screen = new Vector4[Most * 3];
+    private Vector4[] views = new Vector4[Most]; // a list of its own: Unity never lets a shader list grow, not even after an older LumaRig in another world
     private float floorY, scaleY;
-    private int idTruss, idDesk, idFader, idPreset, idPress;
+    private int idTruss, idView, idDesk, idFader, idPreset, idPress;
 
     private string[] presets = new string[PresetSlots]; // this player's own
     private int activePreset = -1;
@@ -71,6 +73,7 @@ public class LumaTrussDesk : UdonSharpBehaviour
         if (ready) return;
         ready = true;
         idTruss = VRCShader.PropertyToID("_UdonLRTruss");
+        idView = VRCShader.PropertyToID("_UdonLRTrussView");
         idDesk = VRCShader.PropertyToID("_UdonLRTrussDesk");
         idFader = VRCShader.PropertyToID("_UdonLRTrussFader");
         idPreset = VRCShader.PropertyToID("_UdonLRTrussPreset");
@@ -451,15 +454,30 @@ public class LumaTrussDesk : UdonSharpBehaviour
             low = Mathf.Min(low, home.y - trusses[i].down); high = Mathf.Max(high, home.y + trusses[i].up);
         }
         if (left > far) return;
+        // one row fills the screen. More rows get a view each, the nearest at the bottom left
+        int lines = 1;
+        if (rows != null && rows.Length >= count && count > 0) lines = rows[count - 1] + 1;
+        int across = 1, up = 1;
+        if (lines > 1) across = 2;
+        if (lines > 2) { up = 2; across = (lines + 1) / 2; }
         floorY = low - 3.4f;
-        float top = high + 1.2f;
-        scaleY = Mathf.Min(1.45f / Mathf.Max(top - floorY, 1), 2.9f / Mathf.Max(far - left, 1));
+        float top = high + 1.2f, wide = 2.9f / across, tall = 1.6f / up;
+        float spare = 0.15f;
+        if (lines > 1)
+        {
+            // room for the numbers above the highest place, whatever the scale
+            spare = 0.19f; top = high; if (up > 1) floorY = low - 1.4f;
+            for (int i = 0; i < count; i++) if (trusses[i] != null && trusses[i].round) top = Mathf.Max(top, high + trusses[i].half * 0.3f);
+        }
+        scaleY = Mathf.Min((tall - spare) / Mathf.Max(top - floorY, 1), wide * (lines > 1 ? 0.9f : 1) / Mathf.Max(far - left, 1));
         for (int i = 0; i < count; i++)
         {
             if (trusses[i] == null) continue;
             Vector3 home = trusses[i].Home(); float round = 0;
             if (trusses[i].round) round = 1;
             screen[i] = new Vector4((Vector3.Dot(home, right) - (left + far) / 2) * scaleY, 0, 0, 0);
+            if (lines > 1) views[i] = new Vector4(((rows[i] % across) - (across - 1) * 0.5f) * wide, (rows[i] / across) * (tall + 0.04f), wide * 0.48f, tall);
+            else views[i] = Vector4.zero;
             screen[Most * 2 + i] = new Vector4(trusses[i].half * scaleY, (home.y - trusses[i].down - floorY) * scaleY, (home.y + trusses[i].up - floorY) * scaleY, trusses[i].group + round * 100);
         }
     }
@@ -479,6 +497,7 @@ public class LumaTrussDesk : UdonSharpBehaviour
             screen[Most + i] = new Vector4(Mathf.Lerp(way.y, way.z, g.x), g.y * turn, g.z * turn, (g - p).magnitude);
         }
         VRCShader.SetGlobalVectorArray(idTruss, screen);
+        VRCShader.SetGlobalVectorArray(idView, views);
         VRCShader.SetGlobalVector(idDesk, new Vector4(count, selected, shape, moves));
         VRCShader.SetGlobalVector(idFader, new Vector4(GetFader(30), GetFader(31), GetFader(32), GetFader(33)));
         int filled = 0, bit = 1;

@@ -2,6 +2,41 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com). Versions before the first public release were development builds.
 
+## 0.8.5-beta.2
+
+Performers can see again and get a console of their own, and fixes for several people at one desk. Everything else about the beta is in [0.8.5-beta](#085-beta) below.
+
+Press **Tools > LumaRig > Setup > Update models** once more to get the new key on the settings panel.
+
+![What a performer sees: before and now](https://raw.githubusercontent.com/GrimwaldVR/LumaRig/main/docs/images/performer-view.jpg)
+
+### Added
+
+- **Follow spots no longer blind the performer.** Whoever stands in the stage area, or has the performer button, sees lights that shine into their own eyes softened. The audience, photos and the stream camera still get the full light. World creators can set how much with **Soften On Stage** on the console.
+- **Performer console** for backstage or a green room. Performers choose whether the spots follow them, set the color and brightness of the spots, soften the glare for their own eyes, and send signals such as READY to the lighting desk. A **call sign** below the desk's middle screen and the light strips of the desk flash until somebody presses the sign, and the performer sees that it was noticed. 5 MINUTES counts down, the others show how long ago they were sent. Add it with **Setup > Performer console**. In the arena demo it comes with a backstage corner beside the stage.
+- **Clock** on the lighting desk and the performer console, with your own local time. Press the one on the desk to change between 24 and 12 hours.
+- **Decoration:** tick it on lights that only decorate a room. The desk does not control them, also not with Master or Blackout, and they are not on its stage screen.
+- **Less glare** on the settings panel does the same everywhere, for yourself only.
+
+### Fixed
+
+- Saving a scene in Unity no longer makes the lights lose the walls they had measured. When lights are measured by themselves, the Console now says why.
+- The VRChat SDK no longer asks for its super-sampled UI shader after every model update.
+- Adding the performer console to the arena a second time no longer builds the backstage corner twice. Setup now shows **Doubled lights** when lights stand exactly inside each other, and removes them with one click.
+- The truss console no longer draws trusses that hang behind each other on top of each other. Each row gets a view of its own, the nearest at the bottom left, and the trusses are numbered row by row. If yours hang like that, Setup asks you to update the truss console.
+- STROBE and FLASH now also work on lights that only shine with music, such as the strobes in the arena. They used to stay dark in quiet songs or without music.
+- FLASH no longer stays on when the person holding it leaves the world.
+- FLASH stays on when somebody else presses a key, or lets go of their own FLASH. In VR, only the hand that pressed it ends it.
+- Auto cue no longer jumps to the next cue when another person uses the desk. A cue picked by hand also gets its full time.
+- ALL OFF brings back the same groups when somebody else presses it the second time.
+- A slider or the color sheet no longer leaves others on an old value when its page closes while it is held.
+- The key for a solo performer goes dark when that person has left.
+
+### Changed
+
+- Lights that follow somebody glide to the next person, or back to where they rest, instead of jumping. **Follow Glide** on the console sets how long that takes.
+- Dragging a fader sends a little less data.
+
 ## 0.8.5-beta
 
 **A lighting desk with a touch screen, three new lights, and trusses that move.** This is a beta: it runs in Unity, and now needs people who try it in VRChat.
@@ -21,7 +56,7 @@ Found something? [Tell us](https://github.com/GrimwaldVR/LumaRig/issues/new/choo
 ### Get the beta
 
 1. In the Creator Companion, open **Settings > Packages** and turn on **Show Pre-Release Packages**.
-2. Make a backup of your project, then pick **0.8.5-beta** for LumaRig.
+2. Make a backup of your project, then pick the newest **0.8.5-beta** for LumaRig.
 3. Open your scene and press **Tools > LumaRig > Setup > Update models**. Do this in every scene with a desk.
 4. Want the touch screen? In the same tab, set **Lighting desk** to **Pro Max**. Your desk stays Classic until you do.
 5. Do you use the Arena demo? Press **Make the pods move** in Setup.

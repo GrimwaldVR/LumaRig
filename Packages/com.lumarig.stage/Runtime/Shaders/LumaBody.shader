@@ -76,6 +76,7 @@ Shader "LumaRig/Fixture Body"
                 float part = v.uv3.w;
                 if (part > 39.5 && part < 44.5) o.light.rgb = LRUser(_UdonLRUser[1].z) * LRFlashLight(part);
                 else if (lens || v.uv0.z > 0) o.light.rgb = LRUser(_UdonLRUser[1].z) * LRPartColor(lens ? v.uv0.y : 0.5, part) * LRLevel(lens ? v.uv0.y : 0.5);
+                if (lens) o.light.rgb *= LRSoften(max(o.light.r, max(o.light.g, o.light.b)), 0.2, LRGlare(o.world, o.normal, LRP(_LRBeam).x));
                 o.light.a = v.uv0.z;
                 o.kind = float2(v.uv0.x, v.uv0.w);
                 o.surface = v.uv1;

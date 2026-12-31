@@ -48,6 +48,7 @@ If it runs slowly, set the quality on the settings panel beside the desk to Medi
 - **Performer tracking:** mark your stage, and follow spots track whoever is on it.
 - **Colors from the video:** lights follow whatever plays on the screen, each one the spot nearest to it.
 - **AudioLink:** every light can follow a band, with delays that send the beat across a truss. Works without AudioLink too, at a stand-in 120 BPM.
+- **Performer console:** backstage, performers set their follow spot, soften the glare for their own eyes and signal the lighting desk.
 - **Personal settings panel:** each visitor sets brightness, quality, bloom and strobe for themselves.
 
 | | |

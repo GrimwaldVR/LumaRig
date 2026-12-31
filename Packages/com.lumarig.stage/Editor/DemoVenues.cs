@@ -327,6 +327,34 @@ namespace LumaRig.EditorTools
             ArenaTrussDesk(go.transform); EditorSceneManager.MarkSceneDirty(go.scene);
             return true;
         }
+        // Beside the stage, behind a wall: steps down from the stage and the console for the performers.
+        static void ArenaBackstage(Transform root)
+        {
+            if (Object.FindObjectOfType<LumaPerformerDesk>() != null) return;
+            // the console was taken away and is added again: what stood around it is still there
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                var old = root.GetChild(i); bool lamp = false;
+                for (int k = 0; k < 2; k++) lamp |= old.gameObject.name == "Battery Uplight" && (old.localPosition - new Vector3(14.2f + k * 5, 0, 14.5f)).magnitude < 0.05f;
+                if (lamp || old.gameObject.name == "Backstage wall" || old.gameObject.name == "Backstage step") Undo.DestroyObjectImmediate(old.gameObject);
+            }
+            Box(root, "Backstage wall", 17.05f, 1.6f, 6.4f, 11.9f, 3.2f, 0.2f, Deck);
+            for (int i = 0; i < 5; i++) Box(root, "Backstage step", 11.175f + i * 0.35f, (1.25f - i * 0.25f) / 2, 9, 0.35f, 1.25f - i * 0.25f, 2, Deck);
+            // enough light to find the way, also while the stage is dark for a cue
+            for (int i = 0; i < 2; i++) Tune(new[] { Stand(root, "Battery Uplight", new Vector3(14.2f + i * 5, 0, 14.5f), -1, new Color(1, 0.62f, 0.3f), 0) }, (f, n) => { f.motion = LumaMotion.Still; f.length = 4; f.intensity *= 0.5f; f.audioAmount = 0; f.decoration = true; });
+            LumaSpawner.PerformerDesk(root, new Vector3(16.5f, 0, 11.6f), Quaternion.identity);
+        }
+
+        /// <summary>Adds the backstage corner to the arena. False in every other scene.</summary>
+        public static bool AddArenaBackstage()
+        {
+            var go = GameObject.Find("LumaRig Arena"); if (go == null) return false;
+            ArenaBackstage(go.transform);
+            LightBlocking.Measure(true); StageMap.Refresh();
+            EditorSceneManager.MarkSceneDirty(go.scene);
+            var desk = Object.FindObjectOfType<LumaPerformerDesk>(); if (desk != null) Selection.activeGameObject = desk.gameObject;
+            return true;
+        }
         public static void MovePods()
         {
             var go = GameObject.Find("LumaRig Arena"); if (go == null) return;
@@ -466,6 +494,7 @@ namespace LumaRig.EditorTools
             ArenaTrussDesk(root);
             LumaSpawner.StageArea(root, new Vector3(0, top + 1.6f, 7), new Vector3(22, 3.4f, 12)); LumaSpawner.StageArea(root, new Vector3(0, top + 1.6f, -5), new Vector3(6, 3.4f, 12));
             LumaSpawner.PerformerButton(root, new Vector3(-6, top, 1.9f), Quaternion.Euler(0, 180, 0));
+            ArenaBackstage(root);
             if (Object.FindObjectOfType<LumaPanel>() == null) LumaSpawner.Panel(root, new Vector3(4.2f, 0, -22.6f), Quaternion.Euler(0, 12, 0));
             ConsoleBuilder.CreditTile(root, new Vector3(6.1f, 0, -22.9f), Quaternion.Euler(0, 24, 0), true);
 

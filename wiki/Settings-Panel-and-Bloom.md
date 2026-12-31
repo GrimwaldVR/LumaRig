@@ -10,6 +10,8 @@
 | High | The normal setting |
 | Ultra | Extremely heavy. Only for recording videos |
 
+**Less glare (beta)** softens lights that shine straight into your eyes. On stage this [happens by itself](Performers-and-Follow-Spots#performers-are-not-blinded).
+
 **Less strobe** turns strobes into soft pulses. Put the panel where people see it when they come in.
 
 The values on the LumaPanel component are what new visitors start with. Use one panel per world.

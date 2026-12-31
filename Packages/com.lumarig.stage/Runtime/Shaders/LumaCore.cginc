@@ -31,10 +31,10 @@ float4 _UdonLRGroupTuneA[16];  // sliders of the desk, 0-1 with 0.5 = as the fix
 float4 _UdonLRGroupTuneB[16];  // speed of the pixel effect; strobe / 20 Hz; how strongly it reacts to music; delay from light to light
 float4 _UdonLRGroupPart[16];   // AudioLink band + 1 (0 = own), level of the second colour, of rings and of flash panels (below 0 = together with the beams)
 float4 _UdonLRGroupSecond[16], _UdonLRGroupRing[16], _UdonLRGroupFlash[16]; // their colours, same as _UdonLRGroupTint
-float4 _UdonLRTarget;         // who is on stage: xyz, w = 1 valid, 0 nobody, -1 follower lights off
+float4 _UdonLRTarget;         // who is on stage: xyz, w = 0 at rest to 1 on the person, -1 follower lights off
 float4 _UdonLRGroupAim[16];     // who each group follows
 float4 _UdonLRLocal;          // reduce strobe, low quality (set per player, never synced)
-float4 _UdonLRUser[3];       // personal settings, see LumaPanel: active, all, beams, surfaces | lasers, dots, fixtures, quality | haze detail, mirrors, bloom
+float4 _UdonLRUser[3];       // personal settings, see LumaPanel: active, all, beams, surfaces | lasers, dots, fixtures, quality | haze detail, mirrors, bloom, less glare
 float  _VRChatMirrorMode;    // set by VRChat: above 0 while a mirror is drawn
 float4 _UdonLRPicked;        // groups the desk works on (one bit each, 0 = all), several at once, every group is off
 float4 _UdonLRFlash;         // the FLASH key: 0 not used yet, 1 all groups, else two times the sum of the bits of its groups; when it was pressed; when it was let go (0 = still held); how bright it was at the press
@@ -57,13 +57,28 @@ Texture2D<float4> _AudioTexture; // provided globally by AudioLink when it is in
 float LRTime()   { return _Time.y + _UdonLRClock; }
 bool  LRActive() { return _UdonLRMaster.x > 0.5; }
 int   LRGroup()  { return (int)round(LRP(_LRAim).w); }
+bool  LRDesk()   { return LRActive() && LRGroup() > -2; } // -2: decoration, the desk leaves it alone
 bool  LRGrouped(){ return LRActive() && LRGroup() >= 0; }
-float LRHaze()   { return LRActive() ? _UdonLRMaster.z : 1.0; }
+float LRHaze()   { return LRDesk() ? _UdonLRMaster.z : 1.0; }
 
 float LRUser(float value)  { return _UdonLRUser[0].x > 0.5 ? value : 1; } // 1 in worlds without a settings panel
 int   LRQuality()          { return _UdonLRUser[0].x > 0.5 ? (int)round(_UdonLRUser[1].w) : _UdonLRLocal.y > 0.5 ? 0 : 2; }
 bool  LRPicked(int group)  { return group >= 0 && (((uint)round(_UdonLRPicked.x) >> (uint)max(group, 0)) & 1) == 1; }
+float  _UdonLRGlare;          // 0 to 1 while this player stands on stage, see LumaConsole. Never synced
+float  _VRChatCameraMode;     // set by VRChat: above 0 for the photo and stream camera and for screenshots
 bool  LRHidden()           { return _VRChatMirrorMode > 0.5 && LRUser(_UdonLRUser[2].y) < 0.5; } // no lights in mirrors
+
+// Performers look straight into every light that is aimed at them. For their own eyes those lights are softened, whoever watches
+// them sees no difference. Photos keep the full light. Returns 1 for an eye inside the beam and 0 for one well outside of it.
+float LRGlare(float3 lamp, float3 axis, float halfAngle)
+{
+    float soft = max(_UdonLRGlare, _UdonLRUser[0].x > 0.5 ? _UdonLRUser[2].w : 0);
+    if (soft < 0.01 || _VRChatCameraMode > 0.5) return 0;
+    float off = acos(clamp(dot(axis, normalize(_WorldSpaceCameraPos - lamp)), -1, 1)) - halfAngle;
+    return soft * smoothstep(0.45, 0.08, off);
+}
+// Share that is left of a light this bright. A dim one keeps all of it.
+float LRSoften(float bright, float most, float glare) { return pow(most / max(bright, most), glare); }
 
 // The FLASH key, 0 to 1. Like a real lamp it comes up quickly and takes a little longer to go out. With less strobe both are slow.
 float LRFlashNow()
@@ -220,15 +235,18 @@ float LRLevel(float idx)
 {
     float4 audio = LRAudioUse();
     float level = max(LRP(_LRColor).a, 0) * LRPixel(idx) * LRUser(_UdonLRUser[0].y);
-    level *= lerp(1, LRBand(audio.x, audio.z), saturate(audio.y));
-    float hz = LRStrobe();
-    if (LRActive())
+    float hz = LRStrobe(), heard = saturate(audio.y);
+    if (LRDesk())
     {
+        // FLASH is full light, with or without music. STROBE wakes up lights that only shine with music, or a quiet song would leave them dark.
+        float hit = max(_UdonLRMaster.w, LRTuneB().y * 20) > 0.01 ? smoothstep(0.9, 1, heard) : 0;
+        heard *= 1 - max(hit, LRFlash(LRGroup()));
         level *= LRMaster(LRGroup());
         if (_UdonLRTarget.w < -0.5 && round(LRP(_LRMove).x) == 9) level = 0; // follow spots, switched off
         hz = max(hz, _UdonLRMaster.w);
         if (LRGrouped()) level *= LRGroupLevel(LRGroup());
     }
+    level *= lerp(1, LRBand(audio.x, audio.z), heard);
     if (hz > 0.01) level *= _UdonLRLocal.x > 0.5 ? LRCalm(hz) : step(frac(LRTime() * hz), 0.3);
     return level;
 }
@@ -254,7 +272,7 @@ float3 LRPartColor(float idx, float part)
     return (desk ? lerp(c, max(c.r, max(c.g, c.b)), 0.7) : GammaToLinearSpace(second)) * LRSecondLevel();
 }
 // Level of everything in the housing that is not a beam.
-float LRShow(int group) { return LRUser(_UdonLRUser[0].y) * (LRActive() ? LRMaster(group) * (group >= 0 ? LRGroupLevel(group) : 1) : 1); }
+float LRShow(int group) { return LRUser(_UdonLRUser[0].y) * (LRDesk() ? LRMaster(group) * (group >= 0 ? LRGroupLevel(group) : 1) : 1); }
 float LRShow() { return LRShow(LRGroup()); }
 // Rings and flash panels can listen to a group of their own, so they stay on, or flash, while the beams are dark. -1 = same group as the beams.
 int LRRingGroup()  { return (int)fmod(round(LRP(_LRRing).w), 32) - 1; }
@@ -263,7 +281,7 @@ int LRFlashGroup() { return (int)floor(round(LRP(_LRRing).w) / 32) - 1; }
 bool LRGroupColor(int group, out float3 c)
 {
     c = 0;
-    if (!LRActive() || group < 0) return false;
+    if (!LRDesk() || group < 0) return false;
     return LRTint(_UdonLRGroupTint[group], 0.5, c);
 }
 // Level of the rings or flash panels: their own group, else their own slider, else together with the beams.
@@ -286,7 +304,7 @@ float3 LRFlashLight(float part)
     if (!LRGroupColor(group, tone) && !(LRGrouped() && LRTint(_UdonLRGroupFlash[LRGroup()], 0.5, tone))) tone = GammaToLinearSpace(flash.rgb);
     float show = flash.w * LRExtraShow(group, LRPartLevels().w), t = LRTime(), hz = LRStrobe();
     if (show < 0.001) return 0;
-    if (LRActive()) hz = max(hz, _UdonLRMaster.w);
+    if (LRDesk()) hz = max(hz, _UdonLRMaster.w);
     float beat = audio.y > 0.01 ? smoothstep(0.45, 0.85, LRBand(audio.x, audio.z)) : exp(-5 * frac(t * 1.5 + LRP(_LRAim).z));
     if (hz > 0.01) beat = step(frac(t * hz), 0.3);
     if (_UdonLRLocal.x > 0.5) beat = 0.35 * LRCalm(hz > 0.01 ? hz : 1); // less strobe
@@ -343,7 +361,12 @@ float2 LRPanTilt(float pivotY, float part)
     {
         float4 who = LRGrouped() ? _UdonLRGroupAim[LRGroup()] : _UdonLRTarget;
         float3 d = mul(unity_WorldToObject, float4(who.xyz, 1)).xyz - float3(0, pivotY, 0);
-        if (who.w > 0.5) pt = one ? float2(0, atan2(-d.z, -d.y)) : float2(atan2(-d.x, -d.z), atan2(length(d.xz), -d.y));
+        if (who.w > 0.001)
+        {
+            float2 way = (one ? float2(0, atan2(-d.z, -d.y)) : float2(atan2(-d.x, -d.z), atan2(length(d.xz), -d.y))) - pt;
+            way.x -= LR_TAU * round(way.x / LR_TAU); // the short way round
+            pt += way * smoothstep(0, 1, who.w); // glides between rest and the person
+        }
     }
     return pt;
 }

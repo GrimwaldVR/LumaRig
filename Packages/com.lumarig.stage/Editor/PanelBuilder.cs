@@ -49,8 +49,8 @@ namespace LumaRig.EditorTools
             for (int i = 0; i < 4; i++) Key(j, (from[i] + from[i + 1]) / 2, 0.585f, from[i + 1] - from[i] - 0.012f, 0.1f, grades[i], 14, i, i == 3 ? Red : Cyan, i == 3 ? "Ultra: EXTREMELY HEAVY, for recording only" : null);
             j.labels.Add("Ultra is extremely heavy! Only for recording", j.At(-0.24f, 0.51f, 0.004f), Quaternion.LookRotation(-(j.tilt * Vector3.up), up), 0.4f, 0.028f, new Color(1, 0.3f, 0.25f), TMPro.TextAlignmentOptions.Right);
             Heading(j, 0.035f, 0.654f, "OPTIONS");
-            string[] options = { "Less strobe", "Haze detail", "In mirrors", "Reset" }; int[] actions = { 11, 16, 15, 17 }; Color[] lights = { Green, Green, Green, Amber };
-            for (int i = 0; i < 4; i++) { float w = 0.61f / 4; Key(j, 0.035f + w * (i + 0.5f), 0.585f, w - 0.012f, 0.1f, options[i], actions[i], 0, lights[i]); }
+            string[] options = { "Less strobe", "Less glare", "Haze detail", "In mirrors", "Reset" }; int[] actions = { 11, 37, 16, 15, 17 }; Color[] lights = { Green, Green, Green, Green, Amber };
+            for (int i = 0; i < 5; i++) { float w = 0.61f / 5; Key(j, 0.035f + w * (i + 0.5f), 0.585f, w - 0.01f, 0.1f, options[i], actions[i], 0, lights[i], null, i == 1 ? "Softens lights that shine into your eyes" : null); }
 
             var view = new GameObject("Board Model");
             view.transform.SetParent(root.transform, false);

@@ -25,7 +25,7 @@
 
 - [Music and AudioLink](Music-and-AudioLink)
 - [Colors from the video](Colors-from-the-Video)
-- [Performers and follow spots](Performers-and-Follow-Spots)
+- [Performers and follow spots](Performers-and-Follow-Spots), with the performer console **(beta)**
 
 ## Before you publish
 

@@ -4,7 +4,7 @@
 
 Free volumetric stage lights, lasers, trusses and a synced lighting desk for VRChat worlds.
 Public worlds that use it must credit **LumaRig by Grimwald**. LumaRig itself may not be sold. See `LICENSE.md`.
-Version 0.8.5-beta, for PC worlds on Unity 2022.3.22f1.
+Version 0.8.5-beta.2, for PC worlds on Unity 2022.3.22f1.
 
 ## Install
 
@@ -106,6 +106,9 @@ What both have:
 - **My presets:** press **SAVE**, then a number from 1 to 5. VRChat remembers the presets for each player in that world. Group names are not part of a preset.
 - **Follow** switches the follower lights on or off. The field beside it shows who they are on.
 - **Stage screen** (the middle one): a live plan of your own rig. Press it to swap to a softer view with glowing beams; only you see the change.
+- **On stage**, lights that shine into your own eyes are softened, so follow spots do not blind the performer. Only that person sees the difference; photos keep the full light. **Soften On Stage** on the console sets how much, 0 switches it off.
+- **Decoration** on a light takes it off the desk: no group, Master or Blackout, and it is not on the stage screen. For hallways, bars and backstage.
+- **Performer console:** **Setup > Performer console** adds one for backstage or a green room. FOLLOW ME, ONLY ME or NO SPOT, color and brightness of the follow spots, less glare for yourself, and four signals to the lighting desk. A sign below its middle screen flashes until somebody presses it; 5 MINUTES counts down. Texts, colors and minutes are in the Inspector. Tick **Restricted** on it to keep guests off the spot keys.
 - **Less strobe** turns strobes into soft pulses, for the player who presses it. Please keep it reachable: flashing light can trigger seizures.
 
 Only on the Pro Max:

@@ -70,6 +70,8 @@ v2f vert(appdata v)
         level = max(level, l); color += LRColor(idx) * l * v.vertex.y;
     }
 
+    float glare = LRGlare(src, axis, atan(k)), bright = max(color.r, max(color.g, color.b));
+    air *= LRSoften(bright, 0.12, glare);
     float3 world;
     float flare = 0;
     if (v.uv0.y > 0.5) // glow around the lens, facing the eye
@@ -80,6 +82,7 @@ v2f vert(appdata v)
         float3 x = normalize(cross(float3(0, 1, 0.001), toEye)), y = cross(toEye, x);
         float facing = saturate(dot(axis, toEye));
         flare = 0.12 * facing + 0.9 * pow(facing, 8);
+        flare *= LRSoften(bright, 0.06, glare);
         float size = (r0 * 3 + 0.02 * dist) * (1 + 2 * flare);
         world = src + axis * 0.03 + (x * v.vertex.x + y * v.vertex.z) * size;
         float3 centre = src + axis * 0.05;

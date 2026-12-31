@@ -17,7 +17,45 @@ namespace LumaRig.EditorTools
         public const int Size = 96;     // map width and height, same as LR_BLOCK in LumaCore
         const int Face = 192, MaxMaps = 2048;
 
-        static LightBlocking() { EditorApplication.update += Watch; }
+        static LightBlocking()
+        {
+            EditorApplication.update += Watch;
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaved += scene => Rest();
+        }
+
+        // Saving or importing makes Unity load the maps again. The shaders then hold an empty texture and light runs through the
+        // walls, although every light is still measured. Handing the maps over again is all it takes.
+        class Reloaded : AssetPostprocessor
+        {
+            static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+            {
+                foreach (string path in imported) if (path.StartsWith(Folder)) { Rest(); return; }
+            }
+        }
+        static void Rest()
+        {
+            next = EditorApplication.timeSinceStartup + 2; last = Vector3.zero; // nothing is measured until Unity has settled
+            EditorApplication.delayCall -= Restore; EditorApplication.delayCall += Restore;
+        }
+
+        /// <summary>Shows the maps that are already there to the lights again. Measures nothing.</summary>
+        public static void Restore()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            Texture2DArray maps = null;
+            foreach (var f in Fixtures())
+            {
+                if (f.blocking == null && f.blockSlot > 0) // the link was lost, the map was not
+                {
+                    if (maps == null) maps = AssetDatabase.LoadAssetAtPath<Texture2DArray>(PathOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name));
+                    if (maps != null && maps.width == Size && f.blockSlot + Mathf.Max(f.blockCount, 1) - 1 <= maps.depth) f.blocking = maps;
+                }
+                f.Apply();
+            }
+            SceneView.RepaintAll();
+        }
+        const string Folder = LumaAssets.Root + "/Light Blocking";
+        static string PathOf(string scene) { return Folder + "/" + (string.IsNullOrEmpty(scene) ? "Unsaved scene" : scene) + ".asset"; }
 
         public static bool Auto { get { return EditorPrefs.GetBool("LumaRig.AutoBlocking", true); } set { if (value != Auto) EditorPrefs.SetBool("LumaRig.AutoBlocking", value); } }
 
@@ -69,12 +107,21 @@ namespace LumaRig.EditorTools
         {
             if (EditorApplication.timeSinceStartup < next) return;
             next = EditorApplication.timeSinceStartup + 0.7;
-            if (!Auto || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || LumaAssets.Outdated) return;
-            Vector3 sum = Vector3.zero; int n = 0;
-            foreach (var f in Fixtures()) if (!Fresh(f)) { n++; sum += f.transform.position + Vector3.one * n; }
+            if (!Auto || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating || LumaAssets.Outdated) return;
+            Vector3 sum = Vector3.zero; int n = 0; LumaFixture first = null;
+            foreach (var f in Fixtures()) if (!Fresh(f)) { if (first == null) first = f; n++; sum += f.transform.position + Vector3.one * n; }
             bool settled = n > 0 && sum == last; // wait until nothing is being dragged
             last = sum;
-            if (settled && sum != tried) { tried = sum; Measure(false); } // never loops on something it cannot measure
+            if (settled && sum != tried) { tried = sum; Debug.Log("[LumaRig] Measuring walls for " + n + (n == 1 ? " light" : " lights") + ", because " + Why(first), first); Measure(false); } // never loops on something it cannot measure
+        }
+
+        static string Why(LumaFixture f)
+        {
+            if (f.blockSlot < 1) return "'" + f.name + "' is new.";
+            if (f.blocking == null) return "'" + f.name + "' lost its map.";
+            float down, step; int count; Way(f, out down, out count, out step);
+            if (Mathf.Max(f.blockCount, 1) != count || count > 1 && Mathf.Abs(f.blockStep - step) >= 0.001f) return "the way of the truss of '" + f.name + "' has changed.";
+            return "'" + f.name + "' has moved by " + (f.transform.TransformPoint(f.blockLocal) - Vector3.up * down - f.blockOrigin).magnitude.ToString("0.00") + " m.";
         }
 
         // ---------------- measuring ----------------
@@ -152,7 +199,9 @@ namespace LumaRig.EditorTools
                 Object.DestroyImmediate(go); target.Release(); Object.DestroyImmediate(target); Object.DestroyImmediate(read);
                 EditorUtility.ClearProgressBar();
             }
+            AssetDatabase.SaveAssetIfDirty(maps); // right away, so saving the scene does not touch it again
             foreach (var f in work) LumaSpawner.Save(f);
+            Rest();
             StageMap.Refresh(); // the same lights moved on the desk's stage view
             if (!Application.isPlaying) UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
             SceneView.RepaintAll();
@@ -161,9 +210,9 @@ namespace LumaRig.EditorTools
         static Texture2DArray Create(int count)
         {
             var maps = new Texture2DArray(Size, Size, count, TextureFormat.RHalf, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, folder = LumaAssets.Root + "/Light Blocking";
-            LumaAssets.Folder(folder);
-            string path = folder + "/" + (string.IsNullOrEmpty(scene) ? "Unsaved scene" : scene) + ".asset";
+            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            LumaAssets.Folder(Folder);
+            string path = PathOf(scene);
             if (string.IsNullOrEmpty(scene)) path = AssetDatabase.GenerateUniqueAssetPath(path); // another scene may still use the last one
             else AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(maps, path);

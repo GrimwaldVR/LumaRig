@@ -196,6 +196,10 @@ Press the number later to bring the look back, for everyone in the instance.
 
 ## Lights that follow people
 
+The small screen next to the LumaRig lettering is a **clock** with your own local time. Press it to change between 24 and 12 hours; only you see the change.
+
+Performers can have [a console of their own](https://github.com/GrimwaldVR/LumaRig/wiki/Performers-and-Follow-Spots#performer-console) backstage. Their signals, such as READY, flash on a sign below the middle screen until somebody presses it.
+
 Mark your stage in Unity with **Setup > Stage area**. Whoever stands in it is followed by the follow spots, and by every group set to **Follow**. With several people on stage the groups share them out.
 
 - The field on the Presets page shows who the lights are on. **Follow** switches follower lights off.

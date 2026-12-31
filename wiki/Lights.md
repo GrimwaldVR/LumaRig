@@ -16,6 +16,16 @@ A good start: one group per kind of light, such as front, beams, blinders, laser
 
 > In the Inspector, **Group** counts from 0. Group 0 is the first one on the desk. -1 means that only Master controls the light.
 
+## Decoration (beta)
+
+Some lights belong to the room, not to the show: a hallway, the bar, backstage. Tick **Decoration** on them, or before you place them in the **Fixtures** tab.
+
+- The desk leaves them alone, also with Master, Blackout, Strobe and Haze.
+- They are not on the desk's stage screen.
+- To change many at once, select them, tick **Decoration** in the Fixtures tab and press **Make selected lights decoration**.
+
+They still react to music if **Audio Amount** is above 0, and visitors can still dim them on the settings panel.
+
 ## Settings on a light
 
 | Setting | What it does |

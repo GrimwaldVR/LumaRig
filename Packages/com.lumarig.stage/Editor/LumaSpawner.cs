@@ -124,6 +124,7 @@ namespace LumaRig.EditorTools
             foreach (var c in Object.FindObjectsOfType<LumaConsole>()) { ConsoleBuilder.Build(c); UdonSharpEditorUtility.CopyProxyToUdon(c); }
             foreach (var b in Object.FindObjectsOfType<LumaButton>()) if (b.action == "Perform" && b.transform.parent != null && b.transform.parent.parent != null) ConsoleBuilder.BuildPerformer(b.transform.parent.parent, b.console);
             foreach (var d in Object.FindObjectsOfType<LumaTrussDesk>()) ConsoleBuilder.Build(d);
+            foreach (var d in Object.FindObjectsOfType<LumaPerformerDesk>()) ConsoleBuilder.Build(d);
             ConnectAreas();
             foreach (var p in Object.FindObjectsOfType<LumaPanel>()) ConsoleBuilder.Build(p);
             ConsoleBuilder.RefreshCredits();
@@ -314,6 +315,18 @@ namespace LumaRig.EditorTools
             return d;
         }
 
+        /// <summary>Console for performers, backstage or in the green room.</summary>
+        public static LumaPerformerDesk PerformerDesk(Transform parent, Vector3 pos, Quaternion rot)
+        {
+            var go = new GameObject("LumaRig Performer Console");
+            Undo.RegisterCreatedObjectUndo(go, "Add performer console");
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos; go.transform.localRotation = rot;
+            var d = go.AddUdonSharpComponent<LumaPerformerDesk>();
+            ConsoleBuilder.Build(d);
+            return d;
+        }
+
         /// <summary>Marks a stage: people inside the box are followed.</summary>
         public static LumaStageArea StageArea(Transform parent, Vector3 center, Vector3 size)
         {
@@ -327,6 +340,36 @@ namespace LumaRig.EditorTools
         }
 
         /// <summary>True when every console knows every stage area.</summary>
+        /// <summary>Lights (and pieces of the arena's backstage corner) that stand exactly inside another one of the same kind. Of each pair the decoration stays.</summary>
+        public static List<GameObject> Doubled()
+        {
+            var twice = new List<GameObject>(); var seen = new Dictionary<string, LumaFixture>();
+            foreach (var f in Object.FindObjectsOfType<LumaFixture>())
+            {
+                if (f.renderers == null || f.renderers.Length == 0 || f.renderers[0] == null) continue;
+                var filter = f.renderers[0].GetComponent<MeshFilter>(); if (filter == null || filter.sharedMesh == null) continue;
+                string key = Place(f.transform) + filter.sharedMesh.name; LumaFixture other;
+                if (!seen.TryGetValue(key, out other)) { seen[key] = f; continue; }
+                bool swap = f.decoration && !other.decoration; if (swap) seen[key] = f;
+                twice.Add(swap ? other.gameObject : f.gameObject);
+            }
+            var arena = GameObject.Find("LumaRig Arena"); var boxes = new HashSet<string>();
+            if (arena != null) for (int i = 0; i < arena.transform.childCount; i++) { var t = arena.transform.GetChild(i); if ((t.gameObject.name == "Backstage wall" || t.gameObject.name == "Backstage step") && !boxes.Add(Place(t) + t.gameObject.name)) twice.Add(t.gameObject); }
+            twice.RemoveAll(g => PrefabUtility.IsPartOfPrefabInstance(g) && !PrefabUtility.IsOutermostPrefabInstanceRoot(g)); // Unity does not let go of those
+            return twice;
+        }
+        static string Place(Transform t) { return Whole(t.position * 500) + Whole(t.up * 200) + Whole(t.forward * 200); }
+
+        static string Whole(Vector3 v) { return Mathf.RoundToInt(v.x) + " " + Mathf.RoundToInt(v.y) + " " + Mathf.RoundToInt(v.z) + " "; }
+
+        public static void RemoveDoubled()
+        {
+            var twice = Doubled();
+            foreach (var g in twice) Undo.DestroyObjectImmediate(g);
+            Debug.Log("[LumaRig] Removed " + twice.Count + " doubled objects. Ctrl+Z brings them back.");
+            LightBlocking.Measure(false); StageMap.Refresh();
+        }
+
         public static bool AreasConnected()
         {
             var areas = Object.FindObjectsOfType<LumaStageArea>();

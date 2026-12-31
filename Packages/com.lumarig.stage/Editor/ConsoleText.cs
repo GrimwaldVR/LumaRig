@@ -21,6 +21,14 @@ namespace LumaRig.EditorTools
             return r;
         }
 
+        /// <summary>VRChat's own material for texts and pictures. It is easier to read in VR, and the SDK asks for it when it is missing.</summary>
+        static T Sharp<T>(T graphic) where T : Graphic
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.vrchat.worlds/Editor/VRCSDK/SDK3/VRCSuperSampledUIMaterial.mat");
+            if (m != null) graphic.material = m;
+            return graphic;
+        }
+
         static RectTransform Area(Transform parent, string name, float x, float y, float w, float h)
         {
             var g = new GameObject(name, typeof(RectTransform));
@@ -32,7 +40,7 @@ namespace LumaRig.EditorTools
 
         static Text Write(RectTransform area, string text, int size, Color color, FontStyle style = FontStyle.Normal)
         {
-            var t = area.gameObject.AddComponent<Text>();
+            var t = Sharp(area.gameObject.AddComponent<Text>());
             t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             t.text = text; t.color = color; t.fontStyle = style; t.alignment = TextAnchor.MiddleCenter; t.raycastTarget = false;
             t.resizeTextForBestFit = true; t.resizeTextMinSize = 10; t.resizeTextMaxSize = size; t.fontSize = size;
@@ -51,7 +59,7 @@ namespace LumaRig.EditorTools
             for (int i = 0; i < 8; i++)
             {
                 var box = Area(sheet, "Name " + (i + 1), (i - 3.5f) * step, 0, step * 0.88f, 0.11f);
-                var back = box.gameObject.AddComponent<Image>(); back.color = new Color(0, 0, 0, 0.35f);
+                var back = Sharp(box.gameObject.AddComponent<Image>()); back.color = new Color(0, 0, 0, 0.35f);
                 var field = box.gameObject.AddComponent<InputField>();
                 field.targetGraphic = back; field.characterLimit = 16; field.lineType = InputField.LineType.SingleLine;
                 field.navigation = new Navigation { mode = Navigation.Mode.None }; // walking must not move the selection
@@ -89,7 +97,7 @@ namespace LumaRig.EditorTools
             sheet.gameObject.AddComponent<GraphicRaycaster>();
             sheet.gameObject.AddComponent<VRC.SDK3.Components.VRCUiShape>();
             var area = Area(sheet, "Press", 0, 0, w, h);
-            var face = area.gameObject.AddComponent<Image>(); face.color = Color.clear;
+            var face = Sharp(area.gameObject.AddComponent<Image>()); face.color = Color.clear;
             var button = area.gameObject.AddComponent<Button>();
             button.targetGraphic = face; button.transition = Selectable.Transition.None;
             button.navigation = new Navigation { mode = Navigation.Mode.None }; // walking must not move the selection

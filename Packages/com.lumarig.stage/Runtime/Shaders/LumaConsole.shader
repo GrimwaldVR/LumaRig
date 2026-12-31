@@ -24,9 +24,18 @@ Shader "LumaRig/Console"
 
         // the truss console, see LumaTrussDesk.cs. Sizes in half heights of its screen, measured from the stage up
         float4 _UdonLRTruss[24];   // 0-7 where it is: across, height, lean, tilt. 8-15 where it goes: height, lean, tilt, how far that is. 16-23: half width, lowest, highest, group + 100 when round
+        float4 _UdonLRTrussView[8]; // the part of the screen its row is drawn in: middle, stage, half width, height. 0 = the whole screen
         float4 _UdonLRTrussDesk;   // number of trusses, the one on the faders (-1 all), shape, on their way
         float4 _UdonLRTrussFader;  // height, lean, tilt, speed
         float4 _UdonLRTrussPreset; // like _UdonLRPreset
+
+        // the performer console, see LumaPerformerDesk.cs
+        float4 _UdonLRBackstage;      // this player's spot (0 follow, 1 only me, 2 none), signal that is on + 1, less glare, brightness of the spots
+        float4 _UdonLRBackstageColor; // colour number of the spots, 1 while it runs
+
+        float4 _UdonLRCall; // signal from a performer: colour (sRGB), 0 none, 1 noticed, 2 new
+        // A bit more than once a second, and slow and soft for players who asked for less strobe.
+        float CallNow() { return _UdonLRCall.w < 1.5 ? 0.45 : _UdonLRLocal.x > 0.5 ? 0.55 + 0.35 * sin(_Time.y * 2) : lerp(0.12, 1, smoothstep(-0.25, 0.25, sin(_Time.y * 8))); }
 
         struct appdata
         {
@@ -53,6 +62,7 @@ Shader "LumaRig/Console"
                 if (i == 140) return saturate(fmod(_UdonLRScreen.w, 10));
                 return i < 134 ? _UdonLRGroupTuneA[Lead()][i - 130] : _UdonLRGroupTuneB[Lead()][i - 134];
             }
+            if (i == 40 || i == 41) return _UdonLRBackstageColor.y > 0.5 ? saturate(i == 40 ? _UdonLRBackstage.z : _UdonLRBackstage.w) : 0.8; // performer console
             if (i >= 100) return LRActive() ? saturate(_UdonLRGroups[i - 100].x) : 0.8; // groups 8-15
             if (i >= 30) return _UdonLRTrussDesk.x > 0.5 ? _UdonLRTrussFader[i - 30] : 0.5; // truss console
             if (i >= 20) // settings panel
@@ -82,6 +92,10 @@ Shader "LumaRig/Console"
             if (action == 34) return LRFlashNow();
             if (action == 35) return _UdonLRPicked.y;
             if (action == 36) return LRActive() ? _UdonLRPicked.z : 0;
+            if (action == 37) return _UdonLRUser[2].w; // less glare, on the settings panel
+            if (action == 38) return abs(_UdonLRBackstage.x - value) < 0.5;
+            if (action == 39) return abs((_UdonLRBackstageColor.y > 0.5 ? _UdonLRBackstageColor.x : -1) - value) < 0.5;
+            if (action == 40) return abs(_UdonLRBackstage.y - 1 - value) < 0.5;
             if (action > 23) // truss console
             {
                 bool runs = _UdonLRTrussDesk.x > 0.5;
@@ -217,7 +231,8 @@ Shader "LumaRig/Console"
             }
             float3 TrussScreen(float2 uv, float aspect, float px)
             {
-                float2 p = float2((uv.x - 0.5) * 2 * aspect, uv.y * 2 - 0.3); px *= 2; // 0 is the stage
+                float2 whole = float2((uv.x - 0.5) * 2 * aspect, uv.y * 2 - 0.3); px *= 2; // 0 is the stage
+                float2 p = whole; float line_ = 0;
                 float3 c = float3(0.004, 0.006, 0.011) + float3(0.008, 0.01, 0.026) * uv.y, amber = float3(1, 0.5, 0.06), steel = float3(0.2, 0.24, 0.3);
                 bool runs = _UdonLRTrussDesk.x > 0.5; int count = runs ? (int)round(_UdonLRTrussDesk.x) : 3; float chosen = runs ? _UdonLRTrussDesk.y : -1;
                 c += float3(0.02, 0.09, 0.13) * step(p.y, 0) * Line(frac(p.x / (1 - p.y * 1.6) * 4) - 0.5, 0.01, 0.04) + float3(0.05, 0.5, 0.75) * 0.6 * Line(p.y, 0.003, px);
@@ -228,6 +243,12 @@ Shader "LumaRig/Console"
                     float4 goal = runs ? _UdonLRTruss[i + 8] : 0, info = runs ? _UdonLRTruss[i + 16] : float4(0.3, 0.55, 1.15, 100);
                     float around = info.w > 50, wide = info.x; int group = (int)round(info.w - around * 100);
                     bool mine = chosen < -0.5 || abs(chosen - i) < 0.5;
+                    float4 view = runs ? _UdonLRTrussView[i] : 0; p = whole - view.xy;
+                    if (view.w > 0)
+                    {
+                        if (abs(p.x) > view.z || p.y < -0.01 || p.y > view.w) continue;
+                        line_ = max(line_, Line(p.y, 0.003, px)); // the stage of this row
+                    }
                     float2 away = p - float2(now.x, 0); float near = abs(away.x) / max(wide, 0.01);
                     if (near > 1.9) continue;
                     // its way, with an end at the lowest and the highest point
@@ -254,8 +275,9 @@ Shader "LumaRig/Console"
                     float body = Line(TrussLine(q, now.z, wide, around), 0.011, px);
                     c = lerp(c, mine ? amber : steel * 1.6, body);
                     // number above it
-                    c += (mine ? amber : steel * 2) * Digit(i + 1, (p - float2(now.x, now.y + 0.13 + wide * 0.3)) / 0.05, px / 0.05);
+                    c += (mine ? amber : steel * 2) * Digit(i + 1, (p - float2(now.x, now.y + 0.105 + around * (0.03 + wide * 0.3))) / 0.05, px / 0.05);
                 }
+                c += float3(0.05, 0.5, 0.75) * 0.45 * line_;
                 return c;
             }
 
@@ -348,6 +370,20 @@ Shader "LumaRig/Console"
                     return c;
                 }
                 else if (mode == 7) c = TrussScreen(uv, aspect, px);
+                else if (mode == 10) return float3(0.004, 0.009, 0.016) + float3(0.02, 0.16, 0.28) * smoothstep(0.9, 1, max(abs(uv.x - 0.5) * 2.06, abs(uv.y - 0.5) * 2.2)) * 0.35; // clock
+                else if (mode == 9) // call sign on the lighting desk
+                {
+                    float on = step(0.5, _UdonLRCall.w); float3 tone = GammaToLinearSpace(_UdonLRCall.rgb);
+                    float2 e = abs(uv - 0.5) * 2; float frame = saturate(smoothstep(0.965, 0.98, e.x) + smoothstep(0.8, 0.9, e.y));
+                    c = float3(0.006, 0.007, 0.012) + on * tone * CallNow() * lerp(0.35, 1.4, frame);
+                    return c;
+                }
+                else if (mode == 8) // performer console: calm background for its texts
+                {
+                    c = lerp(float3(0.004, 0.006, 0.014), float3(0.012, 0.008, 0.03), uv.y);
+                    c += float3(0.05, 0.25, 0.5) * Line(uv.y - 0.27, 0.0015, px) * smoothstep(0, 0.1, uv.x) * smoothstep(1, 0.9, uv.x);
+                    if (_UdonLRBackstage.y > 0.5) c += float3(0.01, 0.12, 0.04) * step(uv.y, 0.268) * (0.6 + 0.4 * sin(_Time.y * 5)); // a signal is on
+                }
                 else // round meter
                 {
                     float2 q = (uv - 0.5) * float2(aspect, 1); float r = length(q), a = atan2(q.x, q.y) / LR_TAU + 0.5;
@@ -389,6 +425,7 @@ Shader "LumaRig/Console"
                     int g = (int)clamp(floor(frac(k * 0.5) * 8), 0, 7);
                     float3 c = LRActive() && _UdonLRGroupTint[g].a > 0.5 ? GroupColor(g) : LRHue(k * 0.35 - t * 0.06);
                     glow = c * (0.35 + 0.9 * LRBand(0, abs(frac(k * 0.5) - 0.5) * 0.4)) * _Strip; albedo = 0.02;
+                    if (i.kind.w > 0.5 && _UdonLRCall.w > 1.5) glow = GammaToLinearSpace(_UdonLRCall.rgb) * CallNow() * 1.6 * _Strip; // lighting desk: a performer calls
                 }
                 else if (kind > 3.5) { albedo = 0.004; rough = 0.06; metal = 0; glow = Screen((int)round(i.kind.y), uv, i.kind.z, px, (int)round(i.kind.w)) * _Screen; }
                 else if (kind > 2.5)

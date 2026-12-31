@@ -18,11 +18,11 @@ namespace LumaRig.EditorTools
         static readonly Color Amber = new Color(1, 0.55f, 0.12f), Cyan = new Color(0.15f, 0.7f, 1), Violet = new Color(0.65f, 0.35f, 1), Green = new Color(0.2f, 1, 0.45f), Red = new Color(1, 0.08f, 0.06f), White = new Color(0.9f, 0.93f, 1);
 
         // action numbers shared with LumaConsole.shader
-        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform", "Dimmer", "Brighter", "Color", "SavePreset", "Preset", "Shape", "Truss", "TrussStop", "TrussSave", "TrussPreset", "Laser", "Page", "Part", "Band", "PartOwn", "Flash", "Multi", "AllOff" };
+        static readonly string[] Actions = { "", "Select", "Toggle", "Color", "Motion", "Pixels", "Cue", "AutoCue", "Blackout", "Strobe", "Follow", "ReduceStrobe", "LowQuality", "Clear", "Quality", "Mirrors", "HazeDetail", "Reset", "Perform", "Dimmer", "Brighter", "Color", "SavePreset", "Preset", "Shape", "Truss", "TrussStop", "TrussSave", "TrussPreset", "Laser", "Page", "Part", "Band", "PartOwn", "Flash", "Multi", "AllOff", "LessGlare", "MySpot", "SpotColor", "Signal" };
 
         class Job
         {
-            public LumaConsole console; public LumaPanel panel; public LumaBooth booth; public LumaTrussDesk truss; public Transform root; /// <summary>Keys lie flat on the touch screen.</summary>
+            public LumaConsole console; public LumaPanel panel; public LumaBooth booth; public LumaTrussDesk truss; public LumaPerformerDesk backstage; public Transform root; /// <summary>Keys lie flat on the touch screen.</summary>
             public bool glass; public Vector3 origin = Front; public MeshKit m = new MeshKit(); public Labels labels; public int keys;
             public Quaternion tilt = Quaternion.Euler(-Slope, 0, 0);
             /// <summary>Point on the desk: across, up the slope, above the surface.</summary>
@@ -42,7 +42,7 @@ namespace LumaRig.EditorTools
             // desks with other cues or colors look different, so they need a model of their own
             uint mark = 2166136261;
             foreach (char ch in string.Join("|", console.cueNames) + "|" + string.Join("|", System.Array.ConvertAll(console.palette, x => x.ToString()))) mark = unchecked((mark ^ ch) * 16777619);
-            string variant = (console.touch ? " Touch" : "") + (console.large ? " Big" : "") + " " + mark.ToString("x8");
+            string variant = (console.performerDesk != null ? " Call" : "") + (console.touch ? " Touch" : "") + (console.large ? " Big" : "") + " " + mark.ToString("x8");
 
             console.nameFields = new UnityEngine.UI.InputField[console.large ? 16 : 8]; console.nameTexts = new UnityEngine.UI.Text[console.nameFields.Length];
             if (console.large) Wing(j);
@@ -53,7 +53,12 @@ namespace LumaRig.EditorTools
             console.pages = null;
             if (console.touch) TouchScreen(j, variant); else Programmer(j);
             Monitors(j, first);
+            Clock(j);
+            console.callText = null;
+            if (console.performerDesk != null) CallSign(j);
             Branding(j, HalfWidth, !console.large, true);
+
+            for (int i = 0; i < j.m.uv0.Count; i++) if (j.m.uv0[i].x == 5) j.m.uv0[i] = new Vector4(5, j.m.uv0[i].y, j.m.uv0[i].z, 1); // its light strips flash along with the call sign
 
             var view = new GameObject("Desk Model");
             view.transform.SetParent(root.transform, false);
@@ -197,7 +202,7 @@ namespace LumaRig.EditorTools
             g.transform.localPosition = j.At(u, v, 0.013f); g.transform.localRotation = j.tilt;
             var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(w + 0.01f, 0.026f, h + 0.01f); box.isTrigger = true;
             var b = g.AddUdonSharpComponent<LumaButton>();
-            b.console = j.console; b.panel = j.panel; b.booth = j.booth; b.truss = j.truss; b.action = Actions[action]; b.value = value; b.keyId = id;
+            b.console = j.console; b.panel = j.panel; b.booth = j.booth; b.truss = j.truss; b.backstage = j.backstage; b.action = Actions[action]; b.value = value; b.keyId = id;
             UdonSharpEditorUtility.CopyProxyToUdon(b);
             Reach(b, hint ?? warning ?? (label.Length > 0 ? label : "Color"));
         }
@@ -254,7 +259,7 @@ namespace LumaRig.EditorTools
             g.transform.localPosition = at; g.transform.localRotation = rot;
             var box = g.GetComponent<BoxCollider>(); box.center = new Vector3(0, travel / 2, 0); box.size = new Vector3(wide, travel + 0.08f, thick); box.isTrigger = true;
             var f = g.AddUdonSharpComponent<LumaFader>();
-            f.console = j.console; f.panel = j.panel; f.truss = j.truss; f.index = index; f.travel = travel;
+            f.console = j.console; f.panel = j.panel; f.truss = j.truss; f.backstage = j.backstage; f.index = index; f.travel = travel;
             UdonSharpEditorUtility.CopyProxyToUdon(f);
             Reach(f, "Hold and move: " + label);
         }
@@ -337,6 +342,42 @@ namespace LumaRig.EditorTools
             // the outer screens turn toward the operator
             for (int i = 0; i < 3; i++)
                 Monitor(j, new Vector3((i - 1) * 1.075f, 1.68f, i == 1 ? 0.6f : 0.49f), Quaternion.Euler(9, (i - 1) * 13, 0), i == 0 ? 3 : i, i == 0 ? (first > 0 ? "GROUPS 9-16" : "GROUPS") : i == 1 ? "STAGE" : "SOUND", i == 0 ? first : first + 8, i);
+        }
+
+        /// <summary>The time of the player who looks at it, on the bar between the keys and the screens.</summary>
+        static void Clock(Job j)
+        {
+            Vector3 c = new Vector3(-0.755f, 1.264f, 0.424f); var q = Quaternion.Euler(20, 0, 0); var m = j.m;
+            m.tag = Vector4.zero; m.finish = new F(0.05f, 0.052f, 0.058f, 0, 0.4f);
+            m.RoundBox(c + q * new Vector3(0, 0, 0.034f), new Vector3(0.38f, 0.122f, 0.06f), 0.014f, q);
+            m.RoundBox(new Vector3(c.x, 1.24f, 0.5f), new Vector3(0.36f, 0.1f, 0.12f), 0.014f);
+            Screen(m, 10, c + q * new Vector3(0, 0, 0.003f), q * Vector3.right * 0.157f, q * Vector3.up * 0.043f);
+            var sheet = Sheet(j, "Clock", c + q * new Vector3(0, 0, 0.0005f), q, 0.314f, 0.086f);
+            j.console.clockText = Write(Area(sheet, "Time", 0, 0, 0.29f, 0.072f), "", 64, new Color(0.45f, 0.85f, 1), FontStyle.Bold);
+            var g = new GameObject("Clock Key", typeof(BoxCollider)); g.transform.SetParent(j.root, false);
+            g.transform.localPosition = c; g.transform.localRotation = q;
+            var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(0.35f, 0.11f, 0.026f); box.isTrigger = true;
+            var b = g.AddUdonSharpComponent<LumaButton>(); b.console = j.console; b.action = "Clock"; b.keyId = -2;
+            UdonSharpEditorUtility.CopyProxyToUdon(b);
+            Reach(b, "Your local time: 24 or 12 hours");
+        }
+
+        /// <summary>Sign on the bar between the keys and the middle screen. It flashes while a performer calls, until somebody presses it.</summary>
+        static void CallSign(Job j)
+        {
+            Vector3 c = new Vector3(0, 1.264f, 0.424f); var q = Quaternion.Euler(20, 0, 0); var m = j.m;
+            m.tag = Vector4.zero; m.finish = new F(0.05f, 0.052f, 0.058f, 0, 0.4f);
+            m.RoundBox(c + q * new Vector3(0, 0, 0.034f), new Vector3(1.085f, 0.122f, 0.06f), 0.014f, q);
+            m.RoundBox(new Vector3(0, 1.24f, 0.5f), new Vector3(1.05f, 0.1f, 0.12f), 0.014f); // it rests on the bar
+            Screen(m, 9, c + q * new Vector3(0, 0, 0.003f), q * Vector3.right * 0.505f, q * Vector3.up * 0.043f);
+            var sheet = Sheet(j, "Call Sign", c + q * new Vector3(0, 0, 0.0005f), q, 1.01f, 0.086f);
+            j.console.callText = Write(Area(sheet, "Call", 0, 0, 0.96f, 0.072f), "", 64, Color.white, FontStyle.Bold);
+            var g = new GameObject("Seen", typeof(BoxCollider)); g.transform.SetParent(j.root, false);
+            g.transform.localPosition = c; g.transform.localRotation = q;
+            var box = g.GetComponent<BoxCollider>(); box.size = new Vector3(1.05f, 0.11f, 0.026f); box.isTrigger = true;
+            var b = g.AddUdonSharpComponent<LumaButton>(); b.console = j.console; b.action = "Seen"; b.keyId = -2;
+            UdonSharpEditorUtility.CopyProxyToUdon(b);
+            Reach(b, "Seen: stops the flashing and tells the performer");
         }
 
         /// <param name="first">First group on the screen. For the stage view: how many groups there are.</param>

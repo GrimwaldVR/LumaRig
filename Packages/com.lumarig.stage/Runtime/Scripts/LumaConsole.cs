@@ -67,10 +67,19 @@ public class LumaConsole : UdonSharpBehaviour
     [Tooltip("What following lights aim at while no performer is on stage, such as a DJ booth.")] public Transform followTarget;
     [Tooltip("Anyone may press the performer button on stage, also when the desk is restricted.")] public bool openPerformerButton = true;
     [Range(1, 30), Tooltip("How quickly lights catch up with the performer.")] public float followSpeed = 7;
+    [Range(0.1f, 5), Tooltip("Seconds the lights take to glide to another person, or back to where they rest when nobody is left to follow.")] public float followGlide = 1.3f;
     [UdonSynced, Tooltip("Follower lights on or off. Off: follow spots go dark, and other lights stop tracking.")] public bool followers = true;
+    [HideInInspector] public LumaPerformerDesk performerDesk;
+    [HideInInspector] public bool[] spotGroups = new bool[0]; // groups with follow spots, for the performer console
+    [HideInInspector] public Text clockText;
+    private bool clock12; // this player likes 5:30 PM better than 17:30
+    private float nextSecond;
+    [HideInInspector] public Text callText; // the call sign above the screens
+    private string call = ""; // signal from a performer
     [UdonSynced] private int performerId = -1; // who pressed the performer button: takes all the light
 
     [Header("This player only (never synced)")]
+    [Range(0, 1), Tooltip("Whoever stands in the stage area, or has the performer button, sees lights that shine into their own eyes softened. The audience sees no difference. 0 = off.")] public float softenOnStage = 1;
     [Tooltip("Strobes become soft pulses that keep time with the desk, never three a second.")] public bool reduceStrobe = false;
     public bool lowQuality = false;
     [Tooltip("When set, the two keys above change the settings panel instead.")] public LumaPanel panel;
@@ -99,10 +108,15 @@ public class LumaConsole : UdonSharpBehaviour
     private int selected = -1; // group being edited, -1 = all. Of several picked ones the last. Local to whoever is operating.
     private bool[] picked = new bool[Groups]; // every group being edited, while selected is not -1
     private bool multi; // the MULTI key: Select adds and removes groups
-    private bool[] wasOff; // before ALL OFF, so a second press brings the same groups back
+    [UdonSynced] private bool[] wasOff = new bool[16]; // before ALL OFF, so a second press brings the same groups back, whoever presses it
     [UdonSynced] private int lastCue = -1;
     [UdonSynced] private int flash = 0; // held by the FLASH key: 0 nobody, 1 all groups, else two times the sum of the groups' bits
+    [UdonSynced] private int flashBy = -1; // the player who holds it
     private bool flashing;
+    private HandType useHand = HandType.RIGHT, flashHand = HandType.RIGHT;
+    private float flashTime;
+    private bool owed; // a fader moved and the others do not have its last value yet
+    private int seenCue = -2; private float seenAuto = -1;
     private int shownFlash; // what the lights were told last
     private Vector4 flashState;
     private int page = 0, part = 0; // open page and edited part. Local, so two people can work on different pages
@@ -113,11 +127,16 @@ public class LumaConsole : UdonSharpBehaviour
     private VRCPlayerApi[] onStage = new VRCPlayerApi[8]; // sorted by player id, so every client agrees on the order
     private int onStageCount;
     private float nextLook;
+    private bool meOnStage;
+    private float glare = -1;
     private Vector4 mainTarget;
-    private Vector4[] targets;
+    private Vector4[] targets; // w: 0 at rest to 1 on the person
+    private int[] aimed; // who each group is on: player id, 0 the follow target, -1 nobody
+    private Vector3[] aimFrom, aimAt;
+    private float[] aimBlend;
     private bool ready;
     private Vector4[] groupState, groupTint, groupDesk, groupBeams, tuneA, tuneB, partLevels, tintSecond, tintRing, tintFlash;
-    private int idPicked, idTuneA, idTuneB, idPart, idSecond, idRing, idFlash, idScreen, idLaser, idMaster, idGroup, idTint, idTarget, idLocal, idClock, idConsole, idDesk, idPress, idTargets;
+    private int idPicked, idTuneA, idTuneB, idPart, idSecond, idRing, idFlash, idScreen, idLaser, idMaster, idGroup, idTint, idTarget, idLocal, idClock, idConsole, idDesk, idPress, idTargets, idGlare;
 
     void Start() { Setup(); Push(); ShowStage(); ShowPage(); }
     void OnEnable() { if (ready) { Push(); ShowStage(); } }
@@ -127,6 +146,7 @@ public class LumaConsole : UdonSharpBehaviour
         VRCShader.SetGlobalVector(idMaster, Vector4.zero);
         VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRFlash"), Vector4.zero);
         shownFlash = 0; flashState = Vector4.zero;
+        VRCShader.SetGlobalFloat(idGlare, 0); glare = -1;
         VRCShader.SetGlobalVector(VRCShader.PropertyToID("_UdonLRMapO"), Vector4.zero);
     }
 
@@ -155,7 +175,8 @@ public class LumaConsole : UdonSharpBehaviour
         tuneA = new Vector4[Groups]; tuneB = new Vector4[Groups]; partLevels = new Vector4[Groups];
         tintSecond = new Vector4[Groups]; tintRing = new Vector4[Groups]; tintFlash = new Vector4[Groups];
         Grow();
-        targets = new Vector4[Groups];
+        targets = new Vector4[Groups]; aimed = new int[Groups]; aimFrom = new Vector3[Groups]; aimAt = new Vector3[Groups]; aimBlend = new float[Groups];
+        for (int i = 0; i < Groups; i++) aimed[i] = -1;
         // VRChat only lets Udon write globals whose names start with _Udon.
         idMaster = VRCShader.PropertyToID("_UdonLRMaster");
         // The size of a global array stays for the whole session, also in the next world. Versions before 0.8.2 used eight entries,
@@ -173,10 +194,18 @@ public class LumaConsole : UdonSharpBehaviour
         idSecond = VRCShader.PropertyToID("_UdonLRGroupSecond"); idRing = VRCShader.PropertyToID("_UdonLRGroupRing"); idFlash = VRCShader.PropertyToID("_UdonLRGroupFlash"); idScreen = VRCShader.PropertyToID("_UdonLRScreen");
         idLaser = VRCShader.PropertyToID("_UdonLRGroupLaser");
         idPress = VRCShader.PropertyToID("_UdonLRPress");
+        idGlare = VRCShader.PropertyToID("_UdonLRGlare");
         ready = true;
     }
 
-    public override void OnDeserialization() { Setup(); activePreset = -1; Push(); }
+    public override void OnDeserialization()
+    {
+        Setup();
+        activePreset = -1; owed = false;
+        // everyone counts along, so auto cue goes on in time when somebody else takes over the desk
+        if (lastCue != seenCue || autoCueSeconds != seenAuto) { seenCue = lastCue; seenAuto = autoCueSeconds; nextCue = Time.time + autoCueSeconds; }
+        Push();
+    }
 
     /// <summary>Consoles saved with eight groups get the other eight.</summary>
     public void Grow()
@@ -301,13 +330,14 @@ public class LumaConsole : UdonSharpBehaviour
         bool allDark = true;
         for (int i = 0; i < Groups; i++) if (!groupOff[i]) allDark = false;
         VRCShader.SetGlobalVector(idPicked, new Vector4(bitsOn, multi ? 1 : 0, allDark ? 1 : 0, 0));
-        VRCShader.SetGlobalVector(idConsole, new Vector4(selected, lastCue, autoCueSeconds > 0 ? 1 : 0, performerId >= 0 ? 1 : 0));
         FindPerformer();
+        VRCShader.SetGlobalVector(idConsole, new Vector4(selected, lastCue, autoCueSeconds > 0 ? 1 : 0, Utilities.IsValid(performer) ? 1 : 0));
         ShowTexts();
     }
 
     void Update()
     {
+        if (clockText != null && Time.time >= nextSecond) { nextSecond = Time.time + 0.2f; string now = LocalTime(); if (clockText.text != now) clockText.text = now; }
         if (Time.time >= nextClock)
         {
             // _Time.y differs per player; this offset turns it into one shared clock, so movement matches.
@@ -325,6 +355,21 @@ public class LumaConsole : UdonSharpBehaviour
             if (nextCue > 0) { LoadCue(lastCue + 1); Send(); }
             nextCue = Time.time + autoCueSeconds;
         }
+        if (owed && Time.time >= nextSend) { nextSend = Time.time + 0.25f; Send(); }
+        if (flash > 0 && !flashing && Networking.IsOwner(gameObject)) // whoever held FLASH is gone
+        {
+            VRCPlayerApi holder = VRCPlayerApi.GetPlayerById(flashBy);
+            if (!Utilities.IsValid(holder) || holder.isLocal) { flash = 0; Send(); }
+        }
+    }
+
+    /// <summary>The time on the clock of this player's computer.</summary>
+    public string LocalTime()
+    {
+        System.DateTime now = System.DateTime.Now;
+        int hour = now.Hour; string end = "";
+        if (clock12) { end = hour < 12 ? " AM" : " PM"; hour = hour % 12; if (hour == 0) hour = 12; }
+        return (hour < 10 && !clock12 ? "0" : "") + hour + (now.Minute < 10 ? ":0" : ":") + now.Minute + (now.Second < 10 ? ":0" : ":") + now.Second + end;
     }
 
     // ---------- who the lights follow ----------
@@ -344,7 +389,9 @@ public class LumaConsole : UdonSharpBehaviour
 
     private void LookAtStage()
     {
+        meOnStage = false;
         if (stageAreas == null || stageAreas.Length == 0) return;
+        if (Utilities.IsValid(Networking.LocalPlayer)) meOnStage = InArea(Networking.LocalPlayer); // also crew that no light follows
         int count = VRCPlayerApi.GetPlayerCount(), found = 0, before = onStageCount, sum = 0, sumBefore = 0;
         for (int i = 0; i < onStageCount; i++) if (Utilities.IsValid(onStage[i])) sumBefore += onStage[i].playerId * (i + 1);
         if (everyone == null || everyone.Length != count) everyone = new VRCPlayerApi[count];
@@ -353,6 +400,7 @@ public class LumaConsole : UdonSharpBehaviour
         {
             VRCPlayerApi player = everyone[p];
             if (found >= onStage.Length || !Utilities.IsValid(player) || !OnStage(player)) continue;
+            if (performerDesk != null && performerDesk.NoSpot(player.playerId)) continue; // asked to be left alone
             int at = found; // keep the list sorted
             while (at > 0 && onStage[at - 1].playerId > player.playerId) { onStage[at] = onStage[at - 1]; at--; }
             onStage[at] = player;
@@ -363,7 +411,25 @@ public class LumaConsole : UdonSharpBehaviour
         if (found != before || sum != sumBefore) ShowTexts();
     }
 
+    // Eases in and out, so stepping onto the stage does not switch anything visibly.
+    private void SoftenGlare()
+    {
+        float goal = 0;
+        if (meOnStage || Utilities.IsValid(performer) && performer.isLocal) goal = softenOnStage;
+        if (goal == glare) return;
+        glare = Mathf.MoveTowards(Mathf.Max(glare, 0), goal, Time.deltaTime * 2);
+        VRCShader.SetGlobalFloat(idGlare, glare);
+    }
+
     private bool OnStage(VRCPlayerApi player)
+    {
+        if (!InArea(player)) return false;
+        if (performers.Length == 0) return true;
+        for (int i = 0; i < performers.Length; i++) if (performers[i] == player.displayName) return true;
+        return false;
+    }
+
+    private bool InArea(VRCPlayerApi player)
     {
         Vector3 feet = player.GetPosition() + Vector3.up * 0.2f;
         bool inside = false;
@@ -373,50 +439,54 @@ public class LumaConsole : UdonSharpBehaviour
             Vector3 p = stageAreas[i].InverseTransformPoint(feet); // the box is one unit wide, scaled by its transform
             if (Mathf.Abs(p.x) <= 0.5f && Mathf.Abs(p.y) <= 0.5f && Mathf.Abs(p.z) <= 0.5f) inside = true;
         }
-        if (!inside || performers.Length == 0) return inside;
-        for (int i = 0; i < performers.Length; i++) if (performers[i] == player.displayName) return true;
-        return false;
+        return inside;
     }
 
     private Vector3 Chest(VRCPlayerApi player) { return player.GetPosition() + Vector3.up * (player.GetAvatarEyeHeightAsMeters() * 0.75f); }
-
-    // Glides to a new target, so lights sweep over instead of jumping. w = 1 when there is someone to follow.
-    private Vector4 Glide(Vector4 from, Vector3 to, float amount)
-    {
-        Vector4 goal = new Vector4(to.x, to.y, to.z, 1);
-        if (from.w < 0.5f) return goal;
-        return Vector4.Lerp(from, goal, amount);
-    }
 
     public override void PostLateUpdate()
     {
         if (!ready) return;
         float amount = 1 - Mathf.Exp(-followSpeed * Time.deltaTime);
         if (Time.time >= nextLook) { nextLook = Time.time + 0.25f; LookAtStage(); }
+        SoftenGlare();
         if (!followers) // w = -1 tells the shaders that the follower lights are off
         {
             mainTarget = new Vector4(0, 0, 0, -1);
-            for (int i = 0; i < Groups; i++) targets[i] = mainTarget;
+            for (int i = 0; i < Groups; i++) { targets[i] = mainTarget; aimed[i] = -1; }
             VRCShader.SetGlobalVector(idTarget, mainTarget);
             VRCShader.SetGlobalVectorArray(idTargets, targets);
             return;
         }
-        VRCPlayerApi lead = StagePerson(0);
-        if (Utilities.IsValid(lead)) mainTarget = Glide(mainTarget, Chest(lead), amount);
-        else if (followTarget != null) mainTarget = Glide(mainTarget, followTarget.position, amount);
-        else mainTarget = Vector4.zero;
+        float share = Time.deltaTime / Mathf.Max(followGlide, 0.1f);
         for (int i = 0; i < Groups; i++)
         {
             VRCPlayerApi person = StagePerson(i);
-            if (Utilities.IsValid(person)) targets[i] = Glide(targets[i], Chest(person), amount);
-            else if (mainTarget.w > 0.5f) targets[i] = Glide(targets[i], new Vector3(mainTarget.x, mainTarget.y, mainTarget.z), amount);
-            else targets[i] = Vector4.zero;
+            Vector4 now = targets[i]; float held = Mathf.Max(now.w, 0);
+            int who = -1; Vector3 goal = Vector3.zero;
+            if (Utilities.IsValid(person)) { who = person.playerId; goal = Chest(person); }
+            else if (followTarget != null) { who = 0; goal = followTarget.position; }
+            if (who != aimed[i])
+            {
+                aimed[i] = who;
+                if (who >= 0)
+                {
+                    aimAt[i] = goal; aimFrom[i] = new Vector3(now.x, now.y, now.z);
+                    aimBlend[i] = held > 0.01f ? 0 : 1; // from rest the lights come straight to the person, w does the easing
+                }
+            }
+            if (who < 0) { targets[i] = new Vector4(now.x, now.y, now.z, Mathf.MoveTowards(held, 0, share)); continue; } // lets go where it was, and glides home
+            aimAt[i] = Vector3.Lerp(aimAt[i], goal, amount);
+            aimBlend[i] = Mathf.MoveTowards(aimBlend[i], 1, share);
+            Vector3 spot = Vector3.Lerp(aimFrom[i], aimAt[i], Mathf.SmoothStep(0, 1, aimBlend[i]));
+            targets[i] = new Vector4(spot.x, spot.y, spot.z, Mathf.MoveTowards(held, 1, share));
         }
+        mainTarget = targets[0];
         VRCShader.SetGlobalVector(idTarget, mainTarget);
         VRCShader.SetGlobalVectorArray(idTargets, targets);
     }
 
-    public override void OnPlayerJoined(VRCPlayerApi player) { if (ready) { FindPerformer(); ShowTexts(); } }
+    public override void OnPlayerJoined(VRCPlayerApi player) { if (ready) Push(); }
 
     public override void OnPlayerLeft(VRCPlayerApi player)
     {
@@ -424,8 +494,7 @@ public class LumaConsole : UdonSharpBehaviour
         int id = player.playerId;
         if (performerId == id) { performerId = -1; performer = null; }
         onStageCount = 0; nextLook = 0; // look again
-        if (flash > 0 && !flashing && Networking.IsOwner(gameObject)) { flash = 0; Send(); } // whoever held FLASH is gone
-        ShowTexts();
+        Push();
     }
 
     /// <summary>The performer button: every following light goes to whoever pressed it last. Pressing it again gives the light back.</summary>
@@ -437,6 +506,47 @@ public class LumaConsole : UdonSharpBehaviour
         if (performerId == me) performerId = -1;
         else performerId = me;
         Send();
+    }
+
+    // ---------- for the performer console, which decides who may use it ----------
+    /// <summary>Id of the player who takes all follower lights, or -1.</summary>
+    public int SoloPlayer() { return performerId; }
+
+    /// <summary>Takes all follower lights for this player, or gives them back.</summary>
+    public void Solo(bool on)
+    {
+        Setup();
+        if (!Utilities.IsValid(Networking.LocalPlayer)) return;
+        int me = Networking.LocalPlayer.playerId;
+        if (on == (performerId == me)) return;
+        performerId = on ? me : -1;
+        Send();
+    }
+
+    private int SpotGroup() { for (int i = 0; i < spotGroups.Length; i++) if (spotGroups[i]) return i; return -1; }
+    public float SpotLevel() { int g = SpotGroup(); if (g < 0) return 1; return Mathf.Clamp01(groupOff[g] ? 0 : groupLevel[g]); }
+    /// <summary>Color number of the follow spots: palette entry, -1 their own, -2 there are none in a group.</summary>
+    public int SpotColor() { int g = SpotGroup(); if (g < 0) return -2; return groupColor[g]; }
+
+    public void SetSpotLevel(float value, bool released)
+    {
+        Setup();
+        for (int i = 0; i < spotGroups.Length; i++) if (spotGroups[i]) { groupLevel[i] = value; if (value > 0) groupOff[i] = false; }
+        SendSoon(released);
+    }
+
+    public void SetSpotColor(int color)
+    {
+        Setup();
+        for (int i = 0; i < spotGroups.Length; i++) if (spotGroups[i]) groupColor[i] = color;
+        Send();
+    }
+
+    /// <summary>Shows a signal from a performer on the desk. Empty takes it away.</summary>
+    public void SetCall(string text)
+    {
+        call = text; Setup();
+        if (callText != null) callText.text = text; else ShowTexts();
     }
 
     private int Lead() { return Mathf.Max(selected, 0); }
@@ -479,11 +589,10 @@ public class LumaConsole : UdonSharpBehaviour
         for (int i = 0; i < Groups; i++) if (!groupOff[i]) dark = false;
         if (!dark)
         {
-            wasOff = new bool[Groups];
             for (int i = 0; i < Groups; i++) { wasOff[i] = groupOff[i]; groupOff[i] = true; }
             return;
         }
-        for (int i = 0; i < Groups; i++) groupOff[i] = wasOff != null && wasOff[i];
+        for (int i = 0; i < Groups; i++) groupOff[i] = wasOff[i];
     }
 
     // ---------- names ----------
@@ -513,6 +622,7 @@ public class LumaConsole : UdonSharpBehaviour
             if (saving) status = "SAVE TO WHICH NUMBER?";
             else if (note.Length > 0) status = note;
             else if (activePreset >= 0) status = "PRESET " + (activePreset + 1);
+            if (call.Length > 0 && callText == null) status = call + (status.Length > 0 ? "   " : "") + status;
             if (blackout) status += (status.Length > 0 ? "   " : "") + "BLACKOUT";
             if (lastCue >= 0 && lastCue < cueNames.Length) status += (status.Length > 0 ? "   " : "") + "CUE: " + cueNames[lastCue].ToUpper();
             if (autoCueSeconds > 0) status += (status.Length > 0 ? "   " : "") + "AUTO CUE";
@@ -599,8 +709,8 @@ public class LumaConsole : UdonSharpBehaviour
 
     private void SendSoon(bool now)
     {
-        if (now || Time.time >= nextSend) { nextSend = Time.time + 0.2f; Send(); }
-        else Push();
+        if (now || Time.time >= nextSend) { nextSend = Time.time + 0.25f; Send(); }
+        else { owed = true; Push(); }
     }
 
     public bool MayOperate()
@@ -616,6 +726,7 @@ public class LumaConsole : UdonSharpBehaviour
     private void Send()
     {
         activePreset = -1; // whatever was changed, it is no longer the look that was saved
+        owed = false;
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         RequestSerialization();
         Push();
@@ -625,7 +736,8 @@ public class LumaConsole : UdonSharpBehaviour
     {
         if (cueNames.Length == 0) return;
         cue = cue % cueNames.Length;
-        lastCue = cue;
+        lastCue = cue; seenCue = cue;
+        nextCue = Time.time + autoCueSeconds; // a cue picked by hand gets its full time too
         for (int i = 0; i < Groups; i++)
         {
             groupColor[i] = i % 2 == 0 ? cueColorA[cue] : cueColorB[cue];
@@ -661,14 +773,21 @@ public class LumaConsole : UdonSharpBehaviour
         if (action == "LowQuality") { lowQuality = !lowQuality; Push(); return; }
         if (action == "Perform") { Perform(); return; }
         int v = Mathf.RoundToInt(value);
+        if (action == "Clock")
+        {
+            clock12 = !clock12; nextSecond = 0;
+            if (restored) PlayerData.SetBool("LumaRig.Clock12", clock12);
+            return;
+        }
         if (action == "Page") { page = v; ShowPage(); ShowScreen(); return; } // looking is free for everyone
         if (!MayOperate()) return;
         if (action == "Part") { part = Mathf.Clamp(v, 0, 3); ShowScreen(); return; }
-        if (action == "Flash") { flash = selected < 0 ? 1 : PickedBits() * 2; flashing = true; Send(); return; }
+        if (action == "Flash") { Hold(); return; }
         if (action == "SavePreset") { saving = !saving; savingUntil = Time.time + 8; ShowPresets(); ShowTexts(); return; }
         if (action == "Preset") { if (saving) SavePreset(v); else LoadPreset(v); return; }
         if (action == "Select") { Pick(v); Push(); return; }
         if (action == "Multi") { multi = !multi; Push(); return; }
+        if (action == "Seen") { if (performerDesk != null) performerDesk.Seen(); return; }
         if (action == "AllOff") { AllOff(); Send(); return; }
 
         if (action == "Master") master = Mathf.Clamp(master + value, 0, 2);
@@ -677,7 +796,7 @@ public class LumaConsole : UdonSharpBehaviour
         else if (action == "Strobe") strobe = strobe > 0 ? 0 : value;
         else if (action == "Cue") LoadCue(v);
         else if (action == "CueOff") DropCue();
-        else if (action == "AutoCue") { autoCueSeconds = autoCueSeconds > 0 ? 0 : value; nextCue = 0; }
+        else if (action == "AutoCue") { autoCueSeconds = autoCueSeconds > 0 ? 0 : value; seenAuto = autoCueSeconds; nextCue = Time.time + autoCueSeconds; }
         else if (action == "Toggle")
         {
             bool off = !groupOff[v];
@@ -713,11 +832,31 @@ public class LumaConsole : UdonSharpBehaviour
         Send();
     }
 
+    private void Hold()
+    {
+        VRCPlayerApi me = Networking.LocalPlayer;
+        if (!Utilities.IsValid(me)) return;
+        flash = selected < 0 ? 1 : PickedBits() * 2;
+        flashBy = me.playerId; flashing = true; flashTime = Time.time; flashHand = useHand;
+        Send();
+    }
+
     /// <summary>FLASH lasts as long as the key is held.</summary>
     public override void InputUse(bool value, UdonInputEventArgs args)
     {
-        if (value || !flashing) return;
-        flashing = false; flash = 0;
+        if (value)
+        {
+            // the press can arrive just before or just after the key itself; either way it tells which hand it was
+            useHand = args.handType;
+            if (flashing && Time.time - flashTime < 0.1f) flashHand = useHand;
+            return;
+        }
+        VRCPlayerApi me = Networking.LocalPlayer;
+        if (!flashing || !Utilities.IsValid(me)) return;
+        if (me.IsUserInVR() && args.handType != flashHand) return; // the other hand let go of something else
+        flashing = false;
+        if (flashBy != me.playerId) return; // somebody else pressed it since, and lets go of it later
+        flash = 0;
         Send();
     }
 
@@ -820,6 +959,8 @@ public class LumaConsole : UdonSharpBehaviour
         if (!Utilities.IsValid(player) || !player.isLocal) return;
         Setup();
         restored = true;
+        bool twelve = false;
+        if (PlayerData.TryGetBool(player, "LumaRig.Clock12", out twelve)) clock12 = twelve;
         string text = "";
         for (int i = 0; i < PresetSlots; i++)
         {
@@ -856,7 +997,7 @@ public class LumaConsole : UdonSharpBehaviour
         return Mathf.Clamp01(strobe / 20);
     }
 
-    /// <summary>Moves a fader. While it is being dragged others get about five updates a second, and the exact value on release.</summary>
+    /// <summary>Moves a fader. While it is being dragged others get about four updates a second, and the exact value on release.</summary>
     public void SetFader(int index, float value, bool released)
     {
         if (!MayOperate()) return;

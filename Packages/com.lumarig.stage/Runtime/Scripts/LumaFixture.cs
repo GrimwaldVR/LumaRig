@@ -54,6 +54,7 @@ public class LumaFixture : UdonSharpBehaviour
     [ColorUsage(false), Tooltip("Rings around the lenses, only on the Duo Beam Bar. Black = same color as the beam. Brightness: Accent Intensity.")] public Color ringColor = Color.black;
 
     [Header("Show control")]
+    [Tooltip("For lights that only decorate the room, such as in a hallway or backstage. The desk does not control them, also not with Master, Blackout or Strobe, and they are not on its stage screen.")] public bool decoration = false;
     [Range(-1, 15), Tooltip("Console group 0-15: 0 is the first one on the desk, 8-15 need the big desk. -1 = the console only controls the master level.")] public int group = 0;
 
     [Range(-1, 15), Tooltip("Duo Beam Bar: console group for the rings alone, counted like Group. They get their own fader and color and stay on while the beams are off. -1 = together with the beams.")] public int ringGroup = -1;
@@ -93,7 +94,9 @@ public class LumaFixture : UdonSharpBehaviour
         block.SetVector("_LRColor", new Vector4(color.r, color.g, color.b, intensity));
         block.SetVector("_LRBeam", new Vector4(angle * 0.5f * Mathf.Deg2Rad, length, softOrCount, haze));
         block.SetVector("_LRMove", new Vector4(motionId, speed, panSize * Mathf.Deg2Rad, tiltSize * Mathf.Deg2Rad));
-        block.SetVector("_LRAim", new Vector4(pan * Mathf.Deg2Rad, tilt * Mathf.Deg2Rad, phase, group));
+        int deskGroup = group;
+        if (decoration) deskGroup = -2;
+        block.SetVector("_LRAim", new Vector4(pan * Mathf.Deg2Rad, tilt * Mathf.Deg2Rad, phase, deskGroup));
         block.SetVector("_LRAudio", new Vector4(bandId, audioAmount, audioDelay, sourceId));
         block.SetVector("_LRFx", new Vector4(shapeId, patternSpin, strobe, pixelId));
         block.SetVector("_LRAccent", new Vector4(accentColor.r, accentColor.g, accentColor.b, accentIntensity));

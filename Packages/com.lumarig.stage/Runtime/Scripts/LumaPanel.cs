@@ -19,6 +19,7 @@ public class LumaPanel : UdonSharpBehaviour
     [Tooltip("Drifting smoke inside the beams.")] public bool hazeDetail = true;
     [Tooltip("Draw the lights in mirrors too.")] public bool mirrors = true;
     public bool reduceStrobe = false;
+    [Tooltip("Softens lights that shine into the eyes, everywhere. On stage the desk does that by itself.")] public bool lessGlare = false;
 
     [Header("World")]
     [Tooltip("The bloom fader sets the weight of this volume.")] public PostProcessVolume bloomVolume;
@@ -26,7 +27,7 @@ public class LumaPanel : UdonSharpBehaviour
 
     private float[] startLevels;
     private int startQuality;
-    private bool startHaze, startMirrors, startStrobe, ready, restored;
+    private bool startHaze, startMirrors, startStrobe, startGlare, ready, restored;
     private Vector4[] user;
     private int idUser, idLocal, idPress;
 
@@ -41,20 +42,21 @@ public class LumaPanel : UdonSharpBehaviour
         idPress = VRCShader.PropertyToID("_UdonLRPress");
         startLevels = new float[levels.Length];
         for (int i = 0; i < levels.Length; i++) startLevels[i] = levels[i];
-        startQuality = quality; startHaze = hazeDetail; startMirrors = mirrors; startStrobe = reduceStrobe;
+        startQuality = quality; startHaze = hazeDetail; startMirrors = mirrors; startStrobe = reduceStrobe; startGlare = lessGlare;
         ready = true;
     }
 
     private void Push()
     {
-        float haze = 0, mirror = 0, calm = 0, low = 0;
+        float haze = 0, mirror = 0, calm = 0, low = 0, soft = 0;
+        if (lessGlare) soft = 1;
         if (hazeDetail) haze = 1;
         if (mirrors) mirror = 1;
         if (reduceStrobe) calm = 1;
         if (quality == 0) low = 1;
         user[0] = new Vector4(1, levels[0], levels[1], levels[2]);
         user[1] = new Vector4(levels[3], levels[4], levels[5], quality);
-        user[2] = new Vector4(haze, mirror, levels[6], 0);
+        user[2] = new Vector4(haze, mirror, levels[6], soft);
         VRCShader.SetGlobalVectorArray(idUser, user);
         VRCShader.SetGlobalVector(idLocal, new Vector4(calm, low, 0, 0));
         if (bloomVolume != null) bloomVolume.weight = levels[6];
@@ -73,10 +75,11 @@ public class LumaPanel : UdonSharpBehaviour
         else if (action == "Mirrors") mirrors = !mirrors;
         else if (action == "HazeDetail") hazeDetail = !hazeDetail;
         else if (action == "ReduceStrobe") reduceStrobe = !reduceStrobe;
+        else if (action == "LessGlare") lessGlare = !lessGlare;
         else if (action == "Reset")
         {
             for (int i = 0; i < levels.Length; i++) { levels[i] = startLevels[i]; SaveLevel(i); }
-            quality = startQuality; hazeDetail = startHaze; mirrors = startMirrors; reduceStrobe = startStrobe;
+            quality = startQuality; hazeDetail = startHaze; mirrors = startMirrors; reduceStrobe = startStrobe; lessGlare = startGlare;
         }
         Push();
         SaveOptions();
@@ -108,10 +111,11 @@ public class LumaPanel : UdonSharpBehaviour
     private void SaveOptions()
     {
         if (!remember || !restored) return;
-        float packed = quality; // quality + 4 haze + 8 mirrors + 16 less strobe
+        float packed = quality; // quality + 4 haze + 8 mirrors + 16 less strobe + 32 less glare
         if (hazeDetail) packed += 4;
         if (mirrors) packed += 8;
         if (reduceStrobe) packed += 16;
+        if (lessGlare) packed += 32;
         PlayerData.SetFloat("LumaRig.Options", packed);
     }
 
@@ -126,11 +130,12 @@ public class LumaPanel : UdonSharpBehaviour
             if (PlayerData.TryGetFloat(player, "LumaRig.Level" + i, out value)) levels[i] = Mathf.Clamp01(value);
         if (PlayerData.TryGetFloat(player, "LumaRig.Options", out value))
         {
-            int packed = Mathf.Clamp(Mathf.RoundToInt(value), 0, 31);
+            int packed = Mathf.Clamp(Mathf.RoundToInt(value), 0, 63);
             quality = packed % 4;
             hazeDetail = packed / 4 % 2 == 1;
             mirrors = packed / 8 % 2 == 1;
             reduceStrobe = packed / 16 % 2 == 1;
+            lessGlare = packed / 32 % 2 == 1;
         }
         Push();
     }

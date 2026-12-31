@@ -10,8 +10,24 @@ namespace LumaRig.EditorTools
     /// Prepares the live stage view on the desk: gives every fixture its tiny copy, draws trusses, stage and video wall, and chooses
     /// the frame so that the whole rig fits. LumaStageMap.shader does the rest while the world runs.
     /// </summary>
+    [InitializeOnLoad]
     public static class StageMap
     {
+        static StageMap() { EditorApplication.update += Watch; }
+
+        // Ticking or unticking Decoration takes a light off the screen or puts it back.
+        static double next; static int known; static bool looked;
+        static void Watch()
+        {
+            if (EditorApplication.timeSinceStartup < next) return;
+            next = EditorApplication.timeSinceStartup + 0.7;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating || LumaAssets.Outdated) return;
+            int now = 0; bool left = false;
+            foreach (var f in Object.FindObjectsOfType<LumaFixture>()) if (f.decoration) { now = unchecked(now * 31 + 7 + f.GetInstanceID()); left |= f.transform.Find(Part) != null; }
+            bool changed = looked && now != known; looked = true; known = now;
+            if (changed || left) Refresh();
+        }
+
         const string Part = "Map";
         const float Slant = 0.22f, Aspect = 0.505f / 0.3f;
         static Material Material { get { return LumaAssets.Material("LumaRig/Stage Map", "Luma Stage Map"); } }
@@ -25,6 +41,7 @@ namespace LumaRig.EditorTools
             foreach (var f in Object.FindObjectsOfType<LumaFixture>())
             {
                 if (f.renderers == null || f.renderers.Length == 0 || f.renderers[0] == null) continue;
+                if (f.decoration) { Remove(f); continue; }
                 fixtures.Add(f);
                 Copy(f);
             }
@@ -159,6 +176,14 @@ namespace LumaRig.EditorTools
             }
             // drawn at the desk, wherever the fixture hangs: the box is large enough that Unity never leaves it out
             return m.ToMesh(d.id + " Map", new Bounds(Vector3.zero, Vector3.one * 120));
+        }
+
+        static void Remove(LumaFixture f)
+        {
+            var child = f.transform.Find(Part); if (child == null) return;
+            var r = child.GetComponent<MeshRenderer>(); var list = new List<Renderer>(f.renderers);
+            if (list.Remove(r)) { f.renderers = list.ToArray(); LumaSpawner.Save(f); }
+            Undo.DestroyObjectImmediate(child.gameObject);
         }
 
         static void Copy(LumaFixture f)

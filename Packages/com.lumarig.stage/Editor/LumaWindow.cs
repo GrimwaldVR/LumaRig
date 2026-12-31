@@ -8,6 +8,7 @@ namespace LumaRig.EditorTools
     public class LumaWindow : EditorWindow
     {
         int tab, count = 6, group;
+        bool decoration;
         string search = "", category = "All";
         float phaseSpread = 1, delaySpread = 0.3f, panSpread, tile = 116;
         bool onFloor;
@@ -113,7 +114,8 @@ namespace LumaRig.EditorTools
             Show(picked.id, picked.id + " Light");
             EditorGUILayout.LabelField(picked.name, EditorStyles.boldLabel);
             EditorGUILayout.LabelField(picked.hint + ". " + picked.emitters.Count + (picked.emitters.Count == 1 ? " beam, " : " beams, ") + picked.angle.ToString("0.#") + "\u00b0 wide, reaches " + picked.length.ToString("0") + " m.", EditorStyles.wordWrappedMiniLabel);
-            group = EditorGUILayout.Popup("Group on the desk", group, GroupNames());
+            decoration = EditorGUILayout.Toggle(new GUIContent("Decoration", "The desk does not control it and does not show it."), decoration);
+            GUI.enabled = !decoration; group = EditorGUILayout.Popup("Group on the desk", group, GroupNames()); GUI.enabled = true;
             if (truss != null) count = EditorGUILayout.IntSlider("How many", count, 1, 40);
             else onFloor = EditorGUILayout.Toggle("Stand on floor, light up", onFloor);
             if (GUILayout.Button(truss != null ? "Hang " + count + " on " + truss.name : "Place in front of the Scene view", GUILayout.Height(28))) Add(picked, truss);
@@ -185,9 +187,9 @@ namespace LumaRig.EditorTools
             var row = Selection.gameObjects.Select(g => g.GetComponent<LumaFixture>()).Where(f => f != null).OrderBy(f => f.transform.GetSiblingIndex()).ToList();
             EditorGUILayout.BeginHorizontal();
             GUI.enabled = row.Count > 0;
-            if (GUILayout.Button("Move selected lights here", EditorStyles.miniButton)) foreach (var f in row) { Undo.RecordObject(f, "Change group"); f.group = group; LumaSpawner.Save(f); }
+            if (GUILayout.Button(decoration ? "Make selected lights decoration" : "Move selected lights here", EditorStyles.miniButton)) foreach (var f in row) { Undo.RecordObject(f, "Change group"); f.decoration = decoration; if (!decoration) f.group = group; LumaSpawner.Save(f); }
             GUI.enabled = true;
-            if (GUILayout.Button("Select this group", EditorStyles.miniButton)) Selection.objects = FindObjectsOfType<LumaFixture>().Where(f => f.group == group).Select(f => (Object)f.gameObject).ToArray();
+            if (GUILayout.Button(decoration ? "Select all decoration" : "Select this group", EditorStyles.miniButton)) Selection.objects = FindObjectsOfType<LumaFixture>().Where(f => decoration ? f.decoration : f.group == group && !f.decoration).Select(f => (Object)f.gameObject).ToArray();
             EditorGUILayout.EndHorizontal();
             if (row.Count < 2) return;
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
@@ -205,11 +207,15 @@ namespace LumaRig.EditorTools
             {
                 var row = LumaSpawner.Hang(truss, d, count, group);
                 if (row.Count == 0) Debug.LogWarning("[LumaRig] This truss has no horizontal piece to hang fixtures from.");
-                else Selection.objects = row.Select(f => (Object)f.gameObject).ToArray();
+                else
+                {
+                    if (decoration) foreach (var f in row) { f.decoration = true; LumaSpawner.Save(f); }
+                    Selection.objects = row.Select(f => (Object)f.gameObject).ToArray();
+                }
                 return;
             }
             LumaFixture one = onFloor ? LumaSpawner.Floor(null, d, ViewPoint(), group) : LumaSpawner.Fixture(d, null, ViewPoint(), Quaternion.identity);
-            one.group = group;
+            one.group = group; one.decoration = decoration;
             LumaSpawner.Save(one);
             Selection.activeGameObject = one.gameObject;
         }
@@ -322,7 +328,12 @@ namespace LumaRig.EditorTools
                 if (marked && !LumaSpawner.AreasConnected()) Step(false, "Stage area", "A stage area was added or removed.", "Connect", LumaSpawner.ConnectAreas);
                 else Step(marked, "Stage area", "A box around your stage. Lights that follow aim at whoever is inside.", "Add", () => Selection.activeGameObject = LumaSpawner.StageArea(null, ViewPoint() + Vector3.up * 1.5f, new Vector3(8, 3.4f, 5)).gameObject);
                 Step(LumaSpawner.HasPerformerButton(), "Performer button", "Optional. Takes every following light for one person, for a solo.", "Add", () => Selection.activeGameObject = LumaSpawner.PerformerButton(null, ViewPoint(), Quaternion.identity));
+                var backstage = FindObjectOfType<LumaPerformerDesk>();
+                if (backstage != null && !ConsoleBuilder.Connected(backstage)) Step(false, "Performer console", "Follow spots or the lighting desk have changed.", "Connect", () => ConsoleBuilder.Build(backstage));
+                else Step(backstage != null, "Performer console", backstage != null ? "Performers set their spot, their glare and send signals to the lighting desk." : "Optional, for backstage or a green room. Performers choose how the spots follow them, soften the glare for their own eyes and send signals to the lighting desk.", "Add", () => { if (!DemoBuilder.AddArenaBackstage()) Selection.activeGameObject = LumaSpawner.PerformerDesk(null, new Vector3(ViewPoint().x, 0, ViewPoint().z), Quaternion.identity).gameObject; });
             }
+            var twice = LumaSpawner.Doubled();
+            if (twice.Count > 0) Step(false, "Doubled lights", twice.Count + (twice.Count == 1 ? " object stands" : " objects stand") + " exactly inside another one of the same kind. That costs performance, and settings only seem to work on one of the two.", "Remove", () => LumaSpawner.RemoveDoubled());
             if (FindObjectOfType<LumaMover>() != null)
             {
                 var trussDesk = FindObjectOfType<LumaTrussDesk>();

@@ -8,8 +8,11 @@ namespace LumaRig.EditorTools
     /// <summary>The truss console: a unit of its own, built from the same parts as the lighting desk.</summary>
     public static partial class ConsoleBuilder
     {
-        /// <summary>Moving trusses from left to right, as the operator sees them.</summary>
-        static List<LumaMover> Trusses(LumaTrussDesk desk)
+        /// <summary>
+        /// Moving trusses from left to right, as the operator sees them. Where they hang behind each other they form rows, the nearest first:
+        /// every row gets a view of its own on the screen. rows: the row of each truss.
+        /// </summary>
+        static List<LumaMover> Trusses(LumaTrussDesk desk, out int[] rows)
         {
             var list = new List<LumaMover>(Object.FindObjectsOfType<LumaMover>()); Vector3 right = desk.transform.right;
             list.Sort((a, b) => Vector3.Dot(a.transform.position, right).CompareTo(Vector3.Dot(b.transform.position, right)));
@@ -18,18 +21,42 @@ namespace LumaRig.EditorTools
                 Debug.LogWarning("[LumaRig] The truss console moves up to " + LumaTrussDesk.Most + " trusses. The other " + (list.Count - LumaTrussDesk.Most) + " keep moving by themselves.");
                 list.RemoveRange(LumaTrussDesk.Most, list.Count - LumaTrussDesk.Most);
             }
-            return list;
+            var far = new List<LumaMover>(list); Vector3 ahead = desk.transform.forward;
+            System.Func<LumaMover, int> depth = m => Mathf.RoundToInt(Vector3.Dot(m.transform.position, ahead) * 10); // to 10 cm, so a pair stays a pair
+            far.Sort((a, b) => depth(a) != depth(b) ? depth(a).CompareTo(depth(b)) : list.IndexOf(a).CompareTo(list.IndexOf(b)));
+            var lines = new List<List<LumaMover>>();
+            foreach (var m in far)
+            {
+                bool free = lines.Count > 0; if (free) foreach (var other in lines[lines.Count - 1]) if (Covers(m, other, right)) free = false;
+                if (!free) lines.Add(new List<LumaMover>());
+                lines[lines.Count - 1].Add(m);
+            }
+            var sorted = new List<LumaMover>(); var numbers = new List<int>();
+            for (int i = 0; i < lines.Count; i++) { lines[i].Sort((a, b) => list.IndexOf(a).CompareTo(list.IndexOf(b))); foreach (var m in lines[i]) { sorted.Add(m); numbers.Add(i); } }
+            rows = numbers.ToArray();
+            return sorted;
         }
+        /// <summary>True when two trusses would be drawn on top of each other in the same view.</summary>
+        static bool Covers(LumaMover a, LumaMover b, Vector3 right)
+        {
+            Vector3 p = a.transform.position, q = b.transform.position;
+            return Mathf.Abs(Vector3.Dot(p - q, right)) < (Half(a) + Half(b)) * 0.85f && p.y - a.down - 0.4f < q.y + b.up && q.y - b.down - 0.4f < p.y + a.up;
+        }
+        static float Half(LumaMover m) { var t = m.GetComponent<LumaTruss>(); return t != null ? t.width / 2 * Mathf.Abs(t.transform.lossyScale.x) : m.half; }
 
         /// <summary>True while the console knows every moving truss of the scene, in the right order.</summary>
         public static bool Connected(LumaTrussDesk desk)
         {
             var all = Object.FindObjectsOfType<LumaMover>(); int want = Mathf.Min(all.Length, LumaTrussDesk.Most);
             if (desk.trusses == null || desk.trusses.Length != want) return false;
+            foreach (var t in desk.trusses) if (t == null) return false;
+            if (Application.isPlaying || want == 0) return true;
+            int[] rows; var right = Trusses(desk, out rows); bool flat = rows[want - 1] == 0;
+            if (!flat && (desk.rows == null || desk.rows.Length != want) || flat && desk.rows != null && desk.rows.Length == want && desk.rows[want - 1] != 0) return false;
             for (int i = 0; i < want; i++)
             {
-                if (desk.trusses[i] == null) return false;
-                if (!Application.isPlaying && i > 0 && Vector3.Dot(desk.trusses[i].transform.position - desk.trusses[i - 1].transform.position, desk.transform.right) < -0.01f) return false;
+                if (!flat && desk.rows[i] != rows[i]) return false;
+                if (desk.trusses[i] != right[i] && (desk.trusses[i].transform.position - right[i].transform.position).sqrMagnitude > 0.0001f) return false;
             }
             return true;
         }
@@ -39,7 +66,7 @@ namespace LumaRig.EditorTools
         {
             for (int i = desk.transform.childCount - 1; i >= 0; i--) Undo.DestroyObjectImmediate(desk.transform.GetChild(i).gameObject);
             Undo.RecordObject(desk, "Truss console");
-            desk.trusses = Trusses(desk).ToArray();
+            int[] rows; desk.trusses = Trusses(desk, out rows).ToArray(); desk.rows = rows;
             foreach (var t in desk.trusses) MoverSetup.Describe(t);
 
             var root = new GameObject("Console"); root.transform.SetParent(desk.transform, false);
